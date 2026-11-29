@@ -2,14 +2,20 @@ import { defineConfig } from "vite";
 import vue from "@vitejs/plugin-vue";
 import { tlaCheck } from "./vite-plugins/tlaCheck";
 
+// Comma-separated exact hostnames this VM is served on (Cloud preview proxy).
+// Wildcards are deliberately not used; set PREVIEW_HOSTNAME when starting the server.
+const allowedHosts = (process.env.PREVIEW_HOSTNAME ?? "")
+  .split(",")
+  .map((host) => host.trim())
+  .filter(Boolean);
+
 export default defineConfig({
   plugins: [vue(), tlaCheck()],
   server: {
     host: "0.0.0.0",
     port: 3001,
     strictPort: true,
-    // The Cloud preview proxy presents this VM's hostname as the Host header.
-    allowedHosts: process.env.PREVIEW_HOSTNAME ? [process.env.PREVIEW_HOSTNAME, ".agent37.app"] : undefined,
+    allowedHosts,
   },
   build: { target: "es2022", sourcemap: false },
 });
