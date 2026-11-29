@@ -183,7 +183,7 @@ NoLostUpdates == (\\A l \\in Lanes : pc[l] = "done") => rev = 2
       </div>
     </div>
 
-    <div class="card anim-reveal" style="margin-top: 18px">
+    <div class="card anim-enter" style="margin-top: 18px">
       <header>
         <div>
           <h3>Run the TLA+ check live</h3>
@@ -219,7 +219,7 @@ NoLostUpdates == (\\A l \\in Lanes : pc[l] = "done") => rev = 2
       </div>
     </div>
 
-    <div class="card anim-reveal" style="margin-top: 18px">
+    <div class="card anim-enter" style="margin-top: 18px">
       <header>
         <h3>specs/MemoryDispatchLock.tla</h3>
         <span class="badge pass">verified: exit 0</span>

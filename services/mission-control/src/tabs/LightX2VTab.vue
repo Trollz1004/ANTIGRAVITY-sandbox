@@ -54,7 +54,7 @@ const slots = computed<string[]>(() => report.value.stage?.slots ?? []);
     </div>
 
     <div class="grid cols-2" style="margin-top: 18px">
-      <div class="card anim-reveal">
+      <div class="card anim-enter">
         <header>
           <h3>Fable sign-off checklist</h3>
           <span class="badge" :class="todo === 0 ? 'pass' : 'warn'">{{ todo }} pending</span>
@@ -72,7 +72,7 @@ const slots = computed<string[]>(() => report.value.stage?.slots ?? []);
         </p>
       </div>
 
-      <div class="card anim-reveal">
+      <div class="card anim-enter">
         <header>
           <h3>Licence &amp; credentials</h3>
           <span class="badge warn">MIT, not Apache-2.0</span>
@@ -90,7 +90,7 @@ const slots = computed<string[]>(() => report.value.stage?.slots ?? []);
       </div>
     </div>
 
-    <div class="card anim-reveal" style="margin-top: 18px">
+    <div class="card anim-enter" style="margin-top: 18px">
       <header>
         <h3>Typed staging slots</h3>
         <span class="badge info">{{ slots.length }} slots</span>

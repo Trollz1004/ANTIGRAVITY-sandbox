@@ -113,7 +113,7 @@ function toggleMotion(on: boolean) {
       </div>
     </div>
 
-    <div class="card anim-reveal" style="margin-top: 18px">
+    <div class="card anim-enter" style="margin-top: 18px">
       <header>
         <div>
           <h3>MIT css-animation-snippets, adapted to carbon fibre</h3>
@@ -160,7 +160,7 @@ function toggleMotion(on: boolean) {
 
       <div class="grid cols-2" style="gap: 12px; margin-top: 14px">
         <div class="card anim-reveal" style="background: var(--carbon-2)">
-          <strong>Scroll reveal</strong>
+          <strong>Scroll reveal (demonstration)</strong>
           <span class="hint">This card uses the same .is-visible contract as scroll-reveal.js (threshold 0.15 upstream).</span>
         </div>
         <div class="card anim-reveal" style="background: var(--carbon-2)">

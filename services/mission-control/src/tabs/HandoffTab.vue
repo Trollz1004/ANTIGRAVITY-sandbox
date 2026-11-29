@@ -60,7 +60,8 @@ async function copy(text: string) {
       <dl class="kv">
         <dt>Repository</dt><dd class="mono">{{ handoff.repo ?? "Trollz1004/ANTIGRAVITY-sandbox" }}</dd>
         <dt>Base</dt><dd class="mono">{{ handoff.base ?? "main" }}</dd>
-        <dt>Head commit</dt><dd class="mono">{{ handoff.head ?? "(see PR)" }}</dd>
+        <dt>Head at capture</dt>
+        <dd class="mono">{{ handoff.head ?? "(see PR)" }}</dd>
         <dt>Pull request</dt>
         <dd>
           <a v-if="handoff.prUrl" :href="handoff.prUrl" target="_blank" rel="noreferrer">{{ handoff.prUrl }}</a>
@@ -70,7 +71,7 @@ async function copy(text: string) {
     </div>
 
     <div class="grid cols-2" style="margin-top: 18px">
-      <div class="card anim-reveal">
+      <div class="card anim-enter">
         <header>
           <h3>Commands</h3>
           <span class="badge info">copy + paste</span>
@@ -83,7 +84,7 @@ async function copy(text: string) {
         </div>
       </div>
 
-      <div class="card anim-reveal">
+      <div class="card anim-enter">
         <header>
           <h3>Changed files</h3>
           <span class="badge info">{{ (handoff.files ?? []).length }}</span>
@@ -101,7 +102,7 @@ async function copy(text: string) {
       </div>
     </div>
 
-    <div class="card anim-reveal" style="margin-top: 18px">
+    <div class="card anim-enter" style="margin-top: 18px">
       <header>
         <h3>Check statuses</h3>
         <span class="badge" :class="handoff.checks ? 'pass' : 'warn'">{{ handoff.checks ? "recorded" : "pending" }}</span>

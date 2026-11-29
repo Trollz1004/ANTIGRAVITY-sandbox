@@ -103,7 +103,7 @@ const dryRun = computed<any>(() => report.value.dryRun ?? {});
       </div>
     </div>
 
-    <div class="card anim-reveal" style="margin-top: 18px">
+    <div class="card anim-enter" style="margin-top: 18px">
       <header>
         <h3>Policy verdict</h3>
         <span class="badge" :class="result.ok ? 'pass' : 'fail'">{{ result.ok ? "GO" : "REJECTED" }}</span>
@@ -134,14 +134,14 @@ const dryRun = computed<any>(() => report.value.dryRun ?? {});
     </div>
 
     <div class="grid cols-2" style="margin-top: 18px">
-      <div class="card anim-reveal">
+      <div class="card anim-enter">
         <header>
           <h3>Real dry run</h3>
           <span class="badge pass">exit {{ dryRun.exitCode ?? "?" }}</span>
         </header>
         <pre>{{ dryRun.command }}{{ "\n\n" }}{{ dryRun.raw }}</pre>
       </div>
-      <div class="card anim-reveal">
+      <div class="card anim-enter">
         <header>
           <h3>node --test rosterLoader</h3>
           <span class="badge pass">{{ report.headline?.passed ?? 0 }} passed</span>
@@ -150,7 +150,7 @@ const dryRun = computed<any>(() => report.value.dryRun ?? {});
       </div>
     </div>
 
-    <div class="card anim-reveal" style="margin-top: 18px">
+    <div class="card anim-enter" style="margin-top: 18px">
       <h3>Verified persona paths</h3>
       <div class="scroll-x">
         <table>

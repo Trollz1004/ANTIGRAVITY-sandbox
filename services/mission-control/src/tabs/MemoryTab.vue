@@ -125,7 +125,7 @@ const pipeline = [
       </div>
     </div>
 
-    <div class="card anim-reveal" style="margin-top: 18px">
+    <div class="card anim-enter" style="margin-top: 18px">
       <h3>How forced compaction is avoided</h3>
       <div class="grid cols-2" style="gap: 12px">
         <div v-for="item in pipeline" :key="item.step" class="card" style="background: var(--carbon-2); padding: 14px">
@@ -136,7 +136,7 @@ const pipeline = [
       </div>
     </div>
 
-    <div class="card anim-reveal" style="margin-top: 18px">
+    <div class="card anim-enter" style="margin-top: 18px">
       <header>
         <h3>MCP surface — {{ tools.length }} tools from tool_registry.py</h3>
         <span class="badge info">read-only stdio</span>

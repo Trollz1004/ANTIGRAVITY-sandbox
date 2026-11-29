@@ -178,7 +178,7 @@ const supplyChain = [
 
         <dl class="kv">
           <dt>Commit</dt>
-          <dd class="mono">{{ card.commit.slice(0, 12) }}</dd>
+          <dd class="mono">{{ card.commit.slice(0, 10) }}</dd>
           <dt>License</dt>
           <dd>{{ card.license }}</dd>
         </dl>
@@ -190,7 +190,7 @@ const supplyChain = [
       </article>
     </div>
 
-    <article class="card anim-reveal" style="margin-top: 18px">
+    <article class="card anim-enter" style="margin-top: 18px">
       <header>
         <div>
           <h3>Supply-chain caution — all blocked items excluded</h3>
