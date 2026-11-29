@@ -1,0 +1,106 @@
+{
+  "id": "lcm-x",
+  "title": "electricsheephq/lcm-x — Lossless Context & Memory Engine",
+  "repo": "https://github.com/electricsheephq/lcm-x",
+  "commit": "8678f481a47a8454fc4561906d79b41f3fbd776d",
+  "commitDate": "2026-11-29T16:41:14+00:00",
+  "license": "MIT",
+  "licenseEvidence": "LICENSE — \"MIT License, Copyright (c) 2026 Stephen Schoettler\"",
+  "verdict": "fail",
+  "verdictLabel": "NOT VERIFIED STANDALONE",
+  "headline": {
+    "passed": 56,
+    "failed": 1,
+    "errors": 180,
+    "skipped": 11,
+    "exitCode": 2,
+    "durationSeconds": 70.41
+  },
+  "summary": "The documented standalone command cannot run this checkout: 180 collection errors, all rooted in the missing Hermes host package `agent`. In the layout the conftest actually expects (<hermes-root>/plugins/lcm-x) plus a permissive host stub, the MCP reader file runs 56 passed / 1 failed / 1 error — and the full suite could not finish inside the 250s cap. Treat LCM-X as UNVERIFIED on this machine until it is run inside a pinned Hermes host tree.",
+  "runs": [
+    {
+      "label": "Steps-as-ordered: isolated .venv, pytest + numpy, whole suite",
+      "command": "cd dev-eval-nov29/lcm-x && ./.venv/bin/python -m pytest tests/ -q",
+      "exitCode": 2,
+      "durationSeconds": 70.41,
+      "result": "180 errors during collection, 11 skipped, 0 tests run",
+      "diagnosis": "ModuleNotFoundError: No module named 'agent' — tests/conftest.py puts parent⁴ on sys.path and imports the Hermes host packages (agent, gateway, hermes_cli), which are not part of this repository.",
+      "raw": "ERROR tests/test_adaptive_retrieval.py\nERROR tests/test_assertion_lifecycle_tools.py\nERROR tests/test_command_doctor.py\n...\nE   ModuleNotFoundError: No module named 'agent'\n!!!!!!!!!!!!!!!!!! Interrupted: 180 errors during collection !!!!!!!!!!!!!!!!!!!\n11 skipped, 180 errors in 70.41s (0:01:10)"
+    },
+    {
+      "label": "Fix attempt: relocatated to <hermes-root>/plugins/lcm-x with a local host stub",
+      "command": "cd hosts/hermes/plugins/lcm-x && ./.venv/bin/python -m pytest tests/test_issue_1192_mcp_reader.py -q",
+      "exitCode": 1,
+      "durationSeconds": 7.34,
+      "result": "56 passed, 1 failed, 1 error",
+      "diagnosis": "The permissive stub is not a faithful Hermes host: conftest expects a real `agent.auxiliary_client` attribute (AttributeError at tests/conftest.py:137).",
+      "raw": "FAILED tests/test_issue_1192_mcp_reader.py::test_t2_outputs_equal_a_normal_engine_byte_for_byte\nERROR tests/test_issue_1192_mcp_reader.py::test_t1_full_sweep_makes_zero_main_database_writes\nE   AttributeError: 'module' object has no attribute 'auxiliary_client'\ntests/conftest.py:137\n1 failed, 56 passed, 1 error in 7.34s"
+    },
+    {
+      "label": "Full suite in the stub host layout",
+      "command": "pytest tests/ -q -n 4 (250s cap)",
+      "exitCode": 124,
+      "result": "timed out at the 250s cap while producing mass stub-induced failures",
+      "diagnosis": "Not a meaningful signal — stopped rather than report stub noise as a product result.",
+      "raw": "F..F.F.F.F..FF.F.F...FF.F.F.FF.F... [ 2%]\nFULL_EXIT=124"
+    }
+  ],
+  "mcp": {
+    "script": "scripts/lcm_x_mcp.py",
+    "kind": "read-only stdio MCP server over one LCM-X store",
+    "readOnly": true,
+    "pythonMinimum": "3.10 (shim exits 2 below that)",
+    "startupFlags": [
+      "--store <path/to/lcm.db>",
+      "--hermes-home <HERMES_HOME>"
+    ],
+    "registration": "claude mcp add lcm-x -- <hermes-venv-python> <lcm-x-checkout>/scripts/lcm_x_mcp.py --store <path/to/lcm.db> --hermes-home <HERMES_HOME>",
+    "tools": [
+      { "name": "lcm_grep", "emoji": "🔍", "role": "FTS5 / semantic search over the store" },
+      { "name": "lcm_recall", "emoji": "🧠", "role": "ranked recall over turns" },
+      { "name": "lcm_expand", "emoji": "🔎", "role": "rehydrate an externalised tool output" },
+      { "name": "lcm_compute", "emoji": "🧮", "role": "compute over evidence" },
+      { "name": "lcm_query_state", "emoji": "🧾", "role": "assertion state (dormant unless assertions_enabled)" },
+      { "name": "lcm_compile_evidence", "emoji": "🧷", "role": "build an evidence bundle" },
+      { "name": "lcm_evidence_pack", "emoji": "📦", "role": "package evidence for a turn" },
+      { "name": "lcm_retrieve", "emoji": "🧭", "role": "adaptive retrieval (dormant unless enabled)" },
+      { "name": "lcm_recent", "emoji": "🕒", "role": "recent turns" },
+      { "name": "lcm_load_session", "emoji": "📋", "role": "load a stored session" },
+      { "name": "lcm_describe", "emoji": "📊", "role": "store statistics" },
+      { "name": "lcm_expand_query", "emoji": "❓", "role": "query inside an expanded chunk" },
+      { "name": "lcm_status", "emoji": "💚", "role": "health" },
+      { "name": "lcm_inspect", "emoji": "🧭", "role": "inspect a store id" },
+      { "name": "lcm_doctor", "emoji": "🏥", "role": "diagnostics" },
+      { "name": "lcm_memory", "emoji": "🗂️", "role": "entities (dormant unless entities_enabled)" }
+    ],
+    "toolRegistryEvidence": "tool_registry.py TOOL_REGISTRY — 16 ToolSpec entries"
+  },
+  "architecture": [
+    {
+      "claim": "One local SQLite store (lcm.db) per LCM-X instance",
+      "evidence": "scripts/lcm_x_mcp.py — --store <path/to/lcm.db>; store never written by the MCP reader",
+      "verified": true
+    },
+    {
+      "claim": "FTS5-backed search",
+      "evidence": "tools.py and search_query.py reference fts5",
+      "verified": true
+    },
+    {
+      "claim": "Giant tool outputs are externalised and rehydrated on demand instead of compacted",
+      "evidence": "benchmarking/stress.py calls lcm_expand with {externalized_ref, max_tokens}; scripts/backfill_externalized_tool_outputs.py",
+      "verified": true
+    },
+    {
+      "claim": "FastEmbed is an optional semantic layer (no cloud embedding)",
+      "evidence": "requirements-semantic.txt — fastembed>=0.8.0,<1.0, opt-in companion plugin",
+      "verified": true
+    },
+    {
+      "claim": "Summary DAG",
+      "evidence": "Not confirmed in this pass — no summary-DAG module read; do not claim it.",
+      "verified": false
+    }
+  ],
+  "integrationNote": "Nothing from this checkout is wired into the workbench: the MCP surface is read-only and the suite does not pass standalone. The Memmy Core explorer visualises the documented contract, and every node is labelled with its real verification state."
+}

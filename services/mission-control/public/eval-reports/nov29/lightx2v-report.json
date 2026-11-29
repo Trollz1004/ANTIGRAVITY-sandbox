@@ -1,0 +1,71 @@
+{
+  "id": "lightx2v",
+  "title": "ModelTC/LightX2V-Skills — SFW 3D Asset Stage",
+  "repo": "https://github.com/ModelTC/LightX2V-Skills",
+  "commit": "a1fd72b5f701efc88636379fa62aa20212026795",
+  "commitDate": "2026-10-12T17:53:55+08:00",
+  "license": "MIT",
+  "licenseOrdered": "Apache-2.0",
+  "licenseEvidence": "LICENSE — \"MIT License, Copyright (c) 2026 ModelTC\". This repository is MIT, not Apache-2.0 as the work order assumed. Both are permissive; attribution is still required and no copyleft obligation applies.",
+  "verdict": "partial",
+  "verdictLabel": "AUDIT PASSED — STAGE CLOSED PENDING SIGN-OFF",
+  "headline": { "passed": 8, "failed": 0, "mounted": 0, "blocked": 1, "gateExitCode": 1 },
+  "skill": {
+    "path": ".agents/skills/lightx2v-ai-video-generation/SKILL.md",
+    "references": [
+      "references/direct-api.md",
+      "references/workflow-api.md",
+      "references/workflow-nodes.md",
+      "references/voice-tts.md",
+      "references/s2v-multi.md"
+    ],
+    "evals": "evals/evals.json",
+    "allowedTools": ["Bash(lightx2v *)", "Bash(curl *)", "Bash(ffmpeg *)", "Bash(ffprobe *)", "Bash(pyannote-audio *)", "Bash(base64 *)", "Bash(jq *)"],
+    "cli": "lightx2v (install via curl -fsSL https://raw.githubusercontent.com/ModelTC/lightx2v-studio-cli/main/install.sh | sh)"
+  },
+  "credentials": {
+    "envVars": ["LIGHTX2V_API_KEY", "LIGHTX2V_CLOUD_API_KEY", "LIGHTX2V_BASE_URL"],
+    "alternateAuth": "lightx2v login",
+    "keysInRepo": 0,
+    "keyHandlingEvidence": "SKILL.md:16 — \"Never print, generate, echo, or persist a user's key\"; references use placeholders such as `Authorization: Bearer apikey_...` and read $LIGHTX2V_API_KEY at execution time only.",
+    "note": "No key was created, requested, echoed or stored by this workbench. Only the environment variable NAMES appear in code and docs."
+  },
+  "sfwScope": {
+    "lock": true,
+    "allowed": ["3d-mission-os", "ewaste-operations"],
+    "blockedPathSegments": ["adult", "nsfw", "dating", "youandinotai.com", "sabretooth", "grindroid"],
+    "coupledToAdultOrDating": false,
+    "evidence": "services/mission-control/public/assets/lightx2v-staged/lightx2v-manifest.json policy + the SFW boundary tests in scripts/verify-lightx2v-assets.test.mjs"
+  },
+  "stage": {
+    "manifest": "services/mission-control/public/assets/lightx2v-staged/lightx2v-manifest.json",
+    "approvedReference": {
+      "taskId": "af71bc38-83ce-477a-b506-5aa4adcb7f77",
+      "clearedFor": ["non-commercial-247-mission-control-stream", "3d-threejs-dashboard"]
+    },
+    "slots": [
+      "lowPolyGlb",
+      "reactionAnimations",
+      "neonHologramShaders",
+      "particleEffects",
+      "transparentWebmOverlays"
+    ],
+    "gateScript": "scripts/verify-lightx2v-assets.mjs",
+    "gateTest": "scripts/verify-lightx2v-assets.test.mjs",
+    "gateCommand": "node --test scripts/verify-lightx2v-assets.test.mjs",
+    "gateRaw": "✔ FAILING FIRST: an asset with no hash and no sign-off is blocked\n✔ a real file with a matching hash and Fable sign-off mounts\n✔ a hash that does not match the bytes is blocked\n✔ a hash without Fable sign-off is blocked\n✔ SFW boundary: adult directory fails even with a valid hash and sign-off\n✔ SFW boundary: dating-app directory fails\n✔ path traversal out of the stage directory is blocked\n✔ REAL repo manifest: the stage is closed until Fable signs off\nℹ tests 8\nℹ pass 8\nℹ fail 0"
+  },
+  "realGateRun": {
+    "command": "node scripts/verify-lightx2v-assets.mjs",
+    "exitCode": 1,
+    "raw": "LightX2V stage gate — .../lightx2v-staged/lightx2v-manifest.json\n  mounted: 0   blocked: 1\n  BLOCKED holographic-avatar (approvedReferences)\n    - MISSING_SHA256: no verified 64-hex SHA-256 hash recorded\n    - MISSING_FABLE_SIGNOFF: \"fableApproved\": true is required\n  RESULT: mount refused",
+    "interpretation": "This is the expected healthy state: the avatar reference is registered but nothing is mounted because no file hash or Fable sign-off exists yet."
+  },
+  "fableChecklist": [
+    { "item": "Holographic avatar video dropped into lightx2v-staged/", "done": false },
+    { "item": "Real 64-hex SHA-256 recorded in the manifest", "done": false },
+    { "item": "\"fableApproved\": true set on each asset", "done": false },
+    { "item": "SFW path check passes (no adult / dating segment)", "done": true },
+    { "item": "Gate script exits 0 with every asset mounted", "done": false }
+  ]
+}
