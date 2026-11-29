@@ -39,13 +39,18 @@ const status = git("status", "--porcelain", "--untracked-files=all")
   .map((line) => line.slice(3).trim())
   .filter((path) => !path.startsWith("dev-eval-nov29/") && !path.includes("node_modules/") && !path.startsWith("dist/"));
 
-const files = [...new Set([...status, "services/mission-control/public/eval-reports/nov29/handoff.json"])].sort();
+// Prefer the PR-shaped view (branch vs main) so a clean tree still lists every changed file.
+const branchFiles = gitOr("", "diff", "--name-only", "main", "HEAD")
+  .split("\n")
+  .filter(Boolean);
+
+const files = [...new Set([...(branchFiles.length ? branchFiles : status), "services/mission-control/public/eval-reports/nov29/handoff.json"])].sort();
 
 let diffstat = "";
 try {
-  diffstat = execFileSync("git", ["diff", "--stat", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim();
+  diffstat = execFileSync("git", ["diff", "--stat", "main", "HEAD"], { cwd: ROOT, encoding: "utf8" }).trim();
 } catch {
-  diffstat = "(no HEAD yet — initial commit on this branch)";
+  diffstat = "(main not available locally)";
 }
 
 const payload = {
