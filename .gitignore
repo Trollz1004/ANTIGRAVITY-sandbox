@@ -1,0 +1,15 @@
+# evaluation scratch: clones, virtualenvs, node_modules, host stubs, sqlite stores
+dev-eval-nov29/
+**/.venv/
+**/.venv-*/
+**/hosts/
+*.sqlite
+*.sqlite3
+*.db
+**/__pycache__/
+
+# app build output and deps
+node_modules/
+dist/
+.vite/
+*.log

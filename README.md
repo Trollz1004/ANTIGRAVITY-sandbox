@@ -1,0 +1,49 @@
+# Mission OS sandbox
+
+Private working area for Mission OS 3D integration work. This branch holds the
+November 29 2026 evaluation of five MIT tools plus the LightX2V SFW asset stage,
+wired into a live, tablet-friendly proof workbench.
+
+## What is in here
+
+| Path | Purpose |
+| --- | --- |
+| `services/mission-control/` | Vite + Vue + Three.js workbench. Seven tabs of real captured evidence. |
+| `services/hermes-router/src/rosterLoader.ts` | Roster policy: max 1 primary role, max 2 companion skills, blocked engines. |
+| `.agents/skills/roster-index.json` | The verified role index the loader reads. |
+| `specs/` | TLA+ models of the Lead Orchestrator dispatch lock (buggy and fixed). |
+| `scripts/verify-lightx2v-assets.mjs` | SHA-256 + sign-off + SFW boundary gate for staged 3D assets. |
+
+Evaluation scratch clones live in `dev-eval-nov29/`, which is gitignored.
+
+## Run the workbench
+
+```bash
+cd services/mission-control
+npm install
+npm run dev        # http://localhost:3001
+npm run typecheck && npm run build
+```
+
+The "Run TLA+ Check" button on tab 3 shells out to the real `everystate` CLI,
+which `npm install` provides as a dev dependency.
+
+## Verify the gates
+
+```bash
+node --test services/hermes-router/src/rosterLoader.test.ts
+node --test scripts/verify-lightx2v-assets.test.mjs
+node scripts/verify-lightx2v-assets.mjs   # exit 1 until Fable signs off
+```
+
+## Third-party notice
+
+Evaluation targets keep their own licences: `electricsheephq/lcm-x`,
+`mattzcarey/everystate`, `msitarzewski/agency-agents`, `100yenadmin/hermes-plan-mode`,
+`aidenleads/css-animation-snippets` are MIT; `ModelTC/LightX2V-Skills` is MIT as
+well (not Apache-2.0). The motion layer in `services/mission-control/src/motion.css`
+is adapted from `aidenleads/css-animation-snippets` (MIT).
+
+No credentials are stored in this repository. LightX2V is referenced by
+environment variable name only: `LIGHTX2V_API_KEY`, `LIGHTX2V_CLOUD_API_KEY`,
+`LIGHTX2V_BASE_URL`.
