@@ -85,7 +85,9 @@ const payload = {
     lcmxHostSuite:
       lcmxHeadline.exitCode === undefined
         ? "not captured"
-        : `${lcmxHeadline.passed} passed / ${lcmxHeadline.failed} failed / ${lcmxHeadline.errors} errors / ${lcmxHeadline.skipped} skipped on ${lcmxReport.hostLane?.hostKey ?? "host lane"} (exit ${lcmxHeadline.exitCode}, ${lcmxHeadline.durationSeconds}s)`,
+        : lcmxHeadline.complete === false
+          ? `NOT VERIFIED — suite stopped at ${lcmxReport.partialRun?.lastPercent ?? "?"}% on Linux (${lcmxReport.partialRun?.markers?.failed ?? "?"} failures seen); Windows collection exit ${lcmxHeadline.exitCode}`
+          : `${lcmxHeadline.passed} passed / ${lcmxHeadline.failed} failed / ${lcmxHeadline.errors} errors / ${lcmxHeadline.skipped} skipped on ${lcmxReport.hostLane?.hostKey ?? "host lane"} (exit ${lcmxHeadline.exitCode}, ${lcmxHeadline.durationSeconds}s)`,
     studioRoot: "C:\\STUDIO-4070TI\\sandbox",
   },
 };
