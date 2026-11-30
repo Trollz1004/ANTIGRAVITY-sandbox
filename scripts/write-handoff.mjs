@@ -5,7 +5,7 @@
  * Run from the repo root just before committing:
  *   node scripts/write-handoff.mjs --typecheck=passed --build=passed
  */
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { writeFileSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -68,6 +68,16 @@ const lcmxHeadline = lcmxReport.headline ?? {};
 const gateReport = readReport("lightx2v-report.json");
 const gateHeadline = gateReport.headline ?? {};
 
+// Test counts are measured by running the suites here, never typed in.
+const runTest = (files) => {
+  const run = spawnSync(process.execPath, ["--test", ...files], { cwd: ROOT, encoding: "utf8" });
+  const output = `${run.stdout ?? ""}\n${run.stderr ?? ""}`;
+  const passed = output.match(/ℹ pass (\d+)/)?.[1];
+  const failed = output.match(/ℹ fail (\d+)/)?.[1];
+  if (passed == null || failed == null) return `FAILED TO RUN (exit ${run.status ?? "?"})`;
+  return run.status === 0 ? `${passed} passed / ${failed} failed` : `${passed} passed / ${failed} failed (exit ${run.status})`;
+};
+
 const payload = {
   generatedAt: new Date().toISOString(),
   branch: gitOr("main", "symbolic-ref", "--short", "HEAD"),
@@ -80,8 +90,8 @@ const payload = {
   checks: {
     typecheck: args.typecheck ?? "not run",
     build: args.build ?? "not run",
-    rosterTests: "10 passed / 0 failed",
-    boardroomTests: "14 passed / 0 failed",
+    rosterTests: runTest(["services/hermes-router/src/rosterLoader.test.ts"]),
+    boardroomTests: runTest(["services/hermes-router/src/boardroom.test.ts"]),
     lightx2vGateTests: `${gateHeadline.passed ?? "?"} passed / ${gateHeadline.failed ?? "?"} failed`,
     lightx2vGate:
       gateHeadline.mounted > 0

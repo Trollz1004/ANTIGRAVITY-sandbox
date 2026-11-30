@@ -8,7 +8,7 @@ interface Card {
   repo: string;
   commit: string;
   license: string;
-  badge: "pass" | "fail" | "warn" | "info";
+  badge: "pass" | "fail" | "warn";
   badgeText: string;
   stats: Array<{ value: string; label: string }>;
   verdict: string;
@@ -17,12 +17,24 @@ interface Card {
 
 const r = computed(() => appState.reports);
 
+const WARN_VERDICTS = ["partial", "warn", "pending", "blocked"];
+
 function verdictOf(report: any): Pick<Card, "badge" | "badgeText"> {
   if (!report) return { badge: "fail", badgeText: appState.loading ? "LOADING" : "REPORT MISSING" };
-  const text = report.verdictLabel ?? (report.verdict ? String(report.verdict).toUpperCase() : "NO VERDICT");
-  if (report.verdict === "pass") return { badge: "pass", badgeText: text };
-  if (report.verdict === "fail") return { badge: "fail", badgeText: text };
-  return { badge: "warn", badgeText: text };
+  const label = report.verdictLabel ?? (report.verdict ? String(report.verdict).toUpperCase() : "NO VERDICT");
+  if (report.verdict === "pass") return { badge: "pass", badgeText: label };
+  if (report.verdict === "fail") return { badge: "fail", badgeText: label };
+  if (WARN_VERDICTS.includes(report.verdict)) return { badge: "warn", badgeText: label };
+  return { badge: "fail", badgeText: `UNRECOGNISED VERDICT — ${label}` };
+}
+
+/** Missing evidence reads as a dash, never as a reassuring zero. */
+function count(value: unknown): string {
+  return value == null ? "—" : String(value);
+}
+
+function ratio(passed: unknown, total: unknown): string {
+  return passed == null ? "—" : `${passed}/${total ?? "—"}`;
 }
 
 const pillCounts = computed(() => {
@@ -31,8 +43,10 @@ const pillCounts = computed(() => {
     .filter(Boolean);
   return {
     pass: verdicts.filter((verdict) => verdict === "pass").length,
-    fail: verdicts.filter((verdict) => verdict === "fail").length,
-    warn: verdicts.filter((verdict) => verdict !== "pass" && verdict !== "fail").length,
+    fail: verdicts.filter(
+      (verdict) => verdict === "fail" || (verdict !== "pass" && !WARN_VERDICTS.includes(verdict)),
+    ).length,
+    warn: verdicts.filter((verdict) => WARN_VERDICTS.includes(verdict)).length,
   };
 });
 
@@ -43,6 +57,7 @@ const cards = computed<Card[]>(() => {
   const he = r.value.hermes ?? {};
   const css = r.value.css ?? {};
   const lx = r.value.lightx2v ?? {};
+  const cssAnimations = (css.files ?? []).find((f: any) => String(f.path).endsWith("animations.css"));
 
   return [
     {
@@ -59,9 +74,9 @@ const cards = computed<Card[]>(() => {
         },
         {
           value: String(lcm.partialRun?.markers?.failed ?? "—"),
-          label: `failures at ${lcm.partialRun?.lastPercent ?? "?"}% on Linux · ${lcm.headline?.errors ?? 0} Windows import errors`,
+          label: `failures at ${lcm.partialRun?.lastPercent ?? "—"}% on Linux · ${count(lcm.headline?.errors)} Windows import errors`,
         },
-        { value: `exit ${lcm.headline?.exitCode ?? "?"}`, label: `host lane ${lcm.hostLane?.hostKey ?? "pending"}` },
+        { value: `exit ${count(lcm.headline?.exitCode)}`, label: `host lane ${lcm.hostLane?.hostKey ?? "pending"}` },
       ],
       verdict: lcm.summary ?? "Report missing.",
       raw: (lcm.runs ?? []).map((run: any) => `${run.command}\nexit ${run.exitCode}\n${run.raw}`).join("\n\n"),
@@ -74,7 +89,7 @@ const cards = computed<Card[]>(() => {
       license: ev.license ?? "MIT",
       ...verdictOf(r.value.everystate),
       stats: [
-        { value: `${ev.headline?.passed ?? 0}/${(ev.runs ?? []).length}`, label: "runs as predicted" },
+        { value: ratio(ev.headline?.passed, (ev.runs ?? []).length), label: "runs as predicted" },
         {
           value: String(
             (ev.runs ?? []).find((run: any) => String(run.command).includes("Store.tla"))?.exitCode ?? "—",
@@ -102,10 +117,15 @@ const cards = computed<Card[]>(() => {
       ...verdictOf(r.value.agency),
       stats: [
         {
-          value: `${ag.headline?.passed ?? 0}/${(ag.headline?.passed ?? 0) + (ag.headline?.failed ?? 0)}`,
+          value: ratio(
+            ag.headline?.passed,
+            ag.headline?.passed != null && ag.headline?.failed != null
+              ? ag.headline.passed + ag.headline.failed
+              : null,
+          ),
           label: "policy tests passed",
         },
-        { value: String((ag.verifiedRoles ?? []).length || "—"), label: "verified roles indexed" },
+        { value: Array.isArray(ag.verifiedRoles) ? String(ag.verifiedRoles.length) : "—", label: "verified roles indexed" },
         { value: "1 + 2", label: "primary + companion cap (policy, not measured)" },
       ],
       verdict: "Dry run wrote nothing; every ordered persona resolved to a real path; the loader rejects 2 primaries, 3 companions and blocked engines.",
@@ -119,8 +139,8 @@ const cards = computed<Card[]>(() => {
       license: he.license ?? "MIT",
       ...verdictOf(r.value.hermes),
       stats: [
-        { value: String(he.headline?.passed ?? 0), label: "tests passed" },
-        { value: String(he.headline?.skipped ?? 0), label: "skipped (needs Hermes host)" },
+        { value: count(he.headline?.passed), label: "tests passed" },
+        { value: count(he.headline?.skipped), label: "skipped (needs Hermes host)" },
         { value: `${he.headline?.durationSeconds ?? "—"}s`, label: "suite duration" },
       ],
       verdict: `${he.securityBoundary?.headline ?? ""} Documented bypass: ${he.securityBoundary?.quote ?? ""}`,
@@ -135,15 +155,17 @@ const cards = computed<Card[]>(() => {
       ...verdictOf(r.value.css),
       stats: [
         {
-          value: `${(css.checks ?? []).filter((c: any) => c.pass).length}/${(css.checks ?? []).length}`,
+          value: Array.isArray(css.checks)
+            ? ratio(css.checks.filter((c: any) => c.pass).length, css.checks.length)
+            : "—",
           label: "accessibility checks",
         },
         {
-          value: String((css.files ?? []).find((f: any) => String(f.path).endsWith("animations.css"))?.keyframes ?? "—"),
+          value: count(cssAnimations?.keyframes),
           label: "@keyframes audited",
         },
         {
-          value: String((css.files ?? []).find((f: any) => String(f.path).endsWith("animations.css"))?.lines ?? "—"),
+          value: count(cssAnimations?.lines),
           label: "lines of animations.css",
         },
       ],
@@ -159,11 +181,11 @@ const cards = computed<Card[]>(() => {
       ...verdictOf(r.value.lightx2v),
       stats: [
         {
-          value: `${lx.headline?.passed ?? 0}/${lx.headline?.total ?? lx.headline?.passed ?? 0}`,
+          value: ratio(lx.headline?.passed, lx.headline?.total),
           label: "asset-gate tests",
         },
-        { value: String(lx.headline?.mounted ?? 0), label: "assets mountable today" },
-        { value: String(lx.headline?.blocked ?? 0), label: "blocked pending sign-off" },
+        { value: count(lx.headline?.mounted), label: "assets mountable today" },
+        { value: count(lx.headline?.blocked), label: "blocked pending sign-off" },
       ],
       verdict: "Licence is MIT, not Apache-2.0 as ordered. The gate refuses to mount the avatar until a real SHA-256 and Fable sign-off land.",
       raw: `${lx.realGateRun?.command}\nexit ${lx.realGateRun?.exitCode}\n${lx.realGateRun?.raw}`,
