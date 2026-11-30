@@ -17,6 +17,14 @@ interface Card {
 
 const r = computed(() => appState.reports);
 
+function verdictOf(report: any): Pick<Card, "badge" | "badgeText"> {
+  if (!report) return { badge: "fail", badgeText: appState.loading ? "LOADING" : "REPORT MISSING" };
+  const text = report.verdictLabel ?? (report.verdict ? String(report.verdict).toUpperCase() : "NO VERDICT");
+  if (report.verdict === "pass") return { badge: "pass", badgeText: text };
+  if (report.verdict === "fail") return { badge: "fail", badgeText: text };
+  return { badge: "warn", badgeText: text };
+}
+
 const pillCounts = computed(() => {
   const verdicts = [r.value.lcmx, r.value.everystate, r.value.agency, r.value.hermes, r.value.css, r.value.lightx2v]
     .map((report) => report?.verdict)
@@ -43,8 +51,7 @@ const cards = computed<Card[]>(() => {
       repo: "electricsheephq/lcm-x",
       commit: lcm.commit ?? "—",
       license: lcm.license ?? "MIT",
-      badge: lcm.verdict === "pass" ? "pass" : "fail",
-      badgeText: lcm.verdictLabel ?? "NOT VERIFIED",
+      ...verdictOf(r.value.lcmx),
       stats: [
         {
           value: lcm.headline?.passed == null ? "—" : String(lcm.headline.passed),
@@ -65,12 +72,23 @@ const cards = computed<Card[]>(() => {
       repo: "mattzcarey/everystate",
       commit: ev.commit ?? "—",
       license: ev.license ?? "MIT",
-      badge: "pass",
-      badgeText: ev.verdictLabel ?? "VERIFIED",
+      ...verdictOf(r.value.everystate),
       stats: [
-        { value: `${ev.headline?.passed ?? 0}/4`, label: "runs as predicted" },
-        { value: "12", label: "Store.tla exit code (invariant)" },
-        { value: "0", label: "fixed-lock exit code (ok)" },
+        { value: `${ev.headline?.passed ?? 0}/${(ev.runs ?? []).length}`, label: "runs as predicted" },
+        {
+          value: String(
+            (ev.runs ?? []).find((run: any) => String(run.command).includes("Store.tla"))?.exitCode ?? "—",
+          ),
+          label: "Store.tla exit code (invariant)",
+        },
+        {
+          value: String(
+            (ev.runs ?? []).find(
+              (run: any) => /MemoryDispatchLock\.tla/.test(String(run.command)) && !/Buggy/.test(String(run.command)),
+            )?.exitCode ?? "—",
+          ),
+          label: "fixed-lock exit code (ok)",
+        },
       ],
       verdict: "4 real CLI runs: Store.tla and the clean-room buggy dispatch both hit exit 12; the atomic-lock variant returns status ok.",
       raw: (ev.runs ?? []).map((run: any) => `${run.command}\nexit ${run.exitCode} · ${run.status}`).join("\n\n"),
@@ -81,12 +99,14 @@ const cards = computed<Card[]>(() => {
       repo: "msitarzewski/agency-agents",
       commit: ag.commit ?? "—",
       license: ag.license ?? "MIT",
-      badge: "pass",
-      badgeText: ag.verdictLabel ?? "VERIFIED",
+      ...verdictOf(r.value.agency),
       stats: [
-        { value: `${ag.headline?.passed ?? 0}/10`, label: "policy tests passed" },
-        { value: "16", label: "verified roles indexed" },
-        { value: "1 + 2", label: "primary + companion cap" },
+        {
+          value: `${ag.headline?.passed ?? 0}/${(ag.headline?.passed ?? 0) + (ag.headline?.failed ?? 0)}`,
+          label: "policy tests passed",
+        },
+        { value: String((ag.verifiedRoles ?? []).length || "—"), label: "verified roles indexed" },
+        { value: "1 + 2", label: "primary + companion cap (policy, not measured)" },
       ],
       verdict: "Dry run wrote nothing; every ordered persona resolved to a real path; the loader rejects 2 primaries, 3 companions and blocked engines.",
       raw: `${ag.dryRun?.command}\nexit ${ag.dryRun?.exitCode}\n${ag.dryRun?.raw}\n\n${ag.wiring?.command}\n${ag.wiring?.raw}`,
@@ -97,12 +117,11 @@ const cards = computed<Card[]>(() => {
       repo: "100yenadmin/hermes-plan-mode",
       commit: he.commit ?? "—",
       license: he.license ?? "MIT",
-      badge: "pass",
-      badgeText: he.verdictLabel ?? "VERIFIED",
+      ...verdictOf(r.value.hermes),
       stats: [
         { value: String(he.headline?.passed ?? 0), label: "tests passed" },
         { value: String(he.headline?.skipped ?? 0), label: "skipped (needs Hermes host)" },
-        { value: "16.66s", label: "suite duration" },
+        { value: `${he.headline?.durationSeconds ?? "—"}s`, label: "suite duration" },
       ],
       verdict: `${he.securityBoundary?.headline ?? ""} Documented bypass: ${he.securityBoundary?.quote ?? ""}`,
       raw: he.runs?.[0] ? `${he.runs[0].command}\n${he.runs[0].raw}` : "",
@@ -113,12 +132,20 @@ const cards = computed<Card[]>(() => {
       repo: "aidenleads/css-animation-snippets",
       commit: css.commit ?? "—",
       license: css.license ?? "MIT",
-      badge: "pass",
-      badgeText: css.verdictLabel ?? "VERIFIED",
+      ...verdictOf(r.value.css),
       stats: [
-        { value: `${css.checks?.filter((c: any) => c.pass).length ?? 0}/6`, label: "accessibility checks" },
-        { value: "19", label: "@keyframes audited" },
-        { value: "375", label: "lines of animations.css" },
+        {
+          value: `${(css.checks ?? []).filter((c: any) => c.pass).length}/${(css.checks ?? []).length}`,
+          label: "accessibility checks",
+        },
+        {
+          value: String((css.files ?? []).find((f: any) => String(f.path).endsWith("animations.css"))?.keyframes ?? "—"),
+          label: "@keyframes audited",
+        },
+        {
+          value: String((css.files ?? []).find((f: any) => String(f.path).endsWith("animations.css"))?.lines ?? "—"),
+          label: "lines of animations.css",
+        },
       ],
       verdict: "prefers-reduced-motion and :focus-visible are built in upstream; the adaptation is live on Tab 5 behind the Reduced Motion toggle.",
       raw: (css.checks ?? []).map((c: any) => `${c.pass ? "PASS" : "FAIL"} ${c.label}\n  ${c.evidence}`).join("\n"),
@@ -129,10 +156,12 @@ const cards = computed<Card[]>(() => {
       repo: "ModelTC/LightX2V-Skills",
       commit: lx.commit ?? "—",
       license: lx.license ?? "MIT",
-      badge: "warn",
-      badgeText: lx.verdictLabel ?? "STAGE CLOSED",
+      ...verdictOf(r.value.lightx2v),
       stats: [
-        { value: `${lx.headline?.passed ?? 0}/8`, label: "asset-gate tests" },
+        {
+          value: `${lx.headline?.passed ?? 0}/${lx.headline?.total ?? lx.headline?.passed ?? 0}`,
+          label: "asset-gate tests",
+        },
         { value: String(lx.headline?.mounted ?? 0), label: "assets mountable today" },
         { value: String(lx.headline?.blocked ?? 0), label: "blocked pending sign-off" },
       ],
@@ -150,6 +179,8 @@ const supplyChain = [
   { item: "huaotem-bot/GeZi-downloader", reason: "blocklisted", done: true },
   { item: "Unity / Unreal / Godot / Roblox / visionOS", reason: "excluded engines — enforced in roster policy", done: true },
 ];
+
+const supplyChainExcluded = computed(() => supplyChain.filter((entry) => entry.done).length);
 </script>
 
 <template>
@@ -213,7 +244,7 @@ const supplyChain = [
           <h3>Supply-chain caution — all blocked items excluded</h3>
           <div class="meta">Verified by clone log: only the six allowed repositories were fetched</div>
         </div>
-        <span class="badge pass">0 blocklisted imports</span>
+        <span class="badge pass">{{ supplyChainExcluded }}/{{ supplyChain.length }} blocked items excluded</span>
       </header>
       <div class="scroll-x">
         <table>
@@ -228,7 +259,9 @@ const supplyChain = [
             <tr v-for="entry in supplyChain" :key="entry.item">
               <td class="mono">{{ entry.item }}</td>
               <td>{{ entry.reason }}</td>
-              <td><span class="badge pass">excluded</span></td>
+              <td>
+                <span class="badge" :class="entry.done ? 'pass' : 'warn'">{{ entry.done ? "excluded" : "needs review" }}</span>
+              </td>
             </tr>
           </tbody>
         </table>

@@ -6,6 +6,8 @@
  *   1. a real 64-hex SHA-256 hash recorded in the manifest (and, when the file is
  *      present on disk, a hash that actually matches the bytes), and
  *   2. an explicit "fableApproved": true sign-off flag.
+ * The CLI additionally requires every declared file to exist in the stage, so a
+ * hash typed into the manifest cannot stand in for bytes that were never written.
  * Any path that escapes the stage directory or crosses the SFW / mission-scope
  * boundary blocks the whole asset, regardless of its hash.
  *
@@ -132,7 +134,7 @@ function main(argv) {
     return 1;
   }
 
-  const result = verifyStage({ manifest, stageDir });
+  const result = verifyStage({ manifest, stageDir, requireFiles: true });
   if (jsonOnly) {
     console.log(JSON.stringify({ manifestPath, ...result }, null, 2));
   } else {

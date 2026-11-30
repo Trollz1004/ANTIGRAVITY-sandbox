@@ -9,7 +9,14 @@
   "licenseEvidence": "LICENSE — \"MIT License, Copyright (c) 2026 ModelTC\". This repository is MIT, not Apache-2.0 as the work order assumed. Both are permissive; attribution is still required and no copyleft obligation applies.",
   "verdict": "partial",
   "verdictLabel": "AUDIT PASSED — STAGE CLOSED PENDING SIGN-OFF",
-  "headline": { "passed": 8, "failed": 0, "mounted": 0, "blocked": 1, "gateExitCode": 1 },
+  "headline": {
+    "passed": 10,
+    "failed": 0,
+    "mounted": 0,
+    "blocked": 1,
+    "gateExitCode": 1,
+    "total": 10
+  },
   "skill": {
     "path": ".agents/skills/lightx2v-ai-video-generation/SKILL.md",
     "references": [
@@ -20,11 +27,23 @@
       "references/s2v-multi.md"
     ],
     "evals": "evals/evals.json",
-    "allowedTools": ["Bash(lightx2v *)", "Bash(curl *)", "Bash(ffmpeg *)", "Bash(ffprobe *)", "Bash(pyannote-audio *)", "Bash(base64 *)", "Bash(jq *)"],
+    "allowedTools": [
+      "Bash(lightx2v *)",
+      "Bash(curl *)",
+      "Bash(ffmpeg *)",
+      "Bash(ffprobe *)",
+      "Bash(pyannote-audio *)",
+      "Bash(base64 *)",
+      "Bash(jq *)"
+    ],
     "cli": "lightx2v (install via curl -fsSL https://raw.githubusercontent.com/ModelTC/lightx2v-studio-cli/main/install.sh | sh)"
   },
   "credentials": {
-    "envVars": ["LIGHTX2V_API_KEY", "LIGHTX2V_CLOUD_API_KEY", "LIGHTX2V_BASE_URL"],
+    "envVars": [
+      "LIGHTX2V_API_KEY",
+      "LIGHTX2V_CLOUD_API_KEY",
+      "LIGHTX2V_BASE_URL"
+    ],
     "alternateAuth": "lightx2v login",
     "keysInRepo": 0,
     "keyHandlingEvidence": "SKILL.md:16 — \"Never print, generate, echo, or persist a user's key\"; references use placeholders such as `Authorization: Bearer apikey_...` and read $LIGHTX2V_API_KEY at execution time only.",
@@ -32,8 +51,18 @@
   },
   "sfwScope": {
     "lock": true,
-    "allowed": ["3d-mission-os", "ewaste-operations"],
-    "blockedPathSegments": ["adult", "nsfw", "dating", "youandinotai.com", "sabretooth", "grindroid"],
+    "allowed": [
+      "3d-mission-os",
+      "ewaste-operations"
+    ],
+    "blockedPathSegments": [
+      "adult",
+      "nsfw",
+      "dating",
+      "youandinotai.com",
+      "sabretooth",
+      "grindroid"
+    ],
     "coupledToAdultOrDating": false,
     "evidence": "services/mission-control/public/assets/lightx2v-staged/lightx2v-manifest.json policy + the SFW boundary tests in scripts/verify-lightx2v-assets.test.mjs"
   },
@@ -41,7 +70,10 @@
     "manifest": "services/mission-control/public/assets/lightx2v-staged/lightx2v-manifest.json",
     "approvedReference": {
       "taskId": "af71bc38-83ce-477a-b506-5aa4adcb7f77",
-      "clearedFor": ["non-commercial-247-mission-control-stream", "3d-threejs-dashboard"]
+      "clearedFor": [
+        "non-commercial-247-mission-control-stream",
+        "3d-threejs-dashboard"
+      ]
     },
     "slots": [
       "lowPolyGlb",
@@ -62,10 +94,32 @@
     "interpretation": "This is the expected healthy state: the avatar reference is registered but nothing is mounted because no file hash or Fable sign-off exists yet."
   },
   "fableChecklist": [
-    { "item": "Holographic avatar video dropped into lightx2v-staged/", "done": false },
-    { "item": "Real 64-hex SHA-256 recorded in the manifest", "done": false },
-    { "item": "\"fableApproved\": true set on each asset", "done": false },
-    { "item": "SFW path check passes (no adult / dating segment)", "done": true },
-    { "item": "Gate script exits 0 with every asset mounted", "done": false }
-  ]
+    {
+      "item": "Holographic avatar video dropped into lightx2v-staged/",
+      "done": false
+    },
+    {
+      "item": "Real 64-hex SHA-256 recorded in the manifest",
+      "done": false
+    },
+    {
+      "item": "\"fableApproved\": true set on each asset",
+      "done": false
+    },
+    {
+      "item": "SFW path check passes (no adult / dating segment)",
+      "done": true
+    },
+    {
+      "item": "Gate script exits 0 with every asset mounted",
+      "done": false
+    }
+  ],
+  "gateSuite": {
+    "rerunAt": "2026-11-30T18:44:11.250Z",
+    "command": "node --test scripts/verify-lightx2v-assets.test.mjs",
+    "exitCode": 0,
+    "raw": "✔ path traversal out of the stage directory is blocked (0.1239ms)\n✔ a typed-in hash with no bytes on disk cannot mount, even with sign-off (0.1691ms)\n✔ CLI refuses a manifest-only asset that carries a shaped hash and sign-off (39.236ms)\n✔ REAL repo manifest: the stage is closed until Fable signs off (0.5616ms)\nℹ tests 10\nℹ suites 0\nℹ pass 10\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 104.5214",
+    "note": "Two regression tests were added on 2026-11-30: a shaped hash with no staged bytes is blocked (MISSING_FILE), and the CLI itself refuses a manifest-only asset. The CLI now runs verifyStage with requireFiles: true. Eight earlier gate tests are unchanged and still pass; mounted 0, blocked 1, gate exit 1."
+  }
 }

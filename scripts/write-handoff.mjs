@@ -55,16 +55,18 @@ try {
   diffstat = "(main not available locally)";
 }
 
-// The host lane's own report is the source of truth for its counts.
-let lcmxReport = {};
-try {
-  lcmxReport = JSON.parse(
-    readFileSync(resolve(ROOT, "services/mission-control/public/eval-reports/nov29/lcm-x-report.json"), "utf8"),
-  );
-} catch {
-  lcmxReport = {};
-}
+// Each lane's own report is the source of truth for its counts.
+const readReport = (name) => {
+  try {
+    return JSON.parse(readFileSync(resolve(ROOT, "services/mission-control/public/eval-reports/nov29", name), "utf8"));
+  } catch {
+    return {};
+  }
+};
+const lcmxReport = readReport("lcm-x-report.json");
 const lcmxHeadline = lcmxReport.headline ?? {};
+const gateReport = readReport("lightx2v-report.json");
+const gateHeadline = gateReport.headline ?? {};
 
 const payload = {
   generatedAt: new Date().toISOString(),
@@ -80,8 +82,11 @@ const payload = {
     build: args.build ?? "not run",
     rosterTests: "10 passed / 0 failed",
     boardroomTests: "14 passed / 0 failed",
-    lightx2vGateTests: "8 passed / 0 failed",
-    lightx2vGate: "exit 1 — mount refused, pending hash + Fable sign-off",
+    lightx2vGateTests: `${gateHeadline.passed ?? "?"} passed / ${gateHeadline.failed ?? "?"} failed`,
+    lightx2vGate:
+      gateHeadline.mounted > 0
+        ? `exit ${gateHeadline.gateExitCode ?? "?"} — assets mountable`
+        : `exit ${gateHeadline.gateExitCode ?? "?"} — mount refused, pending hash + Fable sign-off`,
     lcmxHostSuite:
       lcmxHeadline.exitCode === undefined
         ? "not captured"

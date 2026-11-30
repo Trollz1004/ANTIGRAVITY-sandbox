@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { mkdtempSync, writeFileSync, readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -114,6 +115,36 @@ test("path traversal out of the stage directory is blocked", () => {
   const result = verifyStage({ manifest, stageDir });
   assert.equal(result.ok, false);
   assert.ok(result.blocked[0].reasons.some((r) => r.code === REASON.OUT_OF_STAGE));
+});
+
+test("a typed-in hash with no bytes on disk cannot mount, even with sign-off", () => {
+  const manifest = manifestWith({
+    id: "typed-hash",
+    path: "never-written.webm",
+    sha256: "d".repeat(64),
+    fableApproved: true,
+  });
+  const result = verifyStage({ manifest, stageDir, requireFiles: true });
+  assert.equal(result.ok, false, "a typed-in hash must not stand in for bytes");
+  assert.equal(result.mounted.length, 0);
+  assert.ok(result.blocked[0].reasons.some((r) => r.code === REASON.MISSING_FILE), JSON.stringify(result.blocked));
+});
+
+test("CLI refuses a manifest-only asset that carries a shaped hash and sign-off", () => {
+  const dir = mkdtempSync(join(tmpdir(), "lightx2v-cli-"));
+  writeFileSync(
+    join(dir, "lightx2v-manifest.json"),
+    JSON.stringify(
+      manifestWith({ id: "typed", path: "ghost.webm", sha256: "e".repeat(64), fableApproved: true }),
+    ),
+  );
+  const run = spawnSync(process.execPath, [resolve(here, "verify-lightx2v-assets.mjs"), "--json", "--stage", dir], {
+    encoding: "utf8",
+  });
+  assert.equal(run.status, 1, (run.stdout ?? "") + (run.stderr ?? ""));
+  const out = JSON.parse(run.stdout);
+  assert.equal(out.mounted.length, 0);
+  assert.ok(out.blocked[0].reasons.some((r) => r.code === REASON.MISSING_FILE), JSON.stringify(out.blocked));
 });
 
 test("REAL repo manifest: the stage is closed until Fable signs off", () => {
