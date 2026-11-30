@@ -526,6 +526,86 @@ select {
   font-size: 0.82rem;
 }
 
+/* ---------- ClawX boardroom seats ---------- */
+.seat {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, var(--panel-raised), var(--panel) 70%);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.seat-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.seat-no {
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  letter-spacing: 0.08em;
+  color: var(--text-dim);
+}
+
+.vote-light {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 34px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--carbon-1);
+  color: var(--text-soft);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.vote-light::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--line-strong);
+}
+.vote-light.green {
+  color: var(--pass);
+  border-color: rgba(92, 230, 160, 0.55);
+  background: rgba(92, 230, 160, 0.1);
+}
+.vote-light.green::before {
+  background: var(--pass);
+}
+.vote-light.red {
+  color: var(--fail);
+  border-color: rgba(255, 154, 148, 0.55);
+  background: rgba(255, 154, 148, 0.1);
+}
+.vote-light.red::before {
+  background: var(--fail);
+}
+.vote-light.abstain {
+  color: var(--warn);
+  border-color: rgba(255, 196, 77, 0.5);
+  background: rgba(255, 196, 77, 0.1);
+}
+.vote-light.abstain::before {
+  background: var(--warn);
+}
+
+/* Motion is opt-in: the Reduced Motion toggle removes every transition here. */
+[data-motion="on"] .vote-light,
+[data-motion="on"] .vote-light::before {
+  transition: color var(--motion-fast) linear, border-color var(--motion-fast) linear,
+    background var(--motion-fast) linear;
+}
+
 @media (max-width: 640px) {
   body {
     font-size: 16px;

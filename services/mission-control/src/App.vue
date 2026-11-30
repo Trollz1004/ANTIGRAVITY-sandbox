@@ -7,16 +7,18 @@ import VerifyLabTab from "./tabs/VerifyLabTab.vue";
 import RosterTab from "./tabs/RosterTab.vue";
 import HermesMotionTab from "./tabs/HermesMotionTab.vue";
 import LightX2VTab from "./tabs/LightX2VTab.vue";
+import BoardroomTab from "./tabs/BoardroomTab.vue";
 import HandoffTab from "./tabs/HandoffTab.vue";
 
 const TABS = [
   { id: "overview", label: "1 · Executive Proof", component: OverviewTab },
-  { id: "memory", label: "2 · LCM-X / Memmy Core", component: MemoryTab },
+  { id: "memory", label: "2 · LCM-X / Lossless Core", component: MemoryTab },
   { id: "verify", label: "3 · Verification Lab", component: VerifyLabTab },
   { id: "roster", label: "4 · Roster 1+2", component: RosterTab },
   { id: "hermes", label: "5 · Plan Lock & Motion", component: HermesMotionTab },
   { id: "lightx2v", label: "6 · LightX2V Stage", component: LightX2VTab },
   { id: "handoff", label: "7 · Handoff & PR", component: HandoffTab },
+  { id: "boardroom", label: "8 · ClawX Boardroom", component: BoardroomTab },
 ] as const;
 
 const active = ref(0);

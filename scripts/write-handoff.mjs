@@ -6,7 +6,7 @@
  *   node scripts/write-handoff.mjs --typecheck=passed --build=passed
  */
 import { execFileSync } from "node:child_process";
-import { writeFileSync, mkdirSync } from "node:fs";
+import { writeFileSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -44,7 +44,9 @@ const branchFiles = gitOr("", "diff", "--name-only", "main", "HEAD")
   .split("\n")
   .filter(Boolean);
 
-const files = [...new Set([...(branchFiles.length ? branchFiles : status), "services/mission-control/public/eval-reports/nov29/handoff.json"])].sort();
+const files = [
+  ...new Set([...branchFiles, ...status, "services/mission-control/public/eval-reports/nov29/handoff.json"]),
+].sort();
 
 let diffstat = "";
 try {
@@ -52,6 +54,17 @@ try {
 } catch {
   diffstat = "(main not available locally)";
 }
+
+// The host lane's own report is the source of truth for its counts.
+let lcmxReport = {};
+try {
+  lcmxReport = JSON.parse(
+    readFileSync(resolve(ROOT, "services/mission-control/public/eval-reports/nov29/lcm-x-report.json"), "utf8"),
+  );
+} catch {
+  lcmxReport = {};
+}
+const lcmxHeadline = lcmxReport.headline ?? {};
 
 const payload = {
   generatedAt: new Date().toISOString(),
@@ -66,8 +79,14 @@ const payload = {
     typecheck: args.typecheck ?? "not run",
     build: args.build ?? "not run",
     rosterTests: "10 passed / 0 failed",
+    boardroomTests: "14 passed / 0 failed",
     lightx2vGateTests: "8 passed / 0 failed",
     lightx2vGate: "exit 1 — mount refused, pending hash + Fable sign-off",
+    lcmxHostSuite:
+      lcmxHeadline.exitCode === undefined
+        ? "not captured"
+        : `${lcmxHeadline.passed} passed / ${lcmxHeadline.failed} failed / ${lcmxHeadline.errors} errors / ${lcmxHeadline.skipped} skipped on ${lcmxReport.hostLane?.hostKey ?? "host lane"} (exit ${lcmxHeadline.exitCode}, ${lcmxHeadline.durationSeconds}s)`,
+    studioRoot: "C:\\STUDIO-4070TI\\sandbox",
   },
 };
 

@@ -17,6 +17,17 @@ interface Card {
 
 const r = computed(() => appState.reports);
 
+const pillCounts = computed(() => {
+  const verdicts = [r.value.lcmx, r.value.everystate, r.value.agency, r.value.hermes, r.value.css, r.value.lightx2v]
+    .map((report) => report?.verdict)
+    .filter(Boolean);
+  return {
+    pass: verdicts.filter((verdict) => verdict === "pass").length,
+    fail: verdicts.filter((verdict) => verdict === "fail").length,
+    warn: verdicts.filter((verdict) => verdict !== "pass" && verdict !== "fail").length,
+  };
+});
+
 const cards = computed<Card[]>(() => {
   const lcm = r.value.lcmx ?? {};
   const ev = r.value.everystate ?? {};
@@ -28,19 +39,25 @@ const cards = computed<Card[]>(() => {
   return [
     {
       key: "lcmx",
-      name: "LCM-X · Lossless Memory",
+      name: "LCM-X · Lossless Memory Core",
       repo: "electricsheephq/lcm-x",
       commit: lcm.commit ?? "—",
       license: lcm.license ?? "MIT",
-      badge: "fail",
+      badge: lcm.verdict === "pass" ? "pass" : "fail",
       badgeText: lcm.verdictLabel ?? "NOT VERIFIED",
       stats: [
-        { value: String(lcm.headline?.passed ?? 0), label: "passed in host-layout run" },
-        { value: String(lcm.headline?.errors ?? 0), label: "collection errors standalone" },
-        { value: `exit ${lcm.headline?.exitCode ?? "?"}`, label: "documented command" },
+        {
+          value: lcm.headline?.passed == null ? "—" : String(lcm.headline.passed),
+          label: "suite did not finish; no pass claimed",
+        },
+        {
+          value: String(lcm.partialRun?.markers?.failed ?? "—"),
+          label: `failures at ${lcm.partialRun?.lastPercent ?? "?"}% on Linux · ${lcm.headline?.errors ?? 0} Windows import errors`,
+        },
+        { value: `exit ${lcm.headline?.exitCode ?? "?"}`, label: `host lane ${lcm.hostLane?.hostKey ?? "pending"}` },
       ],
       verdict: lcm.summary ?? "Report missing.",
-      raw: (lcm.runs ?? []).map((run: any) => `${run.command}\n${run.raw}`).join("\n\n"),
+      raw: (lcm.runs ?? []).map((run: any) => `${run.command}\nexit ${run.exitCode}\n${run.raw}`).join("\n\n"),
     },
     {
       key: "everystate",
@@ -141,14 +158,14 @@ const supplyChain = [
       <div>
         <h1 style="margin-bottom: 4px">Six evaluations, six real verdicts</h1>
         <p class="hint" style="margin: 0">
-          Captured 2026-11-29 in <span class="mono">./dev-eval-nov29/</span>. One item failed honestly (LCM-X);
-          one is intentionally closed (LightX2V).
+          Captured 2026-11-29 in <span class="mono">./dev-eval-nov29/</span>; LCM-X re-run on its pinned Hermes
+          host. Anything still red is red on purpose, not hidden.
         </p>
       </div>
       <div class="pill-row">
-        <span class="badge pass">4 verified</span>
-        <span class="badge fail">1 blocked</span>
-        <span class="badge warn">1 pending sign-off</span>
+        <span class="badge pass">{{ pillCounts.pass }} verified</span>
+        <span class="badge fail">{{ pillCounts.fail }} failed honestly</span>
+        <span class="badge warn">{{ pillCounts.warn }} pending sign-off</span>
       </div>
     </div>
 

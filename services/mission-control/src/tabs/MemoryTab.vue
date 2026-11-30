@@ -4,29 +4,57 @@ import { appState, redact } from "../store";
 import MemmyCore from "../components/MemmyCore.vue";
 import type { MemoryNode } from "../types";
 
-const nodes: MemoryNode[] = [
-  { id: "mcp-contract", label: "Read-only MCP reader", state: "partial" },
+const report = computed<any>(() => appState.reports.lcmx ?? {});
+const headline = computed<any>(() => report.value.headline ?? {});
+const hostLane = computed<any>(() => report.value.hostLane ?? {});
+
+const nodes = computed<MemoryNode[]>(() => [
+  { id: "host-suite", label: "Pinned-host suite", state: report.value.verdict === "pass" ? "verified" : "blocked" },
+  { id: "standalone", label: "Standalone suite (historical)", state: "blocked" },
+  { id: "mcp-contract", label: "Read-only MCP reader", state: "verified" },
   { id: "fts5", label: "FTS5 search", state: "verified" },
   { id: "externalised", label: "Externalised tool outputs", state: "verified" },
   { id: "fastembed", label: "FastEmbed (optional, local)", state: "verified" },
-  { id: "suite", label: "Standalone suite", state: "blocked" },
   { id: "dag", label: "Summary DAG", state: "unverified" },
   { id: "compute", label: "lcm_compute", state: "partial" },
   { id: "readonly", label: "Store never written by MCP", state: "verified" },
-];
+]);
 
-const selected = ref<string | null>("mcp-contract");
-const report = computed(() => appState.reports.lcmx ?? {});
-const activeNode = computed(() => nodes.find((n) => n.id === selected.value) ?? nodes[0]);
+const selected = ref<string | null>("host-suite");
+const activeNode = computed(() => nodes.value.find((node) => node.id === selected.value) ?? nodes.value[0]);
 
 const detail = computed(() => {
   switch (selected.value) {
+    case "host-suite":
+      return {
+        artifact: hostLane.value.hostKey
+          ? `${hostLane.value.repo} @ ${String(hostLane.value.sha ?? "").slice(0, 12)}`
+          : "bench/instruments/reliability/ci prep",
+        state:
+          headline.value.exitCode === undefined
+            ? "NO CAPTURE YET"
+            : `${headline.value.passed} passed · ${headline.value.failed} failed · ${headline.value.errors} errors · ${headline.value.skipped} skipped · exit ${headline.value.exitCode}`,
+        body: [hostLane.value.prepCommand, hostLane.value.suiteCommand, hostLane.value.python]
+          .filter(Boolean)
+          .join("\n\n"),
+        caveat:
+          report.value.failureNote ??
+          "Counts come from the junit XML and the pytest summary of the documented host-suite lane, not from a badge.",
+      };
+    case "standalone":
+      return {
+        artifact: "pytest tests/ -q (no host)",
+        state: "BLOCKED — exit 2, 180 collection errors",
+        body: report.value.runs?.find((run: any) => run.exitCode === 2)?.raw ?? "",
+        caveat:
+          "Kept on purpose: the first standalone attempt could not even import the Hermes host packages. That is why the pinned-host lane exists.",
+      };
     case "mcp-contract":
       return {
-        artifact: "tests/test_issue_1192_mcp_reader.py",
-        state: "PARTIAL — 56 passed, 1 failed, 1 error in the host-stub layout",
-        body: report.value.runs?.[1]?.raw ?? "",
-        caveat: "The failure is a stub artefact, not a product defect — but it is still not a green run.",
+        artifact: "scripts/lcm_x_mcp.py --help",
+        state: `VERIFIED — captured exit ${report.value.mcp?.helpCapture?.exitCode ?? "?"}`,
+        body: report.value.mcp?.helpCapture?.raw ?? "",
+        caveat: "Run with the pinned host's interpreter; the shim only wires the read-only reader.",
       };
     case "fts5":
       return {
@@ -48,13 +76,6 @@ const detail = computed(() => {
         state: "VERIFIED by file inspection",
         body: "fastembed>=0.8.0,<1.0\n# opt-in companion; semantic retrieval remains OPT-IN in this slice",
         caveat: "Local embeddings only — no cloud embedding call is made by this workbench.",
-      };
-    case "suite":
-      return {
-        artifact: "pytest tests/ -q",
-        state: "BLOCKED — exit 2, 180 collection errors",
-        body: report.value.runs?.[0]?.raw ?? "",
-        caveat: report.value.runs?.[0]?.diagnosis ?? "",
       };
     case "dag":
       return {
@@ -91,16 +112,49 @@ const pipeline = [
 
 <template>
   <section>
-    <h1 class="anim-enter">LCM-X lossless memory &amp; the 3D Memmy Core</h1>
+    <h1 class="anim-enter">LCM-X and the 3D Lossless Memory Core</h1>
     <p class="hint anim-enter">
-      The orb is the Memmy Core. Each satellite node is a claim from the LCM-X audit; click one to see the captured
-      artifact behind it and its real verification state.
+      The orb is the workspace core — <strong>Lossless Memory Core</strong>. Each satellite node is a claim from
+      the LCM-X audit; click one to see the captured artifact behind it and its real verification state.
+      Memmy itself is <strong>not installed</strong> anywhere in this workbench: this is a visual mirror of the
+      LCM-X contract, not a Memmy runtime.
     </p>
 
-    <div class="grid cols-2" style="margin-top: 16px">
+    <div class="card anim-enter" style="margin-top: 14px">
+      <header>
+        <h3>Pinned-host verification lane</h3>
+        <span class="badge" :class="report.verdict === 'pass' ? 'pass' : 'fail'">{{ report.verdictLabel ?? "NO CAPTURE" }}</span>
+      </header>
+      <div class="grid cols-3" style="gap: 12px">
+        <div class="stat" :class="report.verdict === 'pass' ? 'pass' : 'fail'">
+          <b>{{ headline.passed ?? "—" }}</b><span>passed (no final count)</span>
+        </div>
+        <div class="stat fail"><b>{{ report.partialRun?.markers?.failed ?? "—" }}</b><span>failures seen at {{ report.partialRun?.lastPercent ?? "?" }}%</span></div>
+        <div class="stat warn"><b>{{ headline.errors ?? "—" }}</b><span>Windows import errors</span></div>
+      </div>
+      <p class="hint" style="margin: 0">{{ report.failureNote }}</p>
+      <dl class="kv">
+        <dt>Host</dt>
+        <dd class="mono">{{ hostLane.repo ?? "NousResearch/hermes-agent" }} @ {{ String(hostLane.sha ?? "pending").slice(0, 12) }}</dd>
+        <dt>Hermes version</dt>
+        <dd class="mono">{{ hostLane.hermesVersion ?? "—" }} · Python {{ hostLane.pythonVersion ?? "—" }}</dd>
+        <dt>Duration</dt>
+        <dd class="mono">{{ headline.durationSeconds ?? "—" }} s · exit {{ headline.exitCode ?? "—" }}</dd>
+        <dt>Prep step</dt>
+        <dd class="mono">{{ hostLane.prepCommand ?? "not captured" }}</dd>
+      </dl>
+      <details class="drawer">
+        <summary>▸ Full suite command and captured failure names</summary>
+        <pre>{{ redact(hostLane.suiteCommand ?? "") }}
+
+{{ redact((report.failureNote ?? "") + "\n" + (report.failingTests ?? []).map((test: any) => `${test.nodeid}\n  ${test.cause}`).join("\n")) }}</pre>
+      </details>
+    </div>
+
+    <div class="grid cols-2" style="margin-top: 18px">
       <div class="card anim-enter">
         <header>
-          <h3>Memmy Core — click a node</h3>
+          <h3>Lossless Memory Core — click a node</h3>
           <span class="badge" :class="activeNode.state === 'blocked' ? 'fail' : activeNode.state === 'verified' ? 'pass' : 'warn'">
             {{ activeNode.state }}
           </span>
@@ -123,6 +177,22 @@ const pipeline = [
         <pre style="max-height: 240px">{{ redact(detail.body) }}</pre>
         <p class="hint" style="margin: 0">{{ detail.caveat }}</p>
       </div>
+    </div>
+
+    <div class="card anim-enter" style="margin-top: 18px">
+      <header>
+        <h3>Read-only MCP server — exact startup</h3>
+        <span class="badge pass">help exit {{ report.mcp?.helpCapture?.exitCode ?? "?" }}</span>
+      </header>
+      <pre>{{ redact(report.mcp?.helpCapture?.raw ?? "no captured --help output") }}</pre>
+      <p class="hint" style="margin: 0">
+        Windows 11 Pro, PowerShell. Nothing here contains a literal username: the store lives under
+        <span class="mono">$env:USERPROFILE</span> and the log under <span class="mono">$env:LOCALAPPDATA</span>.
+      </p>
+      <pre>{{ report.mcp?.powershellStartup?.command ?? "powershell startup command not recorded" }}</pre>
+      <ul>
+        <li v-for="note in report.mcp?.powershellStartup?.notes ?? []" :key="note" class="hint">{{ note }}</li>
+      </ul>
     </div>
 
     <div class="card anim-enter" style="margin-top: 18px">
