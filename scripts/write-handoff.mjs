@@ -78,6 +78,18 @@ const runTest = (files) => {
   return run.status === 0 ? `${passed} passed / ${failed} failed` : `${passed} passed / ${failed} failed (exit ${run.status})`;
 };
 
+const runScript = (script) => {
+  const npm = process.platform === "win32" ? "npm.cmd" : "npm";
+  const run = spawnSync(npm, ["--prefix", "services/mission-control", "run", script], {
+    cwd: ROOT,
+    encoding: "utf8",
+    shell: true,
+  });
+  return run.status === 0 ? "passed" : `failed (exit ${run.status ?? "?"})`;
+};
+
+const gateRun = spawnSync(process.execPath, ["scripts/verify-lightx2v-assets.mjs"], { cwd: ROOT, encoding: "utf8" });
+
 const payload = {
   generatedAt: new Date().toISOString(),
   branch: gitOr("main", "symbolic-ref", "--short", "HEAD"),
@@ -88,15 +100,15 @@ const payload = {
   files,
   diffstat,
   checks: {
-    typecheck: args.typecheck ?? "not run",
-    build: args.build ?? "not run",
+    typecheck: runScript("typecheck"),
+    build: runScript("build"),
     rosterTests: runTest(["services/hermes-router/src/rosterLoader.test.ts"]),
     boardroomTests: runTest(["services/hermes-router/src/boardroom.test.ts"]),
-    lightx2vGateTests: `${gateHeadline.passed ?? "?"} passed / ${gateHeadline.failed ?? "?"} failed`,
+    lightx2vGateTests: runTest(["scripts/verify-lightx2v-assets.test.mjs"]),
     lightx2vGate:
-      gateHeadline.mounted > 0
-        ? `exit ${gateHeadline.gateExitCode ?? "?"} — assets mountable`
-        : `exit ${gateHeadline.gateExitCode ?? "?"} — mount refused, pending hash + Fable sign-off`,
+      gateRun.status === 0
+        ? "exit 0 — assets mountable"
+        : `exit ${gateRun.status ?? "?"} — mount refused, pending hash + Fable sign-off`,
     lcmxHostSuite:
       lcmxHeadline.exitCode === undefined
         ? "not captured"

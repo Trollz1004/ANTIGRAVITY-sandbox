@@ -16,6 +16,13 @@ let timer: number | null = null;
 
 const trace = computed<TraceStep[]>(() => activeRun.value?.trace ?? []);
 
+const lockedExit = computed<number | null>(() => {
+  const run = runs.value.find(
+    (entry: any) => /MemoryDispatchLock\.tla/.test(String(entry.command)) && !/Buggy/.test(String(entry.command)),
+  );
+  return run?.exitCode ?? null;
+});
+
 function selectRun(id: string) {
   stopPlay();
   activeRunId.value = id;
@@ -222,7 +229,7 @@ NoLostUpdates == (\\A l \\in Lanes : pc[l] = "done") => rev = 2
     <div class="card anim-enter" style="margin-top: 18px">
       <header>
         <h3>specs/MemoryDispatchLock.tla</h3>
-        <span class="badge pass">verified: exit 0</span>
+        <span class="badge" :class="lockedExit === 0 ? 'pass' : 'fail'">verified: exit {{ lockedExit ?? "—" }}</span>
       </header>
       <pre style="max-height: 330px">{{ specSource }}</pre>
       <p class="hint" style="margin: 0">

@@ -23,7 +23,10 @@ function verdictOf(report: any): Pick<Card, "badge" | "badgeText"> {
   if (!report) return { badge: "fail", badgeText: appState.loading ? "LOADING" : "REPORT MISSING" };
   const label = report.verdictLabel ?? (report.verdict ? String(report.verdict).toUpperCase() : "NO VERDICT");
   if (report.verdict === "pass") return { badge: "pass", badgeText: label };
-  if (report.verdict === "fail") return { badge: "fail", badgeText: label };
+  if (report.verdict === "fail") {
+    const text = /^(fail|not verified|refused|blocked|did not)/i.test(label) ? label : `FAILED — ${label}`;
+    return { badge: "fail", badgeText: text };
+  }
   if (WARN_VERDICTS.includes(report.verdict)) return { badge: "warn", badgeText: label };
   return { badge: "fail", badgeText: `UNRECOGNISED VERDICT — ${label}` };
 }
@@ -34,20 +37,21 @@ function count(value: unknown): string {
 }
 
 function ratio(passed: unknown, total: unknown): string {
-  return passed == null ? "—" : `${passed}/${total ?? "—"}`;
+  return passed == null || total === 0 ? "—" : `${passed}/${total ?? "—"}`;
 }
 
 const pillCounts = computed(() => {
-  const verdicts = [r.value.lcmx, r.value.everystate, r.value.agency, r.value.hermes, r.value.css, r.value.lightx2v]
-    .map((report) => report?.verdict)
-    .filter(Boolean);
-  return {
-    pass: verdicts.filter((verdict) => verdict === "pass").length,
-    fail: verdicts.filter(
-      (verdict) => verdict === "fail" || (verdict !== "pass" && !WARN_VERDICTS.includes(verdict)),
-    ).length,
-    warn: verdicts.filter((verdict) => WARN_VERDICTS.includes(verdict)).length,
-  };
+  const reports = [r.value.lcmx, r.value.everystate, r.value.agency, r.value.hermes, r.value.css, r.value.lightx2v];
+  let pass = 0;
+  let fail = 0;
+  let warn = 0;
+  for (const report of reports) {
+    const verdict = report?.verdict;
+    if (verdict === "pass") pass += 1;
+    else if (WARN_VERDICTS.includes(verdict)) warn += 1;
+    else fail += 1; // failed, unrecognised, or missing — never silently dropped
+  }
+  return { pass, fail, warn };
 });
 
 const cards = computed<Card[]>(() => {

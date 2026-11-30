@@ -137,14 +137,16 @@ const dryRun = computed<any>(() => report.value.dryRun ?? {});
       <div class="card anim-enter">
         <header>
           <h3>Real dry run</h3>
-          <span class="badge pass">exit {{ dryRun.exitCode ?? "?" }}</span>
+          <span class="badge" :class="dryRun.exitCode === 0 ? 'pass' : 'fail'">exit {{ dryRun.exitCode ?? "—" }}</span>
         </header>
         <pre>{{ dryRun.command }}{{ "\n\n" }}{{ dryRun.raw }}</pre>
       </div>
       <div class="card anim-enter">
         <header>
           <h3>node --test rosterLoader</h3>
-          <span class="badge pass">{{ report.headline?.passed ?? 0 }} passed</span>
+          <span class="badge" :class="report.verdict === 'pass' ? 'pass' : 'fail'">
+            {{ report.headline?.passed ?? "—" }} passed
+          </span>
         </header>
         <pre style="max-height: 300px">{{ testOutput }}</pre>
       </div>
@@ -159,7 +161,11 @@ const dryRun = computed<any>(() => report.value.dryRun ?? {});
             <tr v-for="role in report.verifiedRoles ?? []" :key="role.id">
               <td class="mono">{{ role.id }}</td>
               <td class="mono">{{ role.path }}</td>
-              <td><span class="badge pass">exists</span></td>
+              <td>
+                <span class="badge" :class="report.verdict === 'pass' ? 'pass' : 'warn'">
+                  {{ report.verdict === "pass" ? "exists" : "unverified" }}
+                </span>
+              </td>
             </tr>
           </tbody>
         </table>

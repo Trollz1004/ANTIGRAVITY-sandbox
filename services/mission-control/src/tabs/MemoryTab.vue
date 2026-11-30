@@ -182,7 +182,9 @@ const pipeline = [
     <div class="card anim-enter" style="margin-top: 18px">
       <header>
         <h3>Read-only MCP server — exact startup</h3>
-        <span class="badge pass">help exit {{ report.mcp?.helpCapture?.exitCode ?? "?" }}</span>
+        <span class="badge" :class="report.mcp?.helpCapture?.exitCode === 0 ? 'pass' : 'fail'">
+          help exit {{ report.mcp?.helpCapture?.exitCode ?? "—" }}
+        </span>
       </header>
       <pre>{{ redact(report.mcp?.helpCapture?.raw ?? "no captured --help output") }}</pre>
       <p class="hint" style="margin: 0">
