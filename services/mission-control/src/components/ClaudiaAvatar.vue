@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import * as THREE from "three";
+import { claudiaSheet, materialColor } from "../characters/sheet.ts";
 
 const props = withDefaults(defineProps<{ motion?: boolean }>(), { motion: true });
 const host = ref<HTMLDivElement | null>(null);
@@ -24,12 +25,14 @@ let tabletBars: THREE.Mesh[] = [];
 const pointer = { x: 0, y: 0 };
 const eased = { x: 0, y: 0 };
 
-const COAT = 0x27515f;
-const COAT_LIGHT = 0x356a7a;
-const COAT_DARK = 0x18343e;
-const SHELL = 0xbfe2e6;
-const CYAN = 0x7fd4ff;
-const AMBER = 0xffc44d;
+// Colours come from Claudia's character sheet, not from this component.
+const COAT = materialColor(claudiaSheet, "coat", "#27515f");
+const COAT_LIGHT = materialColor(claudiaSheet, "coatLight", "#356a7a");
+const COAT_DARK = materialColor(claudiaSheet, "coatDark", "#18343e");
+const SHELL = materialColor(claudiaSheet, "shell", "#bfe2e6");
+const VISOR = materialColor(claudiaSheet, "visor", "#06141b");
+const CYAN = materialColor(claudiaSheet, "cyan", "#7fd4ff");
+const AMBER = materialColor(claudiaSheet, "amber", "#ffc44d");
 
 function standard(color: number, extra: THREE.MeshStandardMaterialParameters = {}) {
   return new THREE.MeshStandardMaterial({ color, metalness: 0.45, roughness: 0.42, ...extra });
@@ -54,7 +57,7 @@ function buildFigure(root: THREE.Group) {
   const coatLight = standard(COAT_LIGHT, { emissive: 0x103845, emissiveIntensity: 0.35 });
   const coatDark = standard(COAT_DARK, { metalness: 0.6, roughness: 0.38 });
   const shell = standard(SHELL, { metalness: 0.6, roughness: 0.3, emissive: 0x1c4d58, emissiveIntensity: 0.4 });
-  const visor = standard(0x06141b, { metalness: 0.75, roughness: 0.16 });
+  const visor = standard(VISOR, { metalness: 0.75, roughness: 0.16 });
   const glow = new THREE.MeshBasicMaterial({ color: CYAN });
   const amber = new THREE.MeshBasicMaterial({ color: AMBER });
 
@@ -337,6 +340,13 @@ function draw(time: number) {
   });
 
   renderer.render(scene, camera);
+
+  // A read-only measurement for the proof set: the same numbers the renderer
+  // just drew, without exposing the renderer itself.
+  if (host.value && !host.value.dataset.triangles) {
+    host.value.dataset.triangles = String(renderer.info.render.triangles);
+    host.value.dataset.drawCalls = String(renderer.info.render.calls);
+  }
 }
 
 function loop(time: number) {

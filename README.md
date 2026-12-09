@@ -38,9 +38,27 @@ node --test services/hermes-router/src/rosterLoader.test.ts
 node --test scripts/verify-lightx2v-assets.test.mjs
 node scripts/verify-lightx2v-assets.mjs   # exit 1 until Fable signs off
 node --test services/mission-control/src/claudia/soul.test.ts
+node --test services/mission-control/src/characters/sheet.test.ts
+node --test services/mission-control/src/ui/toggle-labels.test.ts
+node --test scripts/verify-character-sheets.test.mjs
+node scripts/verify-character-sheets.mjs  # exit 0: every character sheet mounts
 node --test scripts/verify-claudia-assets.test.mjs
 node scripts/verify-claudia-assets.mjs    # exit 0: Claudia's source assets verified
 ```
+
+## Character sheets
+
+One sheet per character lives in
+`services/mission-control/src/characters/<id>.character.json`. The versioned
+contract is `character-sheet.v1.schema.json` in the same folder. A sheet names
+the character, role, body, all six outfit slots, materials, animation set,
+expressions, voice license, persona soul file, audited assets and size budget.
+Every humanoid declares the VRM humanoid bone names from
+`vrm-humanoid-bones.json`, so one animation library can drive all of them.
+
+The gate fails closed: an unknown schema version, an audience other than
+all-audience, an uncovered body, an unknown bone, an unknown license, a missing
+hash or a hash that does not match the file means the character does not load.
 
 Claudia's prompt copy is drift-tested against its vendored snapshot. To compare it
 with a fresh local ANTIGRAVITY checkout as well:

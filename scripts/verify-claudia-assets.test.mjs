@@ -1,116 +1,58 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { readFileSync } from "node:fs";
 
-import { MANIFEST_PATH, REASON, verifyClaudiaAssets } from "./verify-claudia-assets.mjs";
+import { CLAUDIA_SHEET_PATH, REASON, verifyClaudiaAssets } from "./verify-claudia-assets.mjs";
 
-const here = dirname(fileURLToPath(import.meta.url));
-const repoRoot = resolve(here, "..");
-const realManifest = JSON.parse(readFileSync(MANIFEST_PATH, "utf8"));
+const realSheet = JSON.parse(readFileSync(CLAUDIA_SHEET_PATH, "utf8"));
 
-const sha256 = (text) => createHash("sha256").update(text).digest("hex");
+const withSheet = (patch) => ({ ...realSheet, ...patch });
+const withAssets = (patch) => withSheet({ assets: realSheet.assets.map((asset, index) => (index === 0 ? { ...asset, ...patch } : asset)) });
 
-function fixture() {
-  const root = mkdtempSync(join(tmpdir(), "claudia-gate-"));
-  writeFileSync(join(root, "avatar.vue"), "three.js geometry");
-  return root;
-}
-
-function asset(extra = {}) {
-  return {
-    id: "avatar",
-    kind: "threejs-geometry",
-    path: "avatar.vue",
-    sha256: sha256("three.js geometry"),
-    license: "private",
-    source: "written here",
-    ...extra,
-  };
-}
-
-test("the checked-in Claudia assets all pass", () => {
-  const result = verifyClaudiaAssets({ manifest: realManifest, root: repoRoot });
+test("Claudia's checked-in sheet mounts all three assets", () => {
+  const result = verifyClaudiaAssets({ sheet: realSheet });
   assert.equal(result.ok, true, JSON.stringify(result.blocked));
-  assert.equal(result.mounted.length, realManifest.assets.length);
+  assert.equal(result.mounted.length, 3);
 });
 
-test("an empty manifest is refused, not a green gate", () => {
-  const root = fixture();
-  try {
-    for (const manifest of [{}, { assets: [] }]) {
-      const result = verifyClaudiaAssets({ manifest, root });
-      assert.equal(result.ok, false);
-      assert.equal(result.mounted.length, 0);
-      assert.ok(result.blocked[0].reasons.some((reason) => reason.code === REASON.EMPTY_MANIFEST));
-    }
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-});
-
-test("a matching hash, license and source pass", () => {
-  const root = fixture();
-  try {
-    assert.equal(verifyClaudiaAssets({ manifest: { assets: [asset()] }, root }).ok, true);
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
+test("a sheet with no assets is refused, not a green gate", () => {
+  const result = verifyClaudiaAssets({ sheet: withSheet({ assets: [] }) });
+  assert.equal(result.ok, false);
+  assert.equal(result.mounted.length, 0);
+  assert.ok(result.blocked[0].reasons.some((reason) => reason.code === REASON.EMPTY_MANIFEST));
 });
 
 test("a tampered file fails on its hash", () => {
-  const root = fixture();
-  try {
-    writeFileSync(join(root, "avatar.vue"), "tampered");
-    const result = verifyClaudiaAssets({ manifest: { assets: [asset()] }, root });
-    assert.equal(result.ok, false);
-    assert.ok(result.blocked[0].reasons.some((reason) => reason.code === REASON.SHA_MISMATCH));
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
+  const result = verifyClaudiaAssets({ sheet: withAssets({ sha256: "0".repeat(64) }) });
+  assert.equal(result.ok, false);
+  assert.ok(result.blocked[0].reasons.some((reason) => reason.code === REASON.SHA_MISMATCH));
 });
 
-test("a missing license, source or kind is refused", () => {
-  const root = fixture();
-  try {
-    for (const [field, code] of [
-      ["license", REASON.MISSING_LICENSE],
-      ["source", REASON.MISSING_SOURCE],
-      ["kind", REASON.MISSING_KIND],
-    ]) {
-      const result = verifyClaudiaAssets({ manifest: { assets: [asset({ [field]: "" })] }, root });
-      assert.equal(result.ok, false, field);
-      assert.ok(result.blocked[0].reasons.some((reason) => reason.code === code), field);
-    }
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
+test("an unknown license is refused", () => {
+  const result = verifyClaudiaAssets({ sheet: withAssets({ license: "CC-BY-NC-4.0" }) });
+  assert.equal(result.ok, false);
+  assert.ok(result.blocked[0].reasons.some((reason) => reason.code === REASON.UNKNOWN_LICENSE));
 });
 
-test("an SFW-blocked path is refused even with a valid hash", () => {
-  const root = fixture();
-  try {
-    const result = verifyClaudiaAssets({
-      manifest: { assets: [asset({ path: "adult/avatar.vue" })] },
-      root,
-    });
-    assert.equal(result.ok, false);
-    assert.ok(result.blocked[0].reasons.some((reason) => reason.code === REASON.SFW_BOUNDARY_VIOLATION));
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
+test("a missing hash is refused", () => {
+  const result = verifyClaudiaAssets({ sheet: withAssets({ sha256: undefined }) });
+  assert.equal(result.ok, false);
+  assert.ok(result.blocked[0].reasons.some((reason) => reason.code === REASON.MISSING_SHA256));
 });
 
-test("a path that escapes the repo is refused", () => {
-  const root = fixture();
-  try {
-    const result = verifyClaudiaAssets({ manifest: { assets: [asset({ path: "../outside.vue" })] }, root });
-    assert.equal(result.ok, false);
-    assert.ok(result.blocked[0].reasons.some((reason) => reason.code === REASON.OUT_OF_ROOT));
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
+test("a body without a top is refused", () => {
+  const outfit = { ...realSheet.outfit, top: { item: "", material: null, asset: null } };
+  const result = verifyClaudiaAssets({ sheet: withSheet({ outfit }) });
+  assert.equal(result.ok, false);
+  assert.ok(result.blocked[0].reasons.some((reason) => reason.code === REASON.MISSING_GARMENT));
+});
+
+test("a bone name that is not VRM humanoid is refused", () => {
+  const body = {
+    ...realSheet.body,
+    rig: { ...realSheet.body.rig, bones: [...realSheet.body.rig.bones, "claudiaRoot"] },
+  };
+  const result = verifyClaudiaAssets({ sheet: withSheet({ body }) });
+  assert.equal(result.ok, false);
+  assert.ok(result.blocked[0].reasons.some((reason) => reason.code === REASON.UNKNOWN_BONE));
 });
