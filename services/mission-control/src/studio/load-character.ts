@@ -29,10 +29,7 @@ export interface CharacterAudit {
 }
 
 const KNOWN_BONES = new Set(VRM_HUMANOID_BONES);
-const TEXTURE_SLOTS = ["map", "normalMap", "roughnessMap", "metalnessMap", "emissiveMap", "aoMap"] as const;
-
-const loader = new GLTFLoader();
-loader.register((parser) => new VRMLoaderPlugin(parser));
+export const TEXTURE_SLOTS = ["map", "normalMap", "roughnessMap", "metalnessMap", "emissiveMap", "aoMap"] as const;
 
 export interface LoadedCharacter {
   scene: THREE.Group;
@@ -40,7 +37,27 @@ export interface LoadedCharacter {
   audit: CharacterAudit;
 }
 
-export async function loadCharacter(url: string): Promise<LoadedCharacter> {
+export interface LoadOptions {
+  restrictResources?: boolean;
+}
+
+export async function loadCharacter(url: string, options: LoadOptions = {}): Promise<LoadedCharacter> {
+  const manager = new THREE.LoadingManager();
+  if (options.restrictResources) {
+    manager.setURLModifier((resource) => {
+      const resolved = new URL(resource, window.location.href);
+      if (
+        resolved.protocol === "blob:" ||
+        resolved.protocol === "data:" ||
+        resolved.origin === window.location.origin
+      ) {
+        return resource;
+      }
+      throw new Error("This file references an outside resource.");
+    });
+  }
+  const loader = new GLTFLoader(manager);
+  loader.register((parser) => new VRMLoaderPlugin(parser));
   const gltf = await loader.loadAsync(url);
   const vrm = (gltf.userData.vrm as VRM | undefined) ?? null;
   // VRM 0.x faces the other way. Turn it to match VRM 1.0 and the stage camera.

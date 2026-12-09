@@ -23,8 +23,10 @@ Related skills used with this one: `house-look`, `impeccable`, `hallmark`,
 | Studio GLB tests | `scripts/studio-glb.test.mjs` |
 | Headless Blender builder | `tools/blender/build_mannequin.py` |
 | Proof renderer | `tools/blender/render_mannequin.py` |
+| Blender rig check | `tools/blender/check_rig.py` |
 | Rig fixture and manifest | `assets/studio/mannequin/` |
-| Proof images | `docs/proof/2026-12-09-studio-pipeline/` |
+| Proof images (pipeline) | `docs/proof/2026-12-09-studio-pipeline/` |
+| Proof images (runtime) | `docs/proof/2026-12-09-studio-runtime/` |
 
 ## How to run each
 
@@ -49,6 +51,7 @@ Check the mount gate and the round trip:
 ```bash
 npm run studio:check       # exit 0 only when all three LODs may mount
 npm run studio:roundtrip   # exit 0 only when bones, materials and expressions survive
+npm run studio:rig         # needs blender on PATH; reads the exported rig back
 npm run studio:test
 ```
 

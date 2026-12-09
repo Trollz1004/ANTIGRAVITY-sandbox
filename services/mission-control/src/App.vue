@@ -65,7 +65,7 @@ onMounted(async () => {
     <header class="topbar">
       <div class="brand">
         <strong>Mission OS — Nov 29 Evaluation Workbench</strong>
-        <span>Real CLI captures · formal proofs · asset gates · branch feat/eval-nov29-workbench</span>
+        <span>Real CLI captures · formal proofs · asset gates</span>
       </div>
       <div class="toggles">
         <label class="switch" :data-on="String(reducedMotion.checked)">

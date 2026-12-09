@@ -59,6 +59,7 @@ install above:
 npm install
 npm run studio:check      # GLB mount gate; exit 0 only when all three LODs mount
 npm run studio:roundtrip  # read, write, read again, compare bones, materials and expressions
+npm run studio:rig        # needs blender on PATH; reads the exported rig back
 npm run studio:test
 ```
 

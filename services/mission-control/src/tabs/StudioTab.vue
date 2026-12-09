@@ -28,6 +28,8 @@ const fps = ref<number | null>(null);
 const fileInput = ref<HTMLInputElement | null>(null);
 const local = ref<{ url: string; label: string } | null>(null);
 const localName = ref("");
+const localError = ref("");
+const MAX_LOCAL_BYTES = 5 * 1024 * 1024;
 
 function openPicker() {
   fileInput.value?.click();
@@ -37,6 +39,18 @@ function pick(event: Event) {
   const input = event.target as HTMLInputElement;
   const file = input.files?.[0];
   if (!file) return;
+  localError.value = "";
+  const name = file.name.toLowerCase();
+  if (!name.endsWith(".glb") && !name.endsWith(".vrm")) {
+    localError.value = "Choose a .glb or .vrm file.";
+    input.value = "";
+    return;
+  }
+  if (file.size > MAX_LOCAL_BYTES) {
+    localError.value = `The file is ${(file.size / 1024 / 1024).toFixed(1)} MB. The limit is 5 MB.`;
+    input.value = "";
+    return;
+  }
   if (local.value) URL.revokeObjectURL(local.value.url);
   local.value = { url: URL.createObjectURL(file), label: file.name };
   localName.value = file.name;
@@ -47,6 +61,7 @@ function clearLocal() {
   if (local.value) URL.revokeObjectURL(local.value.url);
   local.value = null;
   localName.value = "";
+  localError.value = "";
 }
 
 onBeforeUnmount(clearLocal);
@@ -82,6 +97,7 @@ function formatBytes(value: number): string {
         <p class="hint" v-if="local" style="margin: 10px 0 0">
           {{ localName }} · <button class="btn" @click="clearLocal">Clear</button>
         </p>
+        <p class="hint" v-if="localError" style="margin: 10px 0 0; color: #ffb4a8">{{ localError }}</p>
         <p class="hint" style="margin: 10px 0 0">
           With <span class="mono">Reduced Motion on</span> the turntable stops and the stage draws one
           frame. No particles, camera moves or spring bones exist yet.
@@ -109,6 +125,9 @@ function formatBytes(value: number): string {
           <p class="hint" v-else>No file has loaded yet.</p>
           <p class="hint" v-if="audit && audit.missingCoreBones.length">
             Missing core bones: <span class="mono">{{ audit.missingCoreBones.join(", ") }}</span>
+          </p>
+          <p class="hint" v-if="audit && audit.isVrm && audit.vrmMissingCoreBones.length">
+            VRM humanoid is missing: <span class="mono">{{ audit.vrmMissingCoreBones.join(", ") }}</span>
           </p>
           <p class="hint" v-if="audit && audit.unweightedVertices > 0">
             Unweighted vertices: <span class="mono">{{ audit.unweightedVertices }}</span>

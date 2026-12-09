@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import * as THREE from "three";
-import { loadCharacter, type CharacterAudit } from "./load-character.ts";
+import { VRMUtils } from "@pixiv/three-vrm";
+import { loadCharacter, type CharacterAudit, type LoadedCharacter } from "./load-character.ts";
 
 import lod0Url from "../../../../assets/studio/mannequin/mannequin-lod0.glb?url";
 import lod1Url from "../../../../assets/studio/mannequin/mannequin-lod1.glb?url";
@@ -32,37 +33,32 @@ let raf = 0;
 let frames = 0;
 let sampleStart = 0;
 let disposed = false;
+let loadSequence = 0;
+
+function disposeLoaded(loaded: LoadedCharacter) {
+  VRMUtils.deepDispose(loaded.scene);
+}
 
 function disposeFigure() {
-  if (!figure || !scene) return;
-  scene.remove(figure);
-  figure.traverse((object) => {
-    const mesh = object as THREE.Mesh;
-    if (mesh.isMesh) {
-      mesh.geometry.dispose();
-      const list = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-      for (const material of list) {
-        if (!material) continue;
-        for (const slot of ["map", "normalMap", "roughnessMap", "metalnessMap", "emissiveMap", "aoMap"] as const) {
-          const texture = (material as unknown as Record<string, THREE.Texture | null>)[slot];
-          texture?.dispose();
-        }
-        material.dispose();
-      }
-    }
-  });
+  if (!figure) return;
+  if (scene) scene.remove(figure);
+  VRMUtils.deepDispose(figure);
   figure = null;
 }
 
 async function loadUrl(url: string) {
+  const request = ++loadSequence;
   status.value = "loading";
   failure.value = "";
   fps.value = null;
   emit("fps", null);
   disposeFigure();
   try {
-    const loaded = await loadCharacter(url);
-    if (disposed) return;
+    const loaded = await loadCharacter(url, { restrictResources: Boolean(props.source) });
+    if (disposed || request !== loadSequence) {
+      disposeLoaded(loaded);
+      return;
+    }
     figure = loaded.scene;
     figure.name = "StudioMannequin";
     scene?.add(figure);
@@ -72,10 +68,14 @@ async function loadUrl(url: string) {
     draw(performance.now());
     if (props.motion) startLoop();
   } catch (error) {
+    if (request !== loadSequence) return;
     audit.value = null;
     emit("audit", null);
     status.value = "error";
-    failure.value = error instanceof Error ? error.message : String(error);
+    const message = error instanceof Error ? error.message : String(error);
+    failure.value = props.source && /JSON|Unexpected token|glTF|magic|parse/i.test(message)
+      ? "This file is not a valid GLB or VRM."
+      : message;
   }
 }
 
@@ -199,6 +199,7 @@ onMounted(build);
 
 onBeforeUnmount(() => {
   disposed = true;
+  loadSequence += 1;
   cancelAnimationFrame(raf);
   observer?.disconnect();
   disposeFigure();
@@ -251,6 +252,7 @@ onBeforeUnmount(() => {
   left: 14px;
   top: 12px;
   padding: 4px 8px;
+  background: rgba(7, 12, 15, 0.82);
   border: 1px solid rgba(255, 196, 77, 0.45);
   border-radius: 999px;
   color: #ffc44d;
