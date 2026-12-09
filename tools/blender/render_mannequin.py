@@ -137,7 +137,8 @@ def render_lod_lineup(glb_path, out_dir):
     add_light("Fill", (-2.8, -1.6, 1.7), 150.0, 2.5, (0.82, 0.92, 1.0))
     add_light("Rim", (-1.6, 2.6, 2.8), 380.0, 2.0, (1.0, 0.78, 0.44))
     camera = add_camera()
-    camera.data.ortho_scale = 2.35
+    # Landscape output: ortho_scale spans the width, so cover 2.05 m of height.
+    camera.data.ortho_scale = 2.05 * (1000 / 700)
 
     for index, lod in enumerate(("lod0", "lod1", "lod2")):
         objects = import_glb(os.path.join(glb_path, f"mannequin-{lod}.glb"))

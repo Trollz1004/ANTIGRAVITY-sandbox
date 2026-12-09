@@ -16,6 +16,9 @@ wired into a live, tablet-friendly proof workbench, and Claudia's source-authore
 | `.agents/skills/roster-index.json` | The verified role index the loader reads. |
 | `specs/` | TLA+ models of the Lead Orchestrator dispatch lock (buggy and fixed). |
 | `scripts/verify-lightx2v-assets.mjs` | SHA-256 + sign-off + SFW boundary gate for staged 3D assets. |
+| `scripts/verify-studio-glb.mjs` | Studio GLB mount gate: hashes, LOD budgets, VRM bones, expressions and the Khronos validator. |
+| `tools/blender/` | Headless Blender builder and proof renderer for the studio rig fixture. |
+| `assets/studio/` | Exported GLB levels of detail and their manifest, with SHA-256. |
 
 Evaluation scratch clones live in `dev-eval-nov29/`, which is gitignored.
 
@@ -45,6 +48,30 @@ node scripts/verify-character-sheets.mjs  # exit 0: every character sheet mounts
 node --test scripts/verify-claudia-assets.test.mjs
 node scripts/verify-claudia-assets.mjs    # exit 0: Claudia's source assets verified
 ```
+
+## Studio pipeline
+
+The studio tools install once at the repo root, separate from the workbench
+install above:
+
+```bash
+npm install
+npm run studio:check      # GLB mount gate; exit 0 only when all three LODs mount
+npm run studio:roundtrip  # read, write, read again, compare bones, materials and expressions
+npm run studio:test
+```
+
+`tools/blender/build_mannequin.py` builds an original, fully clothed rig
+fixture headless, with the VRM humanoid bone names and `blink`, `happy` and
+`aa` morph targets. It exports three GLBs and their manifest. The current
+fixture is 6,400 triangles at full detail, 3,200 at the middle level and 1,600
+at the lowest; all three pass the Khronos validator with zero errors, warnings
+or hints. This fixture is not Claudia. She is still procedural geometry with
+`rig.bound: false`.
+
+The VRM import path is not tested yet: `assets/3d-inbox` holds only its
+`README.txt`. See `.agents/skills/studio-3d/SKILL.md` for the paths, commands
+and current blockers.
 
 ## Character sheets
 
