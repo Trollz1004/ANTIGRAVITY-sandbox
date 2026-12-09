@@ -2,13 +2,16 @@
 
 Private working area for Mission OS 3D integration work. This branch holds the
 November 29 2026 evaluation of five MIT tools plus the LightX2V SFW asset stage,
-wired into a live, tablet-friendly proof workbench.
+wired into a live, tablet-friendly proof workbench, and Claudia's source-authored
+3D operator stage.
 
 ## What is in here
 
 | Path | Purpose |
 | --- | --- |
-| `services/mission-control/` | Vite + Vue + Three.js workbench. Seven tabs of real captured evidence. |
+| `services/mission-control/` | Vite + Vue + Three.js workbench: nine tabs of evidence, boardroom and Claudia's stage. |
+| `services/mission-control/src/components/ClaudiaAvatar.vue` | Claudia: original non-human three.js geometry, no external mesh, texture or rig. |
+| `services/mission-control/src/claudia/` | Vendored Claudia prompt copy, source snapshot, provenance and asset hashes. |
 | `services/hermes-router/src/rosterLoader.ts` | Roster policy: max 1 primary role, max 2 companion skills, blocked engines. |
 | `.agents/skills/roster-index.json` | The verified role index the loader reads. |
 | `specs/` | TLA+ models of the Lead Orchestrator dispatch lock (buggy and fixed). |
@@ -34,6 +37,17 @@ which `npm install` provides as a dev dependency.
 node --test services/hermes-router/src/rosterLoader.test.ts
 node --test scripts/verify-lightx2v-assets.test.mjs
 node scripts/verify-lightx2v-assets.mjs   # exit 1 until Fable signs off
+node --test services/mission-control/src/claudia/soul.test.ts
+node --test scripts/verify-claudia-assets.test.mjs
+node scripts/verify-claudia-assets.mjs    # exit 0: Claudia's source assets verified
+```
+
+Claudia's prompt copy is drift-tested against its vendored snapshot. To compare it
+with a fresh local ANTIGRAVITY checkout as well:
+
+```bash
+node scripts/check-claudia-soul.mjs \
+  --source ../ANTIGRAVITY/.agents/subagents/claudia/SOUL.md
 ```
 
 ## Third-party notice

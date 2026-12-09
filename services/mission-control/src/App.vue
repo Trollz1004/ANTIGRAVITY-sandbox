@@ -9,6 +9,7 @@ import HermesMotionTab from "./tabs/HermesMotionTab.vue";
 import LightX2VTab from "./tabs/LightX2VTab.vue";
 import BoardroomTab from "./tabs/BoardroomTab.vue";
 import HandoffTab from "./tabs/HandoffTab.vue";
+import ClaudiaTab from "./tabs/ClaudiaTab.vue";
 
 const TABS = [
   { id: "overview", label: "1 · Executive Proof", component: OverviewTab },
@@ -19,6 +20,7 @@ const TABS = [
   { id: "lightx2v", label: "6 · LightX2V Stage", component: LightX2VTab },
   { id: "handoff", label: "7 · Handoff & PR", component: HandoffTab },
   { id: "boardroom", label: "8 · ClawX Boardroom", component: BoardroomTab },
+  { id: "claudia", label: "9 · Claudia", component: ClaudiaTab },
 ] as const;
 
 const active = ref(0);
@@ -101,8 +103,10 @@ onMounted(async () => {
     </main>
 
     <p class="footer-note">
-      Every value on these tabs is read from JSON captured by the real commands and exit codes recorded on
-      2026-11-29. Nothing here is a mock badge: where a run failed, the failure is shown verbatim.
+      Every evaluation value on these tabs is read from JSON captured by the real commands and exit codes
+      recorded on 2026-11-29. The Claudia tab renders source-authored geometry and a vendored prompt; its
+      asset record and gate sit on that tab. Nothing here is a mock badge: where a run failed, the failure
+      is shown verbatim.
     </p>
   </div>
 </template>
