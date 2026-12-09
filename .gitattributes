@@ -1,0 +1,2 @@
+# One line ending on every platform, so recorded SHA-256 hashes match on Windows and Linux checkouts.
+* text=auto eol=lf
