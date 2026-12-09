@@ -94,5 +94,5 @@ is adapted from `aidenleads/css-animation-snippets` (MIT).
 
 No credentials are stored in this repository. LightX2V is referenced by
 environment variable name only: `LIGHTX2V_API_KEY`, `LIGHTX2V_CLOUD_API_KEY`,
-`LIGHTX2V_BASE_URL`. Secret scanning and push protection are on, so GitHub refuses
-a pushed secret.
+`LIGHTX2V_BASE_URL`. Secret scanning and push protection are on, so GitHub blocks
+a pushed secret that matches a supported pattern.
