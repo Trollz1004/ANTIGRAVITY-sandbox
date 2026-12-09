@@ -1,9 +1,21 @@
 # Mission OS sandbox
 
-Private working area for Mission OS 3D integration work. This branch holds the
+Public working area for Mission OS 3D integration work. This branch holds the
 November 29 2026 evaluation of five MIT tools plus the LightX2V SFW asset stage,
 wired into a live, tablet-friendly proof workbench, and Claudia's source-authored
 3D operator stage.
+
+## This repo is public
+
+Josh works in the open. This repo is public, like the mono repos and DREAM Online,
+and it stays public. Do not propose to make it private.
+
+- No secret, token, key, password, `.env` file or personal data. Name environment
+  variables only.
+- No private host address, LAN IP, internal audit dump, or a path that names your
+  user folder. Internal audits stay in the claude-to-claude vault.
+- All-audience content only. No adult-lane content or assets. The SFW gates stay on.
+- Pull requests only. Never merge.
 
 ## What is in here
 
@@ -82,4 +94,5 @@ is adapted from `aidenleads/css-animation-snippets` (MIT).
 
 No credentials are stored in this repository. LightX2V is referenced by
 environment variable name only: `LIGHTX2V_API_KEY`, `LIGHTX2V_CLOUD_API_KEY`,
-`LIGHTX2V_BASE_URL`.
+`LIGHTX2V_BASE_URL`. Secret scanning and push protection are on, so GitHub refuses
+a pushed secret.
