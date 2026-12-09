@@ -1,0 +1,112 @@
+{
+  "id": "everystate",
+  "title": "mattzcarey/everystate — Rust/WASM TLA+ Model Checker",
+  "repo": "https://github.com/mattzcarey/everystate",
+  "commit": "d331f768cd092fd387849bfcb33d3322f2291ed9",
+  "commitDate": "2026-11-29T18:38:21+00:00",
+  "license": "MIT",
+  "licenseEvidence": "LICENSE — \"MIT License, Copyright (c) 2026 Matt Carey\"",
+  "cliVersion": "everystate 0.4.2",
+  "installNote": "npm install -g everystate failed (EACCES on /usr/local/lib/node_modules); installed locally into dev-eval-nov29/ev-run and added as a workbench devDependency.",
+  "verdict": "pass",
+  "verdictLabel": "VERIFIED — 4/4 RUNS AS EXPECTED",
+  "headline": { "passed": 4, "failed": 0, "exitCodes": [12, 12, 12, 0] },
+  "runs": [
+    {
+      "id": "store",
+      "label": "examples/Store.tla — must catch the NoLostUpdates race",
+      "command": "everystate -json dev-eval-nov29/everystate/examples/Store.tla",
+      "exitCode": 12,
+      "status": "invariant",
+      "invariant": "NoLostUpdates",
+      "generated": 13,
+      "distinct": 12,
+      "depth": 5,
+      "trace": [
+        { "action": null, "state": { "read": "[a |-> 0, b |-> 0]", "pc": "[a |-> \"load\", b |-> \"load\"]", "memory": "0" } },
+        { "action": "Load", "state": { "read": "[a |-> 0, b |-> 0]", "pc": "[a |-> \"save\", b |-> \"load\"]", "memory": "0" } },
+        { "action": "Load", "state": { "read": "[a |-> 0, b |-> 0]", "pc": "[a |-> \"save\", b |-> \"save\"]", "memory": "0" } },
+        { "action": "Save", "state": { "read": "[a |-> 0, b |-> 0]", "pc": "[a |-> \"done\", b |-> \"save\"]", "memory": "1" } },
+        { "action": "Save", "state": { "read": "[a |-> 0, b |-> 0]", "pc": "[a |-> \"done\", b |-> \"done\"]", "memory": "1" } }
+      ],
+      "interpretation": "Both lanes load memory=0, then both save memory=1. One update is lost. Exactly the race the brief predicted."
+    },
+    {
+      "id": "counter",
+      "label": "examples/Counter.tla -json — structured counterexample trace",
+      "command": "everystate -json dev-eval-nov29/everystate/examples/Counter.tla",
+      "exitCode": 12,
+      "status": "invariant",
+      "invariant": "NeverFour",
+      "generated": 5,
+      "distinct": 5,
+      "depth": 5,
+      "trace": [
+        { "action": null, "state": { "n": "0" } },
+        { "action": "Next", "state": { "n": "1" } },
+        { "action": "Next", "state": { "n": "2" } },
+        { "action": "Next", "state": { "n": "3" } },
+        { "action": "Next", "state": { "n": "4" } }
+      ],
+      "interpretation": "Machine-readable JSON trace on the last stdout line: status, name, state counts and the shortest path to the violation."
+    },
+    {
+      "id": "dispatch-buggy",
+      "label": "Clean-room specs/MemoryDispatchLockBuggy.tla — overlapping dispatch lanes, no lock",
+      "command": "everystate -json specs/MemoryDispatchLockBuggy.tla -config specs/MemoryDispatchLockBuggy.cfg",
+      "exitCode": 12,
+      "status": "invariant",
+      "invariant": "NoLostUpdates",
+      "generated": 13,
+      "distinct": 12,
+      "depth": 5,
+      "trace": [
+        { "action": null, "state": { "rev": "0", "pc": "(lane-a :> snapshot @@ lane-b :> snapshot)", "snap": "(lane-a :> 0 @@ lane-b :> 0)" } },
+        { "action": "Snapshot", "state": { "rev": "0", "pc": "(lane-a :> write @@ lane-b :> snapshot)", "snap": "(lane-a :> 0 @@ lane-b :> 0)" } },
+        { "action": "Snapshot", "state": { "rev": "0", "pc": "(lane-a :> write @@ lane-b :> write)", "snap": "(lane-a :> 0 @@ lane-b :> 0)" } },
+        { "action": "Write", "state": { "rev": "1", "pc": "(lane-a :> done @@ lane-b :> write)", "snap": "(lane-a :> 0 @@ lane-b :> 0)" } },
+        { "action": "Write", "state": { "rev": "1", "pc": "(lane-a :> done @@ lane-b :> done)", "snap": "(lane-a :> 0 @@ lane-b :> 0)" } }
+      ],
+      "interpretation": "Both lanes snapshot revision 0 and each writes 0+1, so the file revision ends at 1 instead of 2: one lane's unpushed work is silently clobbered."
+    },
+    {
+      "id": "dispatch-fixed",
+      "label": "Clean-room specs/MemoryDispatchLock.tla — atomic dispatch lock",
+      "command": "everystate -json specs/MemoryDispatchLock.tla -config specs/MemoryDispatchLock.cfg",
+      "exitCode": 0,
+      "status": "ok",
+      "generated": 9,
+      "distinct": 8,
+      "depth": 5,
+      "trace": [],
+      "interpretation": "With snapshot+write atomic under a single owner, every reachable state satisfies NoLostUpdates and MutualExclusion. 8 distinct states checked, nothing found."
+    }
+  ],
+  "specs": [
+    {
+      "path": "specs/MemoryDispatchLock.tla",
+      "cfg": "specs/MemoryDispatchLock.cfg",
+      "invariants": ["NoLostUpdates", "MutualExclusion"],
+      "verdict": "ok (exit 0)"
+    },
+    {
+      "path": "specs/MemoryDispatchLockBuggy.tla",
+      "cfg": "specs/MemoryDispatchLockBuggy.cfg",
+      "invariants": ["NoLostUpdates"],
+      "verdict": "violated (exit 12)"
+    }
+  ],
+  "skill": {
+    "path": "skills/formal-verification/SKILL.md",
+    "lines": 240,
+    "provides": [
+      "When to reach for model checking vs tests (interleaving-dependent questions)",
+      "TLC-compatible CLI: everystate Spec.tla, -config, -json, -simulate, -workers",
+      "Exit-code table (0 ok, 10 assume, 11 deadlock, 12 safety, 13 liveness, 150/151 parse)",
+      "JSON contract: status, counts, name, trace[{action,state}]",
+      "PlusCal translation and trace conformance via `everystate conform`",
+      "Explicit limits: verifies the model, not the code; no TLAPS proofs"
+    ]
+  },
+  "browserNote": "wasm/everystate.wasm (2.5 MB) plus wasm/everystate.mjs ship in the package for workers. The workbench does not embed it: Tab 3 calls the real native CLI through a dev-server middleware so the button output is genuine, and shows the wasm path as the future in-browser option."
+}

@@ -1,0 +1,58 @@
+{
+  "$comment": "Fable-gated LightX2V staging manifest. Nothing mounts until the asset has a verified SHA-256 AND \"fableApproved\": true. Confidential: no keys, no signed URLs.",
+  "version": 1,
+  "stage": "lightx2v-sfw-3d",
+  "policy": {
+    "requireSha256": true,
+    "requireFableApproval": true,
+    "sfwOnly": true,
+    "blockedPathSegments": [
+      "adult",
+      "nsfw",
+      "dating",
+      "youandinotai.com",
+      "sabretooth",
+      "grindroid"
+    ]
+  },
+  "approvedReferences": [
+    {
+      "id": "holographic-avatar",
+      "kind": "holographic-avatar-video",
+      "taskId": "af71bc38-83ce-477a-b506-5aa4adcb7f77",
+      "path": "holographic-avatar.webm",
+      "sha256": null,
+      "fableApproved": false,
+      "clearedFor": ["non-commercial-247-mission-control-stream", "3d-threejs-dashboard"],
+      "source": "ModelTC/LightX2V-Skills",
+      "license": "MIT"
+    }
+  ],
+  "slots": {
+    "lowPolyGlb": {
+      "description": "LightX2V low-poly GLB models for the Mission OS control room",
+      "accepts": [".glb"],
+      "assets": []
+    },
+    "reactionAnimations": {
+      "description": "Pre-rigged reaction animations (idle, acknowledge, alert, celebrate)",
+      "accepts": [".glb", ".fbx", ".gltf"],
+      "assets": []
+    },
+    "neonHologramShaders": {
+      "description": "Neon hologram shader definitions for the pedestal",
+      "accepts": [".glsl", ".frag", ".vert", ".json"],
+      "assets": []
+    },
+    "particleEffects": {
+      "description": "Confetti / particle presets for verified milestones",
+      "accepts": [".json"],
+      "assets": []
+    },
+    "transparentWebmOverlays": {
+      "description": "Transparent WebM overlays (VP9 with alpha) composited over the 3D stage",
+      "accepts": [".webm"],
+      "assets": []
+    }
+  }
+}

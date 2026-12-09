@@ -1,0 +1,108 @@
+<script setup lang="ts">
+import { computed, nextTick, onMounted, ref, watch } from "vue";
+import { appState, loadReports, observeReveals } from "./store";
+import OverviewTab from "./tabs/OverviewTab.vue";
+import MemoryTab from "./tabs/MemoryTab.vue";
+import VerifyLabTab from "./tabs/VerifyLabTab.vue";
+import RosterTab from "./tabs/RosterTab.vue";
+import HermesMotionTab from "./tabs/HermesMotionTab.vue";
+import LightX2VTab from "./tabs/LightX2VTab.vue";
+import BoardroomTab from "./tabs/BoardroomTab.vue";
+import HandoffTab from "./tabs/HandoffTab.vue";
+
+const TABS = [
+  { id: "overview", label: "1 · Executive Proof", component: OverviewTab },
+  { id: "memory", label: "2 · LCM-X / Lossless Core", component: MemoryTab },
+  { id: "verify", label: "3 · Verification Lab", component: VerifyLabTab },
+  { id: "roster", label: "4 · Roster 1+2", component: RosterTab },
+  { id: "hermes", label: "5 · Plan Lock & Motion", component: HermesMotionTab },
+  { id: "lightx2v", label: "6 · LightX2V Stage", component: LightX2VTab },
+  { id: "handoff", label: "7 · Handoff & PR", component: HandoffTab },
+  { id: "boardroom", label: "8 · ClawX Boardroom", component: BoardroomTab },
+] as const;
+
+const active = ref(0);
+const activeComponent = computed(() => TABS[active.value].component);
+
+function setMotion(next: boolean) {
+  appState.motion = next;
+  document.documentElement.dataset.motion = next ? "on" : "off";
+  // Give the CSS a frame to settle, then re-arm reveals.
+  window.setTimeout(() => observeReveals(document), 30);
+}
+
+function go(index: number) {
+  active.value = index;
+  appState.tab = index;
+}
+
+watch(active, async () => {
+  await nextTick();
+  observeReveals(document);
+  window.scrollTo({ top: 0, behavior: appState.motion ? "smooth" : "auto" });
+});
+
+onMounted(async () => {
+  document.documentElement.dataset.motion = appState.motion ? "on" : "off";
+  await loadReports();
+  await nextTick();
+  observeReveals(document);
+});
+</script>
+
+<template>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <strong>Mission OS — Nov 29 Evaluation Workbench</strong>
+        <span>Real CLI captures · formal proofs · asset gates · branch feat/eval-nov29-workbench</span>
+      </div>
+      <div class="toggles">
+        <label class="switch" :data-on="String(appState.motion)">
+          <input type="checkbox" :checked="appState.motion" @change="setMotion(($event.target as HTMLInputElement).checked)" />
+          Reduced Motion {{ appState.motion ? "off" : "ON" }}
+        </label>
+        <label class="switch" :data-on="String(appState.redact)">
+          <input
+            type="checkbox"
+            :checked="appState.redact"
+            @change="appState.redact = ($event.target as HTMLInputElement).checked"
+          />
+          Stream-Safe Redaction {{ appState.redact ? "on" : "off" }}
+        </label>
+      </div>
+    </header>
+
+    <nav class="tabbar" role="tablist" aria-label="Workbench sections">
+      <button
+        v-for="(tab, index) in TABS"
+        :key="tab.id"
+        class="tab"
+        role="tab"
+        :aria-selected="index === active"
+        :class="{ 'is-active': index === active }"
+        @click="go(index)"
+      >
+        {{ tab.label }}
+      </button>
+    </nav>
+
+    <div v-if="appState.errors.length" class="report-error" style="margin-top: 14px">
+      <strong>Report load failures</strong>
+      <div v-for="err in appState.errors" :key="err">{{ err }}</div>
+    </div>
+
+    <main class="panel" role="tabpanel">
+      <div v-if="appState.loading" class="card">
+        <div class="loader-bar" aria-hidden="true" style="margin-bottom: 12px"></div>
+        <p class="hint">Loading captured evaluation reports…</p>
+      </div>
+      <component :is="activeComponent" v-else />
+    </main>
+
+    <p class="footer-note">
+      Every value on these tabs is read from JSON captured by the real commands and exit codes recorded on
+      2026-11-29. Nothing here is a mock badge: where a run failed, the failure is shown verbatim.
+    </p>
+  </div>
+</template>

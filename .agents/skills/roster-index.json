@@ -1,0 +1,139 @@
+{
+  "$comment": "Zero-bloat selection index. Paths verified against msitarzewski/agency-agents commit 8ae6164602c95ca78828b148b9052460ee426885 in ./dev-eval-nov29/agency-agents. Max 1 primary role and max 2 companion skills per task.",
+  "version": 1,
+  "source": {
+    "repo": "msitarzewski/agency-agents",
+    "commit": "8ae6164602c95ca78828b148b9052460ee426885",
+    "license": "MIT",
+    "inspectedAt": "2026-11-29"
+  },
+  "policy": {
+    "maxPrimaryRoles": 1,
+    "maxPrimaryRolesPerTask": 1,
+    "maxCompanionSkills": 2,
+    "blockedEngines": [
+      "unity",
+      "unreal",
+      "unreal-engine",
+      "ue5",
+      "godot",
+      "roblox",
+      "roblox-studio",
+      "visionos",
+      "apple-visionos"
+    ],
+    "blockedSources": [
+      "chat-on-steroids",
+      "opentrap",
+      "folkbench",
+      "GeZi-downloader",
+      "huggingface-gguf"
+    ],
+    "blockedPathSegments": [
+      "youandinotai.com",
+      "dating",
+      "adult",
+      "nsfw",
+      "sabretooth",
+      "grindroid"
+    ]
+  },
+  "roles": [
+    {
+      "id": "design-ui-finish-gate-reviewer",
+      "division": "design",
+      "path": "design/design-ui-finish-gate-reviewer.md",
+      "capability": "finish-gate"
+    },
+    {
+      "id": "engineering-autonomous-optimization-architect",
+      "division": "engineering",
+      "path": "engineering/engineering-autonomous-optimization-architect.md",
+      "capability": "funding-first-optimization"
+    },
+    {
+      "id": "design-persona-walkthrough",
+      "division": "design",
+      "path": "design/design-persona-walkthrough.md",
+      "capability": "persona-walkthrough"
+    },
+    {
+      "id": "engineering-payments-billing-engineer",
+      "division": "engineering",
+      "path": "engineering/engineering-payments-billing-engineer.md",
+      "capability": "payments-billing"
+    },
+    {
+      "id": "sales-offer-lead-gen-strategist",
+      "division": "sales",
+      "path": "sales/sales-offer-lead-gen-strategist.md",
+      "capability": "offer-lead-gen"
+    },
+    {
+      "id": "technical-artist",
+      "division": "game-development",
+      "path": "game-development/technical-artist.md",
+      "capability": "clean-room-3d"
+    },
+    {
+      "id": "blender-addon-engineer",
+      "division": "game-development",
+      "path": "game-development/blender/blender-addon-engineer.md",
+      "capability": "clean-room-3d"
+    },
+    {
+      "id": "level-designer",
+      "division": "game-development",
+      "path": "game-development/level-designer.md",
+      "capability": "clean-room-3d"
+    },
+    {
+      "id": "game-audio-engineer",
+      "division": "game-development",
+      "path": "game-development/game-audio-engineer.md",
+      "capability": "clean-room-audio"
+    },
+    {
+      "id": "xr-immersive-developer",
+      "division": "spatial-computing",
+      "path": "spatial-computing/xr-immersive-developer.md",
+      "capability": "eyes-gate"
+    },
+    {
+      "id": "xr-interface-architect",
+      "division": "spatial-computing",
+      "path": "spatial-computing/xr-interface-architect.md",
+      "capability": "eyes-gate"
+    },
+    {
+      "id": "xr-cockpit-interaction-specialist",
+      "division": "spatial-computing",
+      "path": "spatial-computing/xr-cockpit-interaction-specialist.md",
+      "capability": "eyes-gate"
+    },
+    {
+      "id": "design-visual-storyteller",
+      "division": "design",
+      "path": "design/design-visual-storyteller.md",
+      "capability": "clean-room-3d"
+    },
+    {
+      "id": "agents-orchestrator",
+      "division": "specialized",
+      "path": "specialized/agents-orchestrator.md",
+      "capability": "orchestration"
+    },
+    {
+      "id": "testing-evidence-collector",
+      "division": "testing",
+      "path": "testing/testing-evidence-collector.md",
+      "capability": "evidence"
+    },
+    {
+      "id": "testing-reality-checker",
+      "division": "testing",
+      "path": "testing/testing-reality-checker.md",
+      "capability": "evidence"
+    }
+  ]
+}
