@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { appState } from "../store";
+import { motionControl } from "../ui/toggle-labels.ts";
 
 const report = computed(() => appState.reports.hermes ?? {});
 const motionReport = computed(() => appState.reports.css ?? {});
@@ -32,6 +33,7 @@ const step = ref(0);
 const pushAttempted = ref(false);
 
 const pushBlocked = computed(() => step.value === 3 && pushAttempted.value);
+const motionSwitch = computed(() => motionControl(appState.motion));
 
 function advance() {
   if (step.value < STEPS.length - 1) step.value += 1;
@@ -119,13 +121,13 @@ function toggleMotion(on: boolean) {
           <h3>MIT css-animation-snippets, adapted to carbon fibre</h3>
           <div class="meta">Live on this panel — flip Reduced Motion and watch every class stop dead.</div>
         </div>
-        <label class="switch" :data-on="String(appState.motion)">
+        <label class="switch" :data-on="String(motionSwitch.checked)">
           <input
             type="checkbox"
-            :checked="appState.motion"
+            :checked="motionSwitch.checked"
             @change="toggleMotion(($event.target as HTMLInputElement).checked)"
           />
-          Motion {{ appState.motion ? "on" : "off" }}
+          Motion {{ motionSwitch.label }}
         </label>
       </header>
 

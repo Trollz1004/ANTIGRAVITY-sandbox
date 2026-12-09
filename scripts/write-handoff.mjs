@@ -94,6 +94,11 @@ const claudiaGateRun = spawnSync(process.execPath, ["scripts/verify-claudia-asse
   encoding: "utf8",
 });
 const claudiaGateMounted = /mounted: (\d+)/.exec(`${claudiaGateRun.stdout ?? ""}\n${claudiaGateRun.stderr ?? ""}`)?.[1];
+const sheetGateRun = spawnSync(process.execPath, ["scripts/verify-character-sheets.mjs"], {
+  cwd: ROOT,
+  encoding: "utf8",
+});
+const sheetGateMounted = /mounted: (\d+)/.exec(`${sheetGateRun.stdout ?? ""}\n${sheetGateRun.stderr ?? ""}`)?.[1];
 
 const payload = {
   generatedAt: new Date().toISOString(),
@@ -111,6 +116,10 @@ const payload = {
     boardroomTests: runTest(["services/hermes-router/src/boardroom.test.ts"]),
     tlaCheckTests: runTest(["services/mission-control/vite-plugins/tlaCheck.test.ts"]),
     claudiaSoulTests: runTest(["services/mission-control/src/claudia/soul.test.ts"]),
+    claudiaSoulDriftTests: runTest(["scripts/check-claudia-soul.test.mjs"]),
+    characterSheetTests: runTest(["scripts/verify-character-sheets.test.mjs"]),
+    sheetContractTests: runTest(["services/mission-control/src/characters/sheet.test.ts"]),
+    toggleLabelTests: runTest(["services/mission-control/src/ui/toggle-labels.test.ts"]),
     claudiaAssetTests: runTest(["scripts/verify-claudia-assets.test.mjs"]),
     lightx2vGateTests: runTest(["scripts/verify-lightx2v-assets.test.mjs"]),
     lightx2vGate:
@@ -121,6 +130,10 @@ const payload = {
       claudiaGateRun.status === 0
         ? `exit 0 — ${claudiaGateMounted ?? "?"} source assets verified`
         : `exit ${claudiaGateRun.status ?? "?"} — Claudia asset gate refused`,
+    characterSheetGate:
+      sheetGateRun.status === 0
+        ? `exit 0 — ${sheetGateMounted ?? "?"} character sheet${sheetGateMounted === "1" ? "" : "s"} mounted`
+        : `exit ${sheetGateRun.status ?? "?"} — character sheet gate refused`,
     lcmxHostSuite:
       lcmxHeadline.exitCode === undefined
         ? "not captured"

@@ -10,6 +10,7 @@ import LightX2VTab from "./tabs/LightX2VTab.vue";
 import BoardroomTab from "./tabs/BoardroomTab.vue";
 import HandoffTab from "./tabs/HandoffTab.vue";
 import ClaudiaTab from "./tabs/ClaudiaTab.vue";
+import { reducedMotionControl } from "./ui/toggle-labels.ts";
 
 const TABS = [
   { id: "overview", label: "1 · Executive Proof", component: OverviewTab },
@@ -25,6 +26,11 @@ const TABS = [
 
 const active = ref(0);
 const activeComponent = computed(() => TABS[active.value].component);
+const reducedMotion = computed(() => reducedMotionControl(appState.motion));
+
+function setReducedMotion(on: boolean) {
+  setMotion(!on);
+}
 
 function setMotion(next: boolean) {
   appState.motion = next;
@@ -60,9 +66,13 @@ onMounted(async () => {
         <span>Real CLI captures · formal proofs · asset gates · branch feat/eval-nov29-workbench</span>
       </div>
       <div class="toggles">
-        <label class="switch" :data-on="String(appState.motion)">
-          <input type="checkbox" :checked="appState.motion" @change="setMotion(($event.target as HTMLInputElement).checked)" />
-          Reduced Motion {{ appState.motion ? "off" : "ON" }}
+        <label class="switch" :data-on="String(reducedMotion.checked)">
+          <input
+            type="checkbox"
+            :checked="reducedMotion.checked"
+            @change="setReducedMotion(($event.target as HTMLInputElement).checked)"
+          />
+          Reduced Motion {{ reducedMotion.label }}
         </label>
         <label class="switch" :data-on="String(appState.redact)">
           <input
