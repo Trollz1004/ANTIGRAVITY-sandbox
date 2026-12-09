@@ -11,19 +11,19 @@
  */
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { NodeIO } from "@gltf-transform/core";
 
-import { MANIFEST_PATH, compareSummaries, summarizeDocument, validateGlb } from "./lib/studio-glb.mjs";
+import { MANIFEST_PATH, assetPath, compareSummaries, summarizeDocument, validateGlb } from "./lib/studio-glb.mjs";
 
 export async function roundTrip({ manifestPath = MANIFEST_PATH } = {}) {
   const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
   const lod0 = manifest.assets.find((asset) => asset.lod === 0);
   if (!lod0) return { ok: false, problems: ["the manifest has no LOD0 asset"] };
 
-  const source = resolve(dirname(manifestPath), "../../..", lod0.path);
+  const source = assetPath(lod0);
   const io = new NodeIO();
   const before = await io.read(source);
   const beforeSummary = summarizeDocument(before);

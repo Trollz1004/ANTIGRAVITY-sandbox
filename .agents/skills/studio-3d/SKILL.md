@@ -78,8 +78,10 @@ Render the proof set from the exported GLBs:
 - Claudia is still procedural three.js geometry. Her sheet says
   `rig.bound: false`; binding her is Job 5 work and is not done.
 - The drop box `assets/3d-inbox` holds only `README.txt`. There is no VRM 0.x
-  or 1.0 file, so the VRM import path is not tested yet. Do not claim it works.
+  or 1.0 file, and the workbench has no runtime GLTF/VRM loader, so the VRM
+  import path is not built yet. Do not claim it works.
 - There are no textures, so texture compression and baking are not exercised.
+- No runtime frame rate is measured. The fixture never mounts in the app.
 - This harness did not use Blender MCP. The headless scripts are the
   reproducible path; live Blender MCP is still to be wired and pinned.
 

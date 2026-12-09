@@ -27,13 +27,22 @@
       "rightLowerArm",
       "rightHand",
       "leftEye",
-      "rightEye"
+      "rightEye",
+      "jaw"
     ],
     "expressions": [
       "blink",
       "happy",
       "aa"
     ]
+  },
+  "outfit": {
+    "head": "Machine shell, visor and headset",
+    "top": "High-collar jacket",
+    "bottom": "Full trousers",
+    "feet": "Covered boots",
+    "hands": "Operator gloves",
+    "accessory": "None"
   },
   "materials": [
     "coat",

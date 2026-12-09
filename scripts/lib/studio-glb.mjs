@@ -10,7 +10,7 @@
  * export game-ready enough to mount?
  */
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { dirname, isAbsolute, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -44,7 +44,6 @@ export const REASON = {
   UNKNOWN_BONE: "UNKNOWN_BONE",
   MISSING_CORE_BONE: "MISSING_CORE_BONE",
   MISSING_EXPRESSION: "MISSING_EXPRESSION",
-  MISSING_ASSETS: "MISSING_ASSETS",
   WRONG_LOD_COUNT: "WRONG_LOD_COUNT",
   MISSING_PATH: "MISSING_PATH",
   OUT_OF_ROOT: "OUT_OF_ROOT",
@@ -54,9 +53,11 @@ export const REASON = {
   MISSING_LICENSE: "MISSING_LICENSE",
   UNKNOWN_LICENSE: "UNKNOWN_LICENSE",
   MISSING_SOURCE: "MISSING_SOURCE",
-  EMPTY_SOURCE: "EMPTY_SOURCE",
+  MISSING_OUTFIT: "MISSING_OUTFIT",
   ASSET_TOO_LARGE: "ASSET_TOO_LARGE",
+  BYTES_MISMATCH: "BYTES_MISMATCH",
   INVALID_TRIANGLES: "INVALID_TRIANGLES",
+  INVALID_BUDGET: "INVALID_BUDGET",
   BUDGET_EXCEEDED: "BUDGET_EXCEEDED",
   LOD_NOT_DESCENDING: "LOD_NOT_DESCENDING",
   INVALID_GLB: "INVALID_GLB",
@@ -64,12 +65,16 @@ export const REASON = {
   NO_JOINTS: "NO_JOINTS",
   UNWEIGHTED_VERTEX: "UNWEIGHTED_VERTEX",
   NO_MATERIALS: "NO_MATERIALS",
-  NO_MORPH_TARGETS: "NO_MORPH_TARGETS",
   MISSING_MORPH: "MISSING_MORPH",
 };
 
 export function sha256File(path) {
   return createHash("sha256").update(readFileSync(path)).digest("hex");
+}
+
+/** Manifest asset paths are repository-relative. */
+export function assetPath(asset) {
+  return resolve(ROOT, asset.path);
 }
 
 function insideRoot(path) {
@@ -102,17 +107,40 @@ export function summarizeDocument(document) {
     for (const joint of skin.listJoints()) joints.add(joint.getName());
   }
   const materials = [...new Set(root.listMaterials().map((material) => material.getName()).filter(Boolean))].sort();
+  const materialColors = {};
+  for (const material of root.listMaterials()) {
+    const name = material.getName();
+    if (!name) continue;
+    const [r, g, b] = material.getBaseColorFactor();
+    materialColors[name] = [r, g, b]
+      .map((value) => Math.round(value * 255).toString(16).padStart(2, "0"))
+      .join("");
+  }
   const morphTargets = new Set();
+  const morphDeltas = {};
   let weighted = true;
   for (const mesh of root.listMeshes()) {
     const names = mesh.getExtras()?.targetNames;
     if (Array.isArray(names)) for (const name of names) morphTargets.add(name);
     for (const primitive of mesh.listPrimitives()) {
-      if (primitive.listTargets().length > 0 && !Array.isArray(names)) {
-        for (let index = 0; index < primitive.listTargets().length; index += 1) {
+      const targets = primitive.listTargets();
+      if (targets.length > 0 && !Array.isArray(names)) {
+        for (let index = 0; index < targets.length; index += 1) {
           morphTargets.add(`target-${index}`);
         }
       }
+      targets.forEach((target, index) => {
+        const position = target.getAttribute("POSITION");
+        if (!position) return;
+        const name = Array.isArray(names) ? names[index] : `target-${index}`;
+        const element = [0, 0, 0];
+        let moved = 0;
+        for (let vertex = 0; vertex < position.getCount(); vertex += 1) {
+          position.getElement(vertex, element);
+          if (Math.abs(element[0]) + Math.abs(element[1]) + Math.abs(element[2]) > 1e-6) moved += 1;
+        }
+        morphDeltas[name] = (morphDeltas[name] ?? 0) + moved;
+      });
       if (!primitive.getAttribute("JOINTS_0") || !primitive.getAttribute("WEIGHTS_0")) {
         weighted = false;
         continue;
@@ -132,7 +160,9 @@ export function summarizeDocument(document) {
   return {
     joints: [...joints].sort(),
     materials,
+    materialColors,
     morphTargets: [...morphTargets].sort(),
+    morphDeltas,
     triangles: countTriangles(document),
     weighted,
   };
@@ -151,6 +181,16 @@ export function compareSummaries(before, after) {
   if (extraMaterials.length) problems.push(`materials added: ${extraMaterials.join(", ")}`);
   const missingMorphs = before.morphTargets.filter((name) => !after.morphTargets.includes(name));
   if (missingMorphs.length) problems.push(`expressions lost: ${missingMorphs.join(", ")}`);
+  for (const [name, color] of Object.entries(before.materialColors ?? {})) {
+    if (after.materialColors?.[name] !== color) {
+      problems.push(`material ${name} color changed: ${color} -> ${after.materialColors?.[name] ?? "missing"}`);
+    }
+  }
+  for (const [name, moved] of Object.entries(before.morphDeltas ?? {})) {
+    if ((after.morphDeltas?.[name] ?? 0) !== moved) {
+      problems.push(`expression ${name} deltas changed: ${moved} -> ${after.morphDeltas?.[name] ?? 0}`);
+    }
+  }
   if (before.triangles !== after.triangles) {
     problems.push(`triangle count changed: ${before.triangles} -> ${after.triangles}`);
   }
@@ -174,6 +214,11 @@ export function checkManifest(manifest) {
   }
   if (manifest.kind !== "studio-rig-fixture") {
     add(REASON.WRONG_KIND, `kind must be "studio-rig-fixture", got ${JSON.stringify(manifest.kind)}`);
+  }
+  for (const slot of ["top", "bottom", "feet"]) {
+    if (!manifest.outfit || typeof manifest.outfit[slot] !== "string" || manifest.outfit[slot].trim() === "") {
+      add(REASON.MISSING_OUTFIT, `outfit slot "${slot}" must carry a garment`);
+    }
   }
   if (manifest.rig?.standard !== "vrm-humanoid") {
     add(REASON.RIG_NOT_VRM, 'rig.standard must be "vrm-humanoid"');
@@ -221,8 +266,11 @@ export function checkManifest(manifest) {
     if (!Number.isInteger(asset?.triangles) || asset.triangles <= 0) {
       add(REASON.INVALID_TRIANGLES, `asset ${id} has no positive triangle count`);
     }
-    if (Number.isInteger(asset?.lod) && LOD_BUDGETS[asset.lod] !== undefined && asset.triangles > LOD_BUDGETS[asset.lod]) {
-      add(REASON.BUDGET_EXCEEDED, `asset ${id} has ${asset.triangles} triangles, budget ${LOD_BUDGETS[asset.lod]}`);
+    const budget = Number.isInteger(asset?.budget) ? asset.budget : LOD_BUDGETS[asset?.lod];
+    if (!Number.isInteger(budget) || budget <= 0) {
+      add(REASON.INVALID_BUDGET, `asset ${id} has no positive triangle budget`);
+    } else if (Number.isInteger(asset?.triangles) && asset.triangles > budget) {
+      add(REASON.BUDGET_EXCEEDED, `asset ${id} has ${asset.triangles} triangles, budget ${budget}`);
     }
     if (Number.isInteger(asset?.bytes) && asset.bytes > MAX_ASSET_BYTES) {
       add(REASON.ASSET_TOO_LARGE, `asset ${id} is ${asset.bytes} bytes, limit ${MAX_ASSET_BYTES}`);
@@ -247,6 +295,21 @@ export function checkManifest(manifest) {
     }
     if (stats.size > MAX_ASSET_BYTES) {
       add(REASON.ASSET_TOO_LARGE, `asset ${id} is ${stats.size} bytes, limit ${MAX_ASSET_BYTES}`);
+    }
+    if (Number.isInteger(asset.bytes) && asset.bytes !== stats.size) {
+      add(REASON.BYTES_MISMATCH, `asset ${id} manifest says ${asset.bytes} bytes, file is ${stats.size}`);
+    }
+    try {
+      const realTarget = realpathSync(target);
+      const realRoot = realpathSync(ROOT);
+      const realRel = relative(realRoot, realTarget);
+      if (realRel.startsWith("..") || isAbsolute(realRel)) {
+        add(REASON.OUT_OF_ROOT, `asset ${id} resolves outside the repository`);
+        continue;
+      }
+    } catch (error) {
+      add(REASON.INVALID_MANIFEST, `asset ${id} cannot be resolved: ${error.message}`);
+      continue;
     }
     if (typeof asset.sha256 === "string" && SHA256_RE.test(asset.sha256)) {
       const actual = sha256File(target);

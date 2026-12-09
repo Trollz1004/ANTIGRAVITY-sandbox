@@ -1,8 +1,9 @@
 # Studio pipeline proof — 2026-12-09
 
 These images come from the exported GLB files, not from the Blender build
-scene. Each render imports the GLB again, so the pictures test the import path
-as well as the export.
+scene. Each render imports the GLB into Blender again, so the pictures test
+Blender's importer as well as the export. They do not test a runtime loader:
+the workbench has none yet.
 
 ## Files
 
@@ -44,3 +45,4 @@ by 700.
   reduced-motion captures for this PR.
 - There is no VRM file in this proof. The inbox holds only `README.txt`.
 - There are no textures, so baking and texture compression are not shown.
+- There is no runtime frame rate. The fixture never mounts in the app.

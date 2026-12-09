@@ -501,9 +501,6 @@ def main():
 
     reset_scene()
     materials = [make_material(*entry) for entry in MATERIALS]
-    scene = bpy.context.scene
-    scene.render.engine = "CYCLES"
-
     mesh, builder = build_mesh()
     obj = bpy.data.objects.new("StudioMannequin", mesh)
     bpy.context.collection.objects.link(obj)
@@ -554,7 +551,19 @@ def main():
         "character": "studio-mannequin",
         "kind": "studio-rig-fixture",
         "generatedBy": "tools/blender/build_mannequin.py",
-        "rig": {"standard": "vrm-humanoid", "bones": CORE_BONES + EYE_BONES, "expressions": EXPRESSIONS},
+        "rig": {
+            "standard": "vrm-humanoid",
+            "bones": CORE_BONES + EYE_BONES + ["jaw"],
+            "expressions": EXPRESSIONS,
+        },
+        "outfit": {
+            "head": "Machine shell, visor and headset",
+            "top": "High-collar jacket",
+            "bottom": "Full trousers",
+            "feet": "Covered boots",
+            "hands": "Operator gloves",
+            "accessory": "None",
+        },
         "materials": [entry[0] for entry in MATERIALS],
         "blenderVersion": bpy.app.version_string,
         "assets": assets,

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Render proof images from the exported GLB files, not from the build scene.
 
-The turntable imports mannequin-lod0.glb four times? No: it imports the file
-once and moves the camera. The lineup imports all three levels of detail and
-places them side by side. This proves the import path as well as the export.
+The turntable imports mannequin-lod0.glb once and moves the camera. The
+lineup imports all three levels of detail and places them side by side. This
+proves that Blender can read the exported GLBs, as well as that the export
+produced them.
 
 Run from the repository root:
 
@@ -11,7 +12,6 @@ Run from the repository root:
         --glb assets/studio/mannequin --out docs/proof/2026-12-09-studio-pipeline
 """
 import argparse
-import math
 import os
 import sys
 

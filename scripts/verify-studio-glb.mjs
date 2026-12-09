@@ -10,12 +10,13 @@
  * Exit: 0 the set may mount, 1 it is refused.
  */
 import { readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
   MANIFEST_PATH,
   REQUIRED_EXPRESSIONS,
+  assetPath,
   checkManifest,
   inspectGlb,
   validateGlb,
@@ -39,7 +40,7 @@ export async function verifyStudio({ manifestPath = MANIFEST_PATH } = {}) {
   }
 
   for (const asset of [...manifest.assets].sort((a, b) => a.lod - b.lod)) {
-    const target = resolve(dirname(manifestPath), "../../..", asset.path);
+    const target = assetPath(asset);
     const reasons = [];
     try {
       const inspected = await inspectGlb(target);

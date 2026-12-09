@@ -69,9 +69,11 @@ at the lowest; all three pass the Khronos validator with zero errors, warnings
 or hints. This fixture is not Claudia. She is still procedural geometry with
 `rig.bound: false`.
 
-The VRM import path is not tested yet: `assets/3d-inbox` holds only its
-`README.txt`. See `.agents/skills/studio-3d/SKILL.md` for the paths, commands
-and current blockers.
+The VRM import path is not built yet: `assets/3d-inbox` holds only its
+`README.txt`, and the workbench has no runtime loader. No frame rate is
+measured for the fixture, because it never mounts in the app. See
+`.agents/skills/studio-3d/SKILL.md` for the paths, commands and current
+blockers.
 
 ## Character sheets
 
