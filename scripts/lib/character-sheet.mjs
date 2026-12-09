@@ -11,7 +11,7 @@
  */
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
-import { basename, dirname, isAbsolute, relative, resolve } from "node:path";
+import { basename, dirname, isAbsolute, posix, relative, resolve, win32 } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -160,6 +160,12 @@ const MATERIAL_KEYS = new Set(["id", "baseColor", "metalness", "roughness"]);
 const ASSET_KEYS = new Set(["id", "kind", "path", "sha256", "license", "source"]);
 const VOICE_KEYS = new Set(["id", "license", "source", "sha256"]);
 const PERSONA_KEYS = new Set(["soulPath", "sourceRepo", "vendoredPath"]);
+
+// A sheet is shared between Windows and Linux checkouts, so a persona path is refused when it is
+// absolute on either platform (C:\\x, \\\\server\\x, /x) or names a drive (C:x).
+function isAbsoluteOnAnyPlatform(p) {
+  return posix.isAbsolute(p) || win32.isAbsolute(p) || /^[A-Za-z]:/.test(p);
+}
 const BUDGET_KEYS = new Set(["trianglesFull", "trianglesLods", "texturePx"]);
 
 export function sha256File(path) {
@@ -488,7 +494,7 @@ export function validateCharacterSheet(sheet, { root = ROOT } = {}) {
       add(REASON.INVALID_PERSONA, "persona.soulPath must be a string, or empty");
     } else if (sheet.persona.soulPath.trim() !== "") {
       const soulPath = sheet.persona.soulPath;
-      if (isAbsolute(soulPath) || soulPath.includes("..") || !soulPath.endsWith(".md")) {
+      if (isAbsoluteOnAnyPlatform(soulPath) || soulPath.includes("..") || !soulPath.endsWith(".md")) {
         add(REASON.INVALID_PERSONA, "persona.soulPath must be a repo-relative .md path");
       }
       const vendored = sheet.persona.vendoredPath;
