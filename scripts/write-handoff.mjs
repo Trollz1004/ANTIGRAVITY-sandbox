@@ -104,6 +104,7 @@ const payload = {
     build: runScript("build"),
     rosterTests: runTest(["services/hermes-router/src/rosterLoader.test.ts"]),
     boardroomTests: runTest(["services/hermes-router/src/boardroom.test.ts"]),
+    tlaCheckTests: runTest(["services/mission-control/vite-plugins/tlaCheck.test.ts"]),
     lightx2vGateTests: runTest(["scripts/verify-lightx2v-assets.test.mjs"]),
     lightx2vGate:
       gateRun.status === 0
