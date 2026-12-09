@@ -16,7 +16,7 @@ const studioRoot = "C:\\STUDIO-4070TI\\sandbox";
 const steps: Step[] = [
   {
     title: "1 · Sign in and lock the studio root",
-    note: "The repo is private. gh's device flow stores the credential in Windows Credential Manager, never in this repo.",
+    note: "The repo is public. gh's device flow stores the credential in Windows Credential Manager, never in this repo.",
     commands: [
       "gh auth status",
       "gh auth login --hostname github.com --git-protocol https --web",
@@ -159,8 +159,8 @@ async function copy(text: string) {
         </dd>
       </dl>
       <p class="hint" style="margin: 0">
-        The repository stays private until Fable completes the audit; <span class="mono">gh auth login</span> in
-        step 1 is what makes the clone work on the studio box.
+        The repository is public, so the clone needs no sign-in. <span class="mono">gh auth login</span> in
+        step 1 is only needed to push from the studio box.
       </p>
     </div>
 
