@@ -97,7 +97,7 @@ function formatBytes(value: number): string {
           <dl class="kv" v-if="audit">
             <dt>Type</dt><dd>{{ audit.isVrm ? "VRM" : "GLB" }}</dd>
             <dt>Skins</dt><dd>{{ audit.skins }}</dd>
-            <dt>Joints</dt><dd>{{ audit.joints.length }} · all VRM humanoid names</dd>
+            <dt>Joints</dt><dd>{{ audit.joints.length }}</dd>
             <dt>Unknown joints</dt><dd>{{ audit.unknownJoints.join(", ") || "none" }}</dd>
             <dt>Triangles</dt><dd>{{ audit.triangles.toLocaleString() }}</dd>
             <dt>Materials</dt><dd>{{ audit.materials.length }}</dd>

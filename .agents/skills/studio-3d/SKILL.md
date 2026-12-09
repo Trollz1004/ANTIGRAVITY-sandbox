@@ -92,11 +92,13 @@ Render the proof set from the exported GLBs:
   6,400 / 3,200 / 1,600 triangles. Validator: 0 errors, 0 warnings, 0 hints.
 - Claudia is still procedural three.js geometry. Her sheet says
   `rig.bound: false`; binding her is Job 5 work and is not done.
-- The drop box `assets/3d-inbox` holds only `README.txt`. There is no VRM 0.x
-  or 1.0 file, and the workbench has no runtime GLTF/VRM loader, so the VRM
-  import path is not built yet. Do not claim it works.
+- The drop box `assets/3d-inbox` holds only `README.txt`. No real VRM 0.x or
+  1.0 file has loaded. The runtime loader is built: `GLTFLoader` plus
+  `@pixiv/three-vrm`, a local GLB/VRM input and a live audit. It is tested with
+  the GLB fixture only.
 - There are no textures, so texture compression and baking are not exercised.
-- No runtime frame rate is measured. The fixture never mounts in the app.
+- The fixture mounts in the Studio tab. Software WebGL measured 29–30 fps at
+  1280 x 800; a GPU run is not measured.
 - This harness did not use Blender MCP. The headless scripts are the
   reproducible path; live Blender MCP is still to be wired and pinned.
 

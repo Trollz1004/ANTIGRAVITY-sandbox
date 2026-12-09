@@ -9,9 +9,10 @@ wired into a live, tablet-friendly proof workbench, and Claudia's source-authore
 
 | Path | Purpose |
 | --- | --- |
-| `services/mission-control/` | Vite + Vue + Three.js workbench: nine tabs of evidence, boardroom and Claudia's stage. |
+| `services/mission-control/` | Vite + Vue + Three.js workbench: ten tabs of evidence, boardroom, Claudia's stage and the studio import. |
 | `services/mission-control/src/components/ClaudiaAvatar.vue` | Claudia: original non-human three.js geometry, no external mesh, texture or rig. |
 | `services/mission-control/src/claudia/` | Vendored Claudia prompt copy, source snapshot, provenance and asset hashes. |
+| `services/mission-control/src/studio/` | Runtime GLTF/VRM loader, stage and live audit for tab 10. |
 | `services/hermes-router/src/rosterLoader.ts` | Roster policy: max 1 primary role, max 2 companion skills, blocked engines. |
 | `.agents/skills/roster-index.json` | The verified role index the loader reads. |
 | `specs/` | TLA+ models of the Lead Orchestrator dispatch lock (buggy and fixed). |
@@ -69,11 +70,12 @@ at the lowest; all three pass the Khronos validator with zero errors, warnings
 or hints. This fixture is not Claudia. She is still procedural geometry with
 `rig.bound: false`.
 
-The VRM import path is not built yet: `assets/3d-inbox` holds only its
-`README.txt`, and the workbench has no runtime loader. No frame rate is
-measured for the fixture, because it never mounts in the app. See
-`.agents/skills/studio-3d/SKILL.md` for the paths, commands and current
-blockers.
+The runtime loader is built: `GLTFLoader` plus `@pixiv/three-vrm`, a local
+GLB/VRM file input, and a live audit on tab 10. It is tested with the GLB
+fixture. No real VRM has loaded, because `assets/3d-inbox` holds only its
+`README.txt`. The fixture mounts at 29–30 fps under software WebGL at
+1280 x 800; a GPU run is not measured. See `.agents/skills/studio-3d/SKILL.md`
+for the paths, commands and blockers.
 
 ## Character sheets
 
