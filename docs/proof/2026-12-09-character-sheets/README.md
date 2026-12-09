@@ -31,7 +31,8 @@ header toggle ON, and the page reported `data-motion="off"`.
 ## Checks at this commit
 
 - install (`npm ci`) exit 0; typecheck exit 0; build exit 0.
-- roster 10/10; boardroom 14/14; TLA+ plugin 1/1; Claudia soul 6/6.
+- roster 10/10; boardroom 14/14; TLA+ plugin 1/1; Claudia soul 6/6; soul drift
+  check 4/4.
 - character sheet tests 13/13; sheet gate 1 mounted / 0 blocked; Claudia gate
   3 mounted / 0 blocked; Claudia gate tests 7/7; toggle label tests 3/3.
 - LightX2V gate tests 10/10; LightX2V gate exit 1 by design (0 mounted, 1

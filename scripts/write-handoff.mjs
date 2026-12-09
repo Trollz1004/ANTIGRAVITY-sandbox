@@ -116,6 +116,7 @@ const payload = {
     boardroomTests: runTest(["services/hermes-router/src/boardroom.test.ts"]),
     tlaCheckTests: runTest(["services/mission-control/vite-plugins/tlaCheck.test.ts"]),
     claudiaSoulTests: runTest(["services/mission-control/src/claudia/soul.test.ts"]),
+    claudiaSoulDriftTests: runTest(["scripts/check-claudia-soul.test.mjs"]),
     characterSheetTests: runTest(["scripts/verify-character-sheets.test.mjs"]),
     sheetContractTests: runTest(["services/mission-control/src/characters/sheet.test.ts"]),
     toggleLabelTests: runTest(["services/mission-control/src/ui/toggle-labels.test.ts"]),
