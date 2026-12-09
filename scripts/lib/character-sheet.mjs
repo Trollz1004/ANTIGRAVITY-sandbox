@@ -10,7 +10,7 @@
  * character mount?
  */
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { basename, dirname, isAbsolute, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -128,7 +128,39 @@ export const REASON = {
   UNKNOWN_ASSET_KIND: "UNKNOWN_ASSET_KIND",
   DUPLICATE_ASSET: "DUPLICATE_ASSET",
   INVALID_BUDGET: "INVALID_BUDGET",
+  UNKNOWN_FIELD: "UNKNOWN_FIELD",
+  DUPLICATE_BONE: "DUPLICATE_BONE",
+  DUPLICATE_MATERIAL: "DUPLICATE_MATERIAL",
+  INVALID_OUTFIT: "INVALID_OUTFIT",
+  INVALID_ASSET: "INVALID_ASSET",
+  VOICE_MISSING_HASH: "VOICE_MISSING_HASH",
 };
+
+const TOP_LEVEL_KEYS = new Set([
+  "schemaVersion",
+  "id",
+  "name",
+  "role",
+  "audience",
+  "body",
+  "outfit",
+  "materials",
+  "animations",
+  "expressions",
+  "voice",
+  "persona",
+  "assets",
+  "budget",
+]);
+const BODY_KEYS = new Set(["kind", "rig", "heightMeters", "proportions", "blendShapes"]);
+const RIG_KEYS = new Set(["standard", "bound", "bones"]);
+const PROPORTION_KEYS = ["head", "shoulders", "torso", "legs"];
+const OUTFIT_KEYS = new Set(["item", "material", "asset"]);
+const MATERIAL_KEYS = new Set(["id", "baseColor", "metalness", "roughness"]);
+const ASSET_KEYS = new Set(["id", "kind", "path", "sha256", "license", "source"]);
+const VOICE_KEYS = new Set(["id", "license", "source", "sha256"]);
+const PERSONA_KEYS = new Set(["soulPath", "sourceRepo", "vendoredPath"]);
+const BUDGET_KEYS = new Set(["trianglesFull", "trianglesLods", "texturePx"]);
 
 export function sha256File(path) {
   return createHash("sha256").update(readFileSync(path)).digest("hex");
@@ -195,8 +227,42 @@ function checkAsset(asset, root, add) {
     add(REASON.MISSING_FILE, `asset ${id} expected file at ${asset.path}`);
     return null;
   }
+
+  let stats;
+  try {
+    stats = statSync(target);
+  } catch (error) {
+    add(REASON.INVALID_ASSET, `asset ${id} cannot be read: ${error.message}`);
+    return null;
+  }
+  if (!stats.isFile()) {
+    add(REASON.INVALID_ASSET, `asset ${id} is not a regular file`);
+    return null;
+  }
+
+  // A symlink inside the repo can still point outside it. Resolve both sides
+  // before hashing, so the path boundary is real and not only lexical.
+  try {
+    const realTarget = realpathSync(target);
+    const realRoot = realpathSync(root);
+    const realRel = relative(realRoot, realTarget);
+    if (realRel.startsWith("..") || isAbsolute(realRel)) {
+      add(REASON.OUT_OF_ROOT, `asset ${id} resolves outside the repository`);
+      return null;
+    }
+  } catch (error) {
+    add(REASON.INVALID_ASSET, `asset ${id} cannot be resolved: ${error.message}`);
+    return null;
+  }
+
   if (typeof asset.sha256 === "string" && SHA256_RE.test(asset.sha256)) {
-    const actual = sha256File(target);
+    let actual;
+    try {
+      actual = sha256File(target);
+    } catch (error) {
+      add(REASON.INVALID_ASSET, `asset ${id} cannot be hashed: ${error.message}`);
+      return null;
+    }
     if (actual !== asset.sha256.toLowerCase()) {
       add(REASON.SHA_MISMATCH, `asset ${id} expected ${asset.sha256}, got ${actual}`);
     }
@@ -215,6 +281,10 @@ export function validateCharacterSheet(sheet, { root = ROOT } = {}) {
   if (!isPlainObject(sheet)) {
     add(REASON.INVALID_SHEET, "sheet is not an object");
     return { ok: false, id: null, problems, mounted: [] };
+  }
+
+  for (const key of Object.keys(sheet)) {
+    if (!TOP_LEVEL_KEYS.has(key)) add(REASON.UNKNOWN_FIELD, `unknown top-level field "${key}"`);
   }
 
   if (sheet.schemaVersion !== SCHEMA_VERSION) {
@@ -241,12 +311,18 @@ export function validateCharacterSheet(sheet, { root = ROOT } = {}) {
   if (!isPlainObject(body)) {
     add(REASON.INVALID_BODY, "body is missing");
   } else {
+    for (const key of Object.keys(body)) {
+      if (!BODY_KEYS.has(key)) add(REASON.UNKNOWN_FIELD, `unknown body field "${key}"`);
+    }
     if (!["procedural", "vrm", "glb"].includes(body.kind)) {
       add(REASON.INVALID_BODY, `body.kind ${JSON.stringify(body.kind)} is not procedural, vrm or glb`);
     }
     if (!isPlainObject(body.rig)) {
       add(REASON.INVALID_BODY, "body.rig is missing");
     } else {
+      for (const key of Object.keys(body.rig)) {
+        if (!RIG_KEYS.has(key)) add(REASON.UNKNOWN_FIELD, `unknown rig field "${key}"`);
+      }
       if (body.rig.standard !== "vrm-humanoid") {
         add(REASON.RIG_NOT_VRM, `rig.standard must be "vrm-humanoid", got ${JSON.stringify(body.rig.standard)}`);
       }
@@ -257,8 +333,11 @@ export function validateCharacterSheet(sheet, { root = ROOT } = {}) {
       }
       const bones = Array.isArray(body.rig.bones) ? body.rig.bones : [];
       if (bones.length === 0) add(REASON.INVALID_BODY, "rig.bones is empty");
+      if (new Set(bones).size !== bones.length) add(REASON.DUPLICATE_BONE, "rig.bones lists a bone twice");
       for (const bone of bones) {
-        if (!BONE_SET.has(bone)) add(REASON.UNKNOWN_BONE, `"${bone}" is not a VRM humanoid bone`);
+        if (typeof bone !== "string" || !BONE_SET.has(bone)) {
+          add(REASON.UNKNOWN_BONE, `"${bone}" is not a VRM humanoid bone`);
+        }
       }
       for (const bone of CORE_HUMANOID_BONES) {
         if (!bones.includes(bone)) add(REASON.MISSING_CORE_BONE, `core bone "${bone}" is missing`);
@@ -270,8 +349,11 @@ export function validateCharacterSheet(sheet, { root = ROOT } = {}) {
     if (!isPlainObject(body.proportions)) {
       add(REASON.INVALID_PROPORTIONS, "proportions are missing");
     } else {
+      for (const key of PROPORTION_KEYS) {
+        if (!(key in body.proportions)) add(REASON.INVALID_PROPORTIONS, `proportion "${key}" is missing`);
+      }
       for (const [key, value] of Object.entries(body.proportions)) {
-        if (!["head", "shoulders", "torso", "legs"].includes(key)) {
+        if (!PROPORTION_KEYS.includes(key)) {
           add(REASON.INVALID_PROPORTIONS, `unknown proportion "${key}"`);
         } else if (typeof value !== "number" || value < 0.5 || value > 1.5) {
           add(REASON.INVALID_PROPORTIONS, `proportion "${key}" must be between 0.5 and 1.5`);
@@ -280,6 +362,8 @@ export function validateCharacterSheet(sheet, { root = ROOT } = {}) {
     }
     if (!Array.isArray(body.blendShapes) || body.blendShapes.length === 0) {
       add(REASON.INVALID_BODY, "blendShapes is empty");
+    } else if (body.blendShapes.some((shape) => typeof shape !== "string" || shape.length === 0)) {
+      add(REASON.INVALID_BODY, "blendShapes must be non-empty strings");
     }
   }
 
@@ -288,10 +372,14 @@ export function validateCharacterSheet(sheet, { root = ROOT } = {}) {
   const materialIds = new Set();
   if (materials.length === 0) add(REASON.INVALID_MATERIAL, "materials is empty");
   for (const material of materials) {
-    if (!isPlainObject(material) || typeof material.id !== "string" || !material.id) {
-      add(REASON.INVALID_MATERIAL, "a material entry has no id");
+    if (!isPlainObject(material) || typeof material.id !== "string" || !/^[a-z][A-Za-z0-9-]*$/.test(material.id)) {
+      add(REASON.INVALID_MATERIAL, "a material entry has no valid id");
       continue;
     }
+    for (const key of Object.keys(material)) {
+      if (!MATERIAL_KEYS.has(key)) add(REASON.UNKNOWN_FIELD, `unknown material field "${key}"`);
+    }
+    if (materialIds.has(material.id)) add(REASON.DUPLICATE_MATERIAL, `material id "${material.id}" appears twice`);
     materialIds.add(material.id);
     if (typeof material.baseColor !== "string" || !COLOR_RE.test(material.baseColor)) {
       add(REASON.INVALID_MATERIAL, `material ${material.id} has no six-digit hex baseColor`);
@@ -307,7 +395,13 @@ export function validateCharacterSheet(sheet, { root = ROOT } = {}) {
   const assetIds = new Set();
   if (assets.length === 0) add(REASON.EMPTY_MANIFEST, "sheet lists no assets");
   for (const asset of assets) {
+    if (asset && typeof asset === "object" && !Array.isArray(asset)) {
+      for (const key of Object.keys(asset)) {
+        if (!ASSET_KEYS.has(key)) add(REASON.UNKNOWN_FIELD, `unknown asset field "${key}"`);
+      }
+    }
     if (asset?.id) {
+      if (typeof asset.id !== "string") add(REASON.INVALID_ASSET, "asset id must be a string");
       if (assetIds.has(asset.id)) add(REASON.DUPLICATE_ASSET, `asset id "${asset.id}" appears twice`);
       assetIds.add(asset.id);
     }
@@ -330,11 +424,21 @@ export function validateCharacterSheet(sheet, { root = ROOT } = {}) {
     for (const slot of OUTFIT_SLOTS) {
       const entry = outfit[slot];
       if (!isPlainObject(entry)) continue;
-      if (entry.material !== null && entry.material !== undefined && !materialIds.has(entry.material)) {
-        add(REASON.UNKNOWN_MATERIAL, `outfit slot "${slot}" names unknown material "${entry.material}"`);
+      for (const key of Object.keys(entry)) {
+        if (!OUTFIT_KEYS.has(key)) add(REASON.UNKNOWN_FIELD, `unknown outfit field "${key}" in "${slot}"`);
       }
-      if (entry.asset !== null && entry.asset !== undefined && !assetIds.has(entry.asset)) {
-        add(REASON.UNKNOWN_OUTFIT_ASSET, `outfit slot "${slot}" names unknown asset "${entry.asset}"`);
+      if (typeof entry.item !== "string" || entry.item.trim() === "") {
+        add(REASON.INVALID_OUTFIT, `outfit slot "${slot}" needs a non-empty item name`);
+      }
+      if (entry.material !== null && entry.material !== undefined) {
+        if (typeof entry.material !== "string" || !materialIds.has(entry.material)) {
+          add(REASON.UNKNOWN_MATERIAL, `outfit slot "${slot}" names unknown material "${entry.material}"`);
+        }
+      }
+      if (entry.asset !== null && entry.asset !== undefined) {
+        if (typeof entry.asset !== "string" || !assetIds.has(entry.asset)) {
+          add(REASON.UNKNOWN_OUTFIT_ASSET, `outfit slot "${slot}" names unknown asset "${entry.asset}"`);
+        }
       }
     }
   }
@@ -355,6 +459,9 @@ export function validateCharacterSheet(sheet, { root = ROOT } = {}) {
     if (!isPlainObject(sheet.voice)) {
       add(REASON.VOICE_MISSING_LICENSE, "voice must be null or an object with a license");
     } else {
+      for (const key of Object.keys(sheet.voice)) {
+        if (!VOICE_KEYS.has(key)) add(REASON.UNKNOWN_FIELD, `unknown voice field "${key}"`);
+      }
       if (typeof sheet.voice.id !== "string" || !sheet.voice.id) {
         add(REASON.VOICE_MISSING_LICENSE, "voice has no id");
       }
@@ -364,24 +471,37 @@ export function validateCharacterSheet(sheet, { root = ROOT } = {}) {
       if (typeof sheet.voice.source !== "string" || !sheet.voice.source) {
         add(REASON.VOICE_MISSING_LICENSE, "voice has no source");
       }
+      if (typeof sheet.voice.sha256 !== "string" || !SHA256_RE.test(sheet.voice.sha256)) {
+        add(REASON.VOICE_MISSING_HASH, "voice has no 64-hex SHA-256");
+      }
     }
   }
 
   // Persona: a house soul path, or blank.
   if (!isPlainObject(sheet.persona)) {
     add(REASON.MISSING_PERSONA, "persona is missing; use { \"soulPath\": \"\" } when blank");
-  } else if (typeof sheet.persona.soulPath !== "string") {
-    add(REASON.INVALID_PERSONA, "persona.soulPath must be a string, or empty");
-  } else if (sheet.persona.soulPath.trim() !== "") {
-    const soulPath = sheet.persona.soulPath;
-    if (isAbsolute(soulPath) || soulPath.includes("..") || !soulPath.endsWith(".md")) {
-      add(REASON.INVALID_PERSONA, "persona.soulPath must be a repo-relative .md path");
+  } else {
+    for (const key of Object.keys(sheet.persona)) {
+      if (!PERSONA_KEYS.has(key)) add(REASON.UNKNOWN_FIELD, `unknown persona field "${key}"`);
     }
-    const vendored = sheet.persona.vendoredPath;
-    if (typeof vendored === "string" && vendored.trim() !== "") {
-      const target = safeRepoTarget(root, vendored);
-      if (!target || !existsSync(target)) {
-        add(REASON.INVALID_PERSONA, `persona.vendoredPath does not exist: ${vendored}`);
+    if (typeof sheet.persona.soulPath !== "string") {
+      add(REASON.INVALID_PERSONA, "persona.soulPath must be a string, or empty");
+    } else if (sheet.persona.soulPath.trim() !== "") {
+      const soulPath = sheet.persona.soulPath;
+      if (isAbsolute(soulPath) || soulPath.includes("..") || !soulPath.endsWith(".md")) {
+        add(REASON.INVALID_PERSONA, "persona.soulPath must be a repo-relative .md path");
+      }
+      const vendored = sheet.persona.vendoredPath;
+      if (typeof vendored === "string" && vendored.trim() !== "") {
+        const target = safeRepoTarget(root, vendored);
+        if (!target || !existsSync(target)) {
+          add(REASON.INVALID_PERSONA, `persona.vendoredPath does not exist: ${vendored}`);
+        }
+      }
+    }
+    for (const key of ["sourceRepo", "vendoredPath"]) {
+      if (sheet.persona[key] !== undefined && typeof sheet.persona[key] !== "string") {
+        add(REASON.INVALID_PERSONA, `persona.${key} must be a string when present`);
       }
     }
   }
@@ -391,6 +511,9 @@ export function validateCharacterSheet(sheet, { root = ROOT } = {}) {
   if (!isPlainObject(budget)) {
     add(REASON.INVALID_BUDGET, "budget is missing");
   } else {
+    for (const key of Object.keys(budget)) {
+      if (!BUDGET_KEYS.has(key)) add(REASON.UNKNOWN_FIELD, `unknown budget field "${key}"`);
+    }
     if (!Number.isInteger(budget.trianglesFull) || budget.trianglesFull <= 0) {
       add(REASON.INVALID_BUDGET, "budget.trianglesFull must be a positive integer");
     }

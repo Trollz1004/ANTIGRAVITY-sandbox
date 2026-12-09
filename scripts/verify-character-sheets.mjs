@@ -5,7 +5,6 @@
  * Usage: node scripts/verify-character-sheets.mjs [--json]
  * Exit: 0 every sheet mounts, 1 one or more sheets are blocked.
  */
-import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 

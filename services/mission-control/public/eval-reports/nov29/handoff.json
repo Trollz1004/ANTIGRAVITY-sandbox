@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-09T06:27:35.359Z",
+  "generatedAt": "2026-12-09T06:38:51.182Z",
   "branch": "feat/character-sheets",
   "repo": "Trollz1004/ANTIGRAVITY-sandbox",
   "base": "main",
-  "head": "00007c6",
+  "head": "aa8e22b",
   "prUrl": "https://github.com/Trollz1004/ANTIGRAVITY-sandbox/pull/5",
   "files": [
+    "EADME.md",
     "README.md",
-    "cripts/write-handoff.mjs",
     "docs/proof/2026-12-09-character-sheets/01-toggle-before.png",
     "docs/proof/2026-12-09-character-sheets/02-toggle-after.png",
     "docs/proof/2026-12-09-character-sheets/03-toggle-reduced-motion-on.png",
@@ -20,6 +20,7 @@
     "docs/proof/2026-12-09-character-sheets/README.md",
     "scripts/check-claudia-soul.mjs",
     "scripts/check-claudia-soul.test.mjs",
+    "scripts/lib/character-sheet.d.mts",
     "scripts/lib/character-sheet.mjs",
     "scripts/lib/claudia-soul.mjs",
     "scripts/verify-character-sheets.mjs",
@@ -41,9 +42,11 @@
     "services/mission-control/src/tabs/HandoffTab.vue",
     "services/mission-control/src/tabs/HermesMotionTab.vue",
     "services/mission-control/src/ui/toggle-labels.test.ts",
-    "services/mission-control/src/ui/toggle-labels.ts"
+    "services/mission-control/src/ui/toggle-labels.ts",
+    "services/mission-control/vite-plugins/characterSheetGate.ts",
+    "services/mission-control/vite.config.ts"
   ],
-  "diffstat": "README.md                                          |  18 +\n .../01-toggle-before.png                           | Bin 0 -> 4643 bytes\n .../02-toggle-after.png                            | Bin 0 -> 4797 bytes\n .../03-toggle-reduced-motion-on.png                | Bin 0 -> 4727 bytes\n .../04-side-by-side-toggle.png                     | Bin 0 -> 17489 bytes\n .../05-side-by-side-stage.png                      | Bin 0 -> 190156 bytes\n .../06-claudia-desktop.png                         | Bin 0 -> 505814 bytes\n .../07-claudia-phone.png                           | Bin 0 -> 296686 bytes\n .../08-claudia-reduced-motion.png                  | Bin 0 -> 496589 bytes\n .../2026-12-09-character-sheets/09-stage-phone.png | Bin 0 -> 90146 bytes\n docs/proof/2026-12-09-character-sheets/README.md   |  40 ++\n scripts/check-claudia-soul.mjs                     |  16 +-\n scripts/check-claudia-soul.test.mjs                |  43 ++\n scripts/lib/character-sheet.mjs                    | 515 +++++++++++++++++++++\n scripts/lib/claudia-soul.mjs                       |  35 ++\n scripts/verify-character-sheets.mjs                |  37 ++\n scripts/verify-character-sheets.test.mjs           | 236 ++++++++++\n scripts/verify-claudia-assets.mjs                  | 116 +----\n scripts/verify-claudia-assets.test.mjs             | 134 ++----\n scripts/write-handoff.mjs                          |  13 +\n services/mission-control/package.json              |   1 +\n services/mission-control/src/App.vue               |  16 +-\n .../src/characters/character-sheet.v1.schema.json  | 247 ++++++++++\n .../src/characters/claudia.character.json          | 102 ++++\n .../mission-control/src/characters/sheet.test.ts   |  55 +++\n services/mission-control/src/characters/sheet.ts   |  91 ++++\n .../src/characters/vrm-humanoid-bones.json         |  62 +++\n .../src/claudia/asset-manifest.json                |  31 --\n .../src/components/ClaudiaAvatar.vue               |  24 +-\n services/mission-control/src/tabs/ClaudiaTab.vue   |  41 +-\n services/mission-control/src/tabs/HandoffTab.vue   |   9 +\n .../mission-control/src/tabs/HermesMotionTab.vue   |   8 +-\n .../mission-control/src/ui/toggle-labels.test.ts   |  24 +\n services/mission-control/src/ui/toggle-labels.ts   |  23 +\n 34 files changed, 1672 insertions(+), 265 deletions(-)",
+  "diffstat": "README.md                                          |  18 +\n .../01-toggle-before.png                           | Bin 0 -> 4643 bytes\n .../02-toggle-after.png                            | Bin 0 -> 4797 bytes\n .../03-toggle-reduced-motion-on.png                | Bin 0 -> 4727 bytes\n .../04-side-by-side-toggle.png                     | Bin 0 -> 17489 bytes\n .../05-side-by-side-stage.png                      | Bin 0 -> 190156 bytes\n .../06-claudia-desktop.png                         | Bin 0 -> 505814 bytes\n .../07-claudia-phone.png                           | Bin 0 -> 296686 bytes\n .../08-claudia-reduced-motion.png                  | Bin 0 -> 496589 bytes\n .../2026-12-09-character-sheets/09-stage-phone.png | Bin 0 -> 90146 bytes\n docs/proof/2026-12-09-character-sheets/README.md   |  40 ++\n scripts/check-claudia-soul.mjs                     |  16 +-\n scripts/check-claudia-soul.test.mjs                |  43 ++\n scripts/lib/character-sheet.mjs                    | 515 +++++++++++++++++++++\n scripts/lib/claudia-soul.mjs                       |  35 ++\n scripts/verify-character-sheets.mjs                |  37 ++\n scripts/verify-character-sheets.test.mjs           | 236 ++++++++++\n scripts/verify-claudia-assets.mjs                  | 116 +----\n scripts/verify-claudia-assets.test.mjs             | 134 ++----\n scripts/write-handoff.mjs                          |  13 +\n services/mission-control/package.json              |   1 +\n .../public/eval-reports/nov29/handoff.json         | 105 ++---\n services/mission-control/src/App.vue               |  16 +-\n .../src/characters/character-sheet.v1.schema.json  | 247 ++++++++++\n .../src/characters/claudia.character.json          | 102 ++++\n .../mission-control/src/characters/sheet.test.ts   |  55 +++\n services/mission-control/src/characters/sheet.ts   |  91 ++++\n .../src/characters/vrm-humanoid-bones.json         |  62 +++\n .../src/claudia/asset-manifest.json                |  31 --\n .../src/components/ClaudiaAvatar.vue               |  24 +-\n services/mission-control/src/tabs/ClaudiaTab.vue   |  41 +-\n services/mission-control/src/tabs/HandoffTab.vue   |   9 +\n .../mission-control/src/tabs/HermesMotionTab.vue   |   8 +-\n .../mission-control/src/ui/toggle-labels.test.ts   |  24 +\n services/mission-control/src/ui/toggle-labels.ts   |  23 +\n 35 files changed, 1705 insertions(+), 337 deletions(-)",
   "checks": {
     "typecheck": "passed",
     "build": "passed",
@@ -52,7 +55,7 @@
     "tlaCheckTests": "1 passed / 0 failed",
     "claudiaSoulTests": "6 passed / 0 failed",
     "claudiaSoulDriftTests": "4 passed / 0 failed",
-    "characterSheetTests": "13 passed / 0 failed",
+    "characterSheetTests": "20 passed / 0 failed",
     "sheetContractTests": "6 passed / 0 failed",
     "toggleLabelTests": "3 passed / 0 failed",
     "claudiaAssetTests": "7 passed / 0 failed",

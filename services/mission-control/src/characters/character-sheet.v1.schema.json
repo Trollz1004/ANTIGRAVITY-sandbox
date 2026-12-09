@@ -165,7 +165,7 @@
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["id", "license", "source"],
+          "required": ["id", "license", "source", "sha256"],
           "properties": {
             "id": { "type": "string", "minLength": 1 },
             "license": { "type": "string", "minLength": 1 },

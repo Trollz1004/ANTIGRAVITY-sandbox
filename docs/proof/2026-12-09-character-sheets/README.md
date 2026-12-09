@@ -33,8 +33,11 @@ header toggle ON, and the page reported `data-motion="off"`.
 - install (`npm ci`) exit 0; typecheck exit 0; build exit 0.
 - roster 10/10; boardroom 14/14; TLA+ plugin 1/1; Claudia soul 6/6; soul drift
   check 4/4.
-- character sheet tests 13/13; sheet gate 1 mounted / 0 blocked; Claudia gate
+- character sheet tests 20/20; sheet gate 1 mounted / 0 blocked; Claudia gate
   3 mounted / 0 blocked; Claudia gate tests 7/7; toggle label tests 3/3.
 - LightX2V gate tests 10/10; LightX2V gate exit 1 by design (0 mounted, 1
   blocked: missing file, missing SHA-256, missing Fable sign-off).
 - Live soul drift check: ok against the local ANTIGRAVITY clone at `f7b45720`.
+- Gate wiring: with Claudia's audience changed to `adult`, `npm run build` exited
+  1 and `vite` exited 1 before serving. Both named `AUDIENCE_NOT_ALL`. The
+  sheet was restored and the gate then mounted 1 / blocked 0.
