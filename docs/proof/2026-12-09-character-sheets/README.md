@@ -22,8 +22,10 @@ header toggle ON, and the page reported `data-motion="off"`.
 - Stage render: **24,692 triangles**, **55 draw calls**, **0 bytes of texture
   memory** (no texture maps), **60.1 fps** over 121 frames / 2.0 s at 1280 x 900.
 - Before and after use the same geometry and palette; the side-by-side is the
-  no-visible-change proof. The page now prints the measured triangle and draw
-  counts into the stage's data attributes, so the number is not typed in.
+  no-visible-change proof. The captures are not pixel-identical: the idle loop
+  phase and the mote scatter are not frame-locked between page loads. The page
+  now prints the measured triangle and draw counts into the stage's data
+  attributes, so the number is not typed in.
 - No turntable in this set. This job moves Claudia onto a sheet and changes no
   pose, material or camera; the four-angle turntable belongs to Job 5, when her
   bound rig and GLB export exist. Saying that plainly is better than faking one.
