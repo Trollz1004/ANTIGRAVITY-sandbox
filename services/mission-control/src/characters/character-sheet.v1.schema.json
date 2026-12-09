@@ -1,0 +1,247 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Trollz1004/ANTIGRAVITY-sandbox/character-sheet.v1.schema.json",
+  "title": "Mission OS character sheet",
+  "description": "One versioned record per character. The stream and a future game read the same sheet. Every humanoid declares the VRM humanoid bone names, every visible asset carries a source, license and SHA-256, and the audience is always all-audience.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "id",
+    "name",
+    "role",
+    "audience",
+    "body",
+    "outfit",
+    "materials",
+    "animations",
+    "expressions",
+    "voice",
+    "persona",
+    "assets",
+    "budget"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1,
+      "description": "The sheet format version. Bump this only with a migration."
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{1,31}$",
+      "description": "Stable machine id, unique in the studio."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "role": {
+      "enum": ["stream-operator", "stream-lane", "npc", "player-preset"]
+    },
+    "audience": {
+      "const": "all-audience",
+      "description": "The only audience the studio accepts."
+    },
+    "body": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "rig", "heightMeters", "proportions", "blendShapes"],
+      "properties": {
+        "kind": {
+          "enum": ["procedural", "vrm", "glb"],
+          "description": "procedural = geometry written in code; vrm/glb = imported model."
+        },
+        "rig": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["standard", "bound", "bones"],
+          "properties": {
+            "standard": {
+              "const": "vrm-humanoid"
+            },
+            "bound": {
+              "type": "boolean",
+              "description": "True only when the mesh is skinned to these bones."
+            },
+            "bones": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "type": "string" }
+            }
+          }
+        },
+        "heightMeters": {
+          "type": "number",
+          "minimum": 1.2,
+          "maximum": 2.3
+        },
+        "proportions": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["head", "shoulders", "torso", "legs"],
+          "properties": {
+            "head": { "type": "number", "minimum": 0.5, "maximum": 1.5 },
+            "shoulders": { "type": "number", "minimum": 0.5, "maximum": 1.5 },
+            "torso": { "type": "number", "minimum": 0.5, "maximum": 1.5 },
+            "legs": { "type": "number", "minimum": 0.5, "maximum": 1.5 }
+          }
+        },
+        "blendShapes": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "outfit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["head", "top", "bottom", "feet", "hands", "accessory"],
+      "description": "Six slots. top, bottom and feet must always carry a garment, so a body never renders naked.",
+      "properties": {
+        "head": { "$ref": "#/$defs/outfitSlot" },
+        "top": { "$ref": "#/$defs/outfitSlot" },
+        "bottom": { "$ref": "#/$defs/outfitSlot" },
+        "feet": { "$ref": "#/$defs/outfitSlot" },
+        "hands": { "$ref": "#/$defs/outfitSlot" },
+        "accessory": { "$ref": "#/$defs/outfitSlot" }
+      }
+    },
+    "materials": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "baseColor", "metalness", "roughness"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][A-Za-z0-9-]*$" },
+          "baseColor": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+          "metalness": { "type": "number", "minimum": 0, "maximum": 1 },
+          "roughness": { "type": "number", "minimum": 0, "maximum": 1 }
+        }
+      }
+    },
+    "animations": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "Ids from the one shared animation library.",
+      "items": {
+        "enum": ["idle", "walk", "turn", "talk", "typing", "point", "cheer", "shrug", "facepalm", "victory"]
+      }
+    },
+    "expressions": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "VRM expression presets and mouth shapes.",
+      "items": {
+        "enum": [
+          "neutral",
+          "happy",
+          "angry",
+          "sad",
+          "relaxed",
+          "surprised",
+          "blink",
+          "blinkLeft",
+          "blinkRight",
+          "lookAt",
+          "aa",
+          "ih",
+          "ou",
+          "ee",
+          "oh"
+        ]
+      }
+    },
+    "voice": {
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "license", "source"],
+          "properties": {
+            "id": { "type": "string", "minLength": 1 },
+            "license": { "type": "string", "minLength": 1 },
+            "source": { "type": "string", "minLength": 1 },
+            "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+          }
+        }
+      ]
+    },
+    "persona": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["soulPath"],
+      "properties": {
+        "soulPath": {
+          "type": "string",
+          "description": "House soul-file path, or an empty string when no persona is assigned."
+        },
+        "sourceRepo": { "type": "string" },
+        "vendoredPath": { "type": "string" }
+      }
+    },
+    "assets": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "kind", "path", "sha256", "license", "source"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "kind": {
+            "enum": [
+              "threejs-geometry",
+              "prompt-copy",
+              "soul-snapshot",
+              "glb",
+              "vrm",
+              "texture",
+              "animation",
+              "audio",
+              "font",
+              "image"
+            ]
+          },
+          "path": { "type": "string", "minLength": 1 },
+          "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+          "license": { "type": "string", "minLength": 1 },
+          "source": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["trianglesFull", "texturePx"],
+      "properties": {
+        "trianglesFull": { "type": "integer", "minimum": 1 },
+        "trianglesLods": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 1 }
+        },
+        "texturePx": { "type": "integer", "minimum": 256, "maximum": 4096 }
+      }
+    }
+  },
+  "$defs": {
+    "outfitSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["item", "material", "asset"],
+      "properties": {
+        "item": { "type": "string", "minLength": 1 },
+        "material": { "type": ["string", "null"] },
+        "asset": { "type": ["string", "null"] }
+      }
+    }
+  }
+}
