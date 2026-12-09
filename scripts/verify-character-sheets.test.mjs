@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -230,6 +230,91 @@ test("an imported model that is not bound is refused", () => {
     const result = gate(root, [makeSheet({ body })]);
     assert.equal(result.ok, false);
     assert.ok(result.blocked[0].reasons.some((reason) => reason.code === REASON.RIG_NOT_BOUND));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a missing proportion is refused", () => {
+  const root = fixtureRoot();
+  try {
+    const body = { ...makeSheet().body, proportions: { head: 1, shoulders: 1, torso: 1 } };
+    const result = gate(root, [makeSheet({ body })]);
+    assert.equal(result.ok, false);
+    assert.ok(result.blocked[0].reasons.some((reason) => reason.code === REASON.INVALID_PROPORTIONS));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a bone listed twice is refused", () => {
+  const root = fixtureRoot();
+  try {
+    const body = { ...makeSheet().body, rig: { ...makeSheet().body.rig, bones: [...makeSheet().body.rig.bones, "hips"] } };
+    const result = gate(root, [makeSheet({ body })]);
+    assert.equal(result.ok, false);
+    assert.ok(result.blocked[0].reasons.some((reason) => reason.code === REASON.DUPLICATE_BONE));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("an outfit item that is not a string is refused", () => {
+  const root = fixtureRoot();
+  try {
+    const outfit = { ...makeSheet().outfit, head: { item: 123, material: "cloth", asset: null } };
+    const result = gate(root, [makeSheet({ outfit })]);
+    assert.equal(result.ok, false);
+    assert.ok(result.blocked[0].reasons.some((reason) => reason.code === REASON.INVALID_OUTFIT));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("an unknown top-level field is refused", () => {
+  const root = fixtureRoot();
+  try {
+    const result = gate(root, [{ ...makeSheet(), extra: true }]);
+    assert.equal(result.ok, false);
+    assert.ok(result.blocked[0].reasons.some((reason) => reason.code === REASON.UNKNOWN_FIELD));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a duplicate material id is refused", () => {
+  const root = fixtureRoot();
+  try {
+    const first = makeSheet().materials[0];
+    const result = gate(root, [makeSheet({ materials: [...makeSheet().materials, { ...first }] })]);
+    assert.equal(result.ok, false);
+    assert.ok(result.blocked[0].reasons.some((reason) => reason.code === REASON.DUPLICATE_MATERIAL));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("an asset path that is a directory is refused without a crash", () => {
+  const root = fixtureRoot();
+  try {
+    mkdirSync(join(root, "folder"));
+    const assets = [{ ...makeSheet().assets[0], path: "folder" }];
+    const result = gate(root, [makeSheet({ assets })]);
+    assert.equal(result.ok, false);
+    assert.ok(result.blocked[0].reasons.some((reason) => reason.code === REASON.INVALID_ASSET));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a voice without a hash is refused", () => {
+  const root = fixtureRoot();
+  try {
+    const result = gate(root, [
+      makeSheet({ voice: { id: "v1", license: "CC0-1.0", source: "written here" } }),
+    ]);
+    assert.equal(result.ok, false);
+    assert.ok(result.blocked[0].reasons.some((reason) => reason.code === REASON.VOICE_MISSING_HASH));
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

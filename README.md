@@ -59,6 +59,10 @@ Every humanoid declares the VRM humanoid bone names from
 The gate fails closed: an unknown schema version, an audience other than
 all-audience, an uncovered body, an unknown bone, an unknown license, a missing
 hash or a hash that does not match the file means the character does not load.
+The gate runs when the workbench builds and when the dev server starts, so a bad
+sheet stops the build or the server instead of waiting for someone to remember
+the command. While the dev server runs, a changed sheet is checked again and an
+error overlay appears if it stops mounting.
 
 Claudia's prompt copy is drift-tested against its vendored snapshot. To compare it
 with a fresh local ANTIGRAVITY checkout as well:

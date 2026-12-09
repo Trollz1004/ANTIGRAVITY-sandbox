@@ -21,7 +21,8 @@ const dress = [
     <p class="hint anim-enter">
       An original, clearly non-human hologram, built only from three.js geometry written for this
       workbench. No downloaded mesh, texture, rig or voice. She is dressed for a stream: long coat,
-      high collar, full trousers and gloves. Her character sheet is the source for this stage.
+      high collar, full trousers and gloves. Her character sheet supplies her palette, asset record,
+      budget and rig contract; the body geometry itself is still written in the component.
     </p>
 
     <div class="grid cols-2" style="margin-top: 16px; align-items: start">
