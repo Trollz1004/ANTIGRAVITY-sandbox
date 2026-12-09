@@ -55,6 +55,7 @@ const steps: Step[] = [
       "Set-Location $Studio",
       "node --test services/hermes-router/src/rosterLoader.test.ts",
       "node --test services/hermes-router/src/boardroom.test.ts",
+      "node --test services/mission-control/vite-plugins/tlaCheck.test.ts",
       "node --test scripts/verify-lightx2v-assets.test.mjs",
       "node scripts/verify-lightx2v-assets.mjs   # exits 1 until Fable signs off",
       'Set-Location "$Studio\\services\\mission-control"',
@@ -84,10 +85,11 @@ const allCommands = computed(() => steps.flatMap((step) => step.commands).join("
 
 const checks = computed(() => [
   { label: "Five MIT tool suites", value: visible() },
-  { label: "Roster policy", value: "10 passed / 0 failed" },
-  { label: "Boardroom contracts", value: "14 passed / 0 failed" },
-  { label: "LightX2V gate tests", value: "8 passed / 0 failed" },
-  { label: "LightX2V gate run", value: "exit 1 — mounted 0 / blocked 1 (expected)" },
+  { label: "Roster policy", value: handoff.value.checks?.rosterTests ?? "see run log" },
+  { label: "Boardroom contracts", value: handoff.value.checks?.boardroomTests ?? "see run log" },
+  { label: "TLA+ plugin test", value: handoff.value.checks?.tlaCheckTests ?? "see run log" },
+  { label: "LightX2V gate tests", value: handoff.value.checks?.lightx2vGateTests ?? "see run log" },
+  { label: "LightX2V gate run", value: handoff.value.checks?.lightx2vGate ?? "see run log" },
   { label: "LCM-X pinned-host suite", value: handoff.value.checks?.lcmxHostSuite ?? "see lcm-x-report.json" },
   { label: "Workbench typecheck", value: handoff.value.checks?.typecheck ?? "see run log" },
   { label: "Workbench build", value: handoff.value.checks?.build ?? "see run log" },
