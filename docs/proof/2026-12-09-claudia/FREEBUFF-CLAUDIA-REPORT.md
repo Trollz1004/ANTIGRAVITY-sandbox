@@ -58,7 +58,7 @@ LightX2V gate. None was added, so that gate stays closed at 0 mounted / 1 blocke
 ## Checks
 
 - `npm run typecheck` — exit 0.
-- `npm run build` — exit 0, 1.29 s.
+- `npm run build` — exit 0, 47 modules, 1.32 s (final run).
 - Roster loader — 10 passed / 0 failed.
 - Boardroom — 14 passed / 0 failed.
 - TLA+ plugin — 1 passed / 0 failed.
