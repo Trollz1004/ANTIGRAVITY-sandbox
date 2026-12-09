@@ -89,6 +89,11 @@ const runScript = (script) => {
 };
 
 const gateRun = spawnSync(process.execPath, ["scripts/verify-lightx2v-assets.mjs"], { cwd: ROOT, encoding: "utf8" });
+const claudiaGateRun = spawnSync(process.execPath, ["scripts/verify-claudia-assets.mjs"], {
+  cwd: ROOT,
+  encoding: "utf8",
+});
+const claudiaGateMounted = /mounted: (\d+)/.exec(`${claudiaGateRun.stdout ?? ""}\n${claudiaGateRun.stderr ?? ""}`)?.[1];
 
 const payload = {
   generatedAt: new Date().toISOString(),
@@ -105,11 +110,17 @@ const payload = {
     rosterTests: runTest(["services/hermes-router/src/rosterLoader.test.ts"]),
     boardroomTests: runTest(["services/hermes-router/src/boardroom.test.ts"]),
     tlaCheckTests: runTest(["services/mission-control/vite-plugins/tlaCheck.test.ts"]),
+    claudiaSoulTests: runTest(["services/mission-control/src/claudia/soul.test.ts"]),
+    claudiaAssetTests: runTest(["scripts/verify-claudia-assets.test.mjs"]),
     lightx2vGateTests: runTest(["scripts/verify-lightx2v-assets.test.mjs"]),
     lightx2vGate:
       gateRun.status === 0
         ? "exit 0 — assets mountable"
         : `exit ${gateRun.status ?? "?"} — mount refused, pending hash + Fable sign-off`,
+    claudiaAssetGate:
+      claudiaGateRun.status === 0
+        ? `exit 0 — ${claudiaGateMounted ?? "?"} source assets verified`
+        : `exit ${claudiaGateRun.status ?? "?"} — Claudia asset gate refused`,
     lcmxHostSuite:
       lcmxHeadline.exitCode === undefined
         ? "not captured"
