@@ -1,0 +1,14 @@
+{
+  "sourceRepo": "Trollz1004/ANTIGRAVITY",
+  "sourcePath": ".agents/subagents/claudia/SOUL.md",
+  "sourceCommit": "7ac69f8c",
+  "sourceHead": "f7b45720",
+  "sourceSha256": "736572ca417629aa61f4187423582cb01033ffd804cf8493a1c279fb4227e015",
+  "promptCopySha256": "c8c2df1bee4cd8e9764e866869c8104254a1495cf8557b3d008e69d6a1d24281",
+  "copiedAt": "2026-12-09T05:00:57.054Z",
+  "sourceLine": "Source of truth: .agents/subagents/claudia/SOUL.md in Trollz1004/ANTIGRAVITY.",
+  "markers": {
+    "start": "<!-- CLAUDIA-PROMPT:START -->",
+    "end": "<!-- CLAUDIA-PROMPT:END -->"
+  }
+}
