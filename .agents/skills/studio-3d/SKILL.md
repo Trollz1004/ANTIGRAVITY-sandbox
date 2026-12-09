@@ -60,6 +60,21 @@ Render the proof set from the exported GLBs:
   --glb assets/studio/mannequin --out docs/proof/2026-12-09-studio-pipeline
 ```
 
+## The two contracts, side by side
+
+- **Bones.** The 20 core VRM humanoid bones are required. Any bone from the
+  optional list is allowed, per character. Claudia declares the 20 core bones
+  plus `leftEye` and `rightEye`. The fixture adds `jaw`. Both pass because a
+  character does not have to use every optional bone. The gate checks the core
+  set, not an exact list.
+- **Budget.** A character sheet carries the character's own budget. Claudia is a
+  stream character: 60,000 triangles at full detail, 2048 px textures, no LOD
+  list. The studio fixture is an NPC-class pipeline test: 20,000 / 8,000 / 2,000
+  triangles per level. The sheet gate checks the sheet; the studio gate checks
+  each GLB against its manifest budget. They are different assets, not two
+  claims about one asset. Do not move Claudia onto the fixture budget without a
+  measured reason.
+
 ## What the gate refuses
 
 - a missing or mismatched SHA-256, a missing source, or a license the studio

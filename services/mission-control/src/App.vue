@@ -10,6 +10,7 @@ import LightX2VTab from "./tabs/LightX2VTab.vue";
 import BoardroomTab from "./tabs/BoardroomTab.vue";
 import HandoffTab from "./tabs/HandoffTab.vue";
 import ClaudiaTab from "./tabs/ClaudiaTab.vue";
+import StudioTab from "./tabs/StudioTab.vue";
 import { reducedMotionControl } from "./ui/toggle-labels.ts";
 
 const TABS = [
@@ -22,6 +23,7 @@ const TABS = [
   { id: "handoff", label: "7 · Handoff & PR", component: HandoffTab },
   { id: "boardroom", label: "8 · ClawX Boardroom", component: BoardroomTab },
   { id: "claudia", label: "9 · Claudia", component: ClaudiaTab },
+  { id: "studio", label: "10 · Studio · Import", component: StudioTab },
 ] as const;
 
 const active = ref(0);
