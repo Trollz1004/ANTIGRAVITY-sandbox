@@ -1,0 +1,89 @@
+# Freebuff Claudia report — 2026-12-09
+
+## Outcome
+
+Claudia's body-only 3D stage is in the Mission OS workbench as tab 9. It is an
+original, clearly non-human, all-audience design, built only from three.js
+geometry written in this repo. Pull request #3 is open and ready for Claude's
+review. I did not merge it.
+
+## Where the work is
+
+- Repository: `Trollz1004/ANTIGRAVITY-sandbox`
+- Branch: `feat/claudia-avatar`, based on `feat/eval-nov29-workbench` at `16db61d`
+- Pull request: https://github.com/Trollz1004/ANTIGRAVITY-sandbox/pull/3
+
+This run was on Josh's Freebuff machine, not on STUDIO-4070TI. The work sits in a
+project clone, and this report is in the PR's proof folder instead of
+`%USERPROFILE%\studio\claudia\`.
+
+## What changed
+
+- Added tab 9, "Claudia", with her stage, identity, asset record and the loaded
+  system prompt.
+- Added `ClaudiaAvatar.vue`: original three.js geometry. Machine shell, visor,
+  headset, long coat, high collar, full trousers, gloves, tablet and badge.
+  Idle loop and pointer look stop when Reduced Motion is ON.
+- Vendored her prompt from `.agents/subagents/claudia/SOUL.md` in
+  `Trollz1004/ANTIGRAVITY` at source commit `7ac69f8c` (repo head `f7b45720`).
+  The copy's first line names that source. The model line is added at load time:
+  "The model running you right now is not wired (body-only stage; no model call)."
+- Added a six-test drift suite (copy against the pinned SOUL snapshot, every
+  recorded hash, the source line and the model line) and a live drift script.
+- Added `asset-manifest.json` and `verify-claudia-assets.mjs`: hash, license,
+  source, kind, SFW path boundary and repo-escape checks, with six tests.
+- Added the Claudia checks to the handoff snapshot and the Handoff tab, and
+  replaced that tab's hardcoded counts with values from `handoff.json`.
+- Added headless screenshots and notes under `docs/proof/2026-12-09-claudia/`.
+- No voice, no model call, no external asset. `SOUL.md` is untouched.
+
+## Assets
+
+- `claudia-avatar-geometry`: `services/mission-control/src/components/ClaudiaAvatar.vue`,
+  SHA-256 `1044cd79edd4f1107adc1045533453f91393f6ed6f94729d07f1358aaf5a6565`,
+  private repo (no public license declared), written for this workbench.
+- `claudia-prompt-copy`: `services/mission-control/src/claudia/CLAUDIA-PROMPT.md`,
+  SHA-256 `c8c2df1bee4cd8e9764e866869c8104254a1495cf8557b3d008e69d6a1d24281`,
+  private house soul text, vendored from ANTIGRAVITY.
+- `claudia-soul-snapshot`: `services/mission-control/src/claudia/SOUL.source.md`,
+  SHA-256 `736572ca417629aa61f4187423582cb01033ffd804cf8493a1c279fb4227e015`,
+  private house soul text, vendored from ANTIGRAVITY.
+
+All three pass `node scripts/verify-claudia-assets.mjs`: exit 0, mounted 3,
+blocked 0.
+
+## Checks
+
+- `npm run typecheck` — exit 0.
+- `npm run build` — exit 0, 1.29 s.
+- Roster loader — 10 passed / 0 failed.
+- Boardroom — 14 passed / 0 failed.
+- TLA+ plugin — 1 passed / 0 failed.
+- Claudia soul drift — 6 passed / 0 failed.
+- Claudia asset gate tests — 6 passed / 0 failed.
+- LightX2V gate tests — 10 passed / 0 failed.
+- LightX2V gate — exit 1, mounted 0 / blocked 1. Unchanged and still closed; no
+  binary asset was staged.
+- Live soul check against a fresh ANTIGRAVITY checkout — ok at source commit
+  `7ac69f8c`.
+
+## Screenshots
+
+All were taken headless in Chromium and opened and looked at. Desktop is
+1280 x 900; phone is 390 x 844. Reduced Motion was ON for that view, and the page
+reported `data-motion="off"`.
+
+- `claudia-01-desktop.png` — full desktop tab.
+- `claudia-02-stage-desktop.png` — the stage at desktop size.
+- `claudia-03-phone.png` — full phone tab.
+- `claudia-04-stage-phone.png` — the stage at phone size, badges below the canvas.
+- `claudia-05-reduced-motion.png` — full tab with Reduced Motion ON.
+- `claudia-06-stage-reduced-motion.png` — the static reduced-motion pose.
+
+## Limits
+
+- No model is wired to this stage. It renders her body and loads her prompt; the
+  model line says exactly that.
+- The offline drift test pins the SOUL snapshot because CI cannot read the other
+  repository. The live script is the check against the house file; it passed here.
+- The LightX2V stage stays closed. Claudia uses no staged binary.
