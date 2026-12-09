@@ -13,7 +13,7 @@ review. I did not merge it.
 - Branch: `feat/claudia-avatar`, based on `feat/eval-nov29-workbench` at `16db61d`
 - Pull request: https://github.com/Trollz1004/ANTIGRAVITY-sandbox/pull/3
 
-This run was on Josh's Freebuff machine, not on STUDIO-4070TI. The work sits in a
+This run was on the Freebuff machine, not on STUDIO-4070TI. The work sits in a
 project clone, and this report is in the PR's proof folder instead of
 `%USERPROFILE%\studio\claudia\`.
 
