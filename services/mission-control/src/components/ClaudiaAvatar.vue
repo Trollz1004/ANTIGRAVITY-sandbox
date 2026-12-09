@@ -166,8 +166,7 @@ function buildFigure(root: THREE.Group) {
   smile.rotation.z = Math.PI;
 
   // Headset band and ear pods, in the house amber.
-  const band = put(head, new THREE.TorusGeometry(0.305, 0.014, 8, 40, Math.PI), amber, 0, 0, 0);
-  band.rotation.z = 0;
+  put(head, new THREE.TorusGeometry(0.305, 0.014, 8, 40, Math.PI), amber, 0, 0, 0);
   for (const side of [-1, 1]) {
     const pod = put(head, new THREE.CylinderGeometry(0.055, 0.055, 0.05, 18), coatDark, side * 0.29, -0.02, 0.01);
     pod.rotation.z = Math.PI / 2;
@@ -238,7 +237,7 @@ function buildFigure(root: THREE.Group) {
 }
 
 function buildStage(root: THREE.Group) {
-  const base = put(
+  put(
     root,
     new THREE.CylinderGeometry(1.62, 1.82, 0.26, 64),
     standard(0x0c1216, { metalness: 0.88, roughness: 0.32 }),
@@ -246,7 +245,6 @@ function buildStage(root: THREE.Group) {
     -0.16,
     0,
   );
-  base.receiveShadow = false;
 
   put(
     root,

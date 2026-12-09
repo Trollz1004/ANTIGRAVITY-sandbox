@@ -22,6 +22,7 @@ const SHA256_RE = /^[a-f0-9]{64}$/i;
 const BLOCKED_SEGMENTS = ["adult", "nsfw", "dating", "youandinotai.com"];
 
 export const REASON = {
+  EMPTY_MANIFEST: "EMPTY_MANIFEST",
   MISSING_PATH: "MISSING_PATH",
   OUT_OF_ROOT: "OUT_OF_ROOT",
   SFW_BOUNDARY_VIOLATION: "SFW_BOUNDARY_VIOLATION",
@@ -40,8 +41,22 @@ export function sha256File(path) {
 export function verifyClaudiaAssets({ manifest, root = ROOT, now = new Date() }) {
   const mounted = [];
   const blocked = [];
+  const assets = Array.isArray(manifest.assets) ? manifest.assets : [];
 
-  for (const asset of manifest.assets ?? []) {
+  // A gate that lists nothing must refuse, not print a green result.
+  if (assets.length === 0) {
+    return {
+      ok: false,
+      root,
+      mounted,
+      blocked: [
+        { id: "(manifest)", path: null, reasons: [{ code: REASON.EMPTY_MANIFEST, detail: "manifest lists no assets" }] },
+      ],
+      checkedAt: now.toISOString(),
+    };
+  }
+
+  for (const asset of assets) {
     const reasons = [];
     const id = asset.id ?? "(unnamed)";
 

@@ -7,7 +7,7 @@
       "id": "claudia-avatar-geometry",
       "kind": "threejs-geometry",
       "path": "services/mission-control/src/components/ClaudiaAvatar.vue",
-      "sha256": "1044cd79edd4f1107adc1045533453f91393f6ed6f94729d07f1358aaf5a6565",
+      "sha256": "70919fe89f5063d8e76be68b4ee2d746f938919ef65b7cc5700dc4722a480d18",
       "license": "Private — Trollz1004/ANTIGRAVITY-sandbox. No public license declared.",
       "source": "Written for this workbench on 2026-12-09. No third-party geometry, texture, rig or reference."
     },

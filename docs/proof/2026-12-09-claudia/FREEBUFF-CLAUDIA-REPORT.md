@@ -31,7 +31,8 @@ project clone, and this report is in the PR's proof folder instead of
 - Added a six-test drift suite (copy against the pinned SOUL snapshot, every
   recorded hash, the source line and the model line) and a live drift script.
 - Added `asset-manifest.json` and `verify-claudia-assets.mjs`: hash, license,
-  source, kind, SFW path boundary and repo-escape checks, with six tests.
+  source, kind, empty-manifest refusal, SFW path boundary and repo-escape checks,
+  with seven tests.
 - Added the Claudia checks to the handoff snapshot and the Handoff tab, and
   replaced that tab's hardcoded counts with values from `handoff.json`.
 - Added headless screenshots and notes under `docs/proof/2026-12-09-claudia/`.
@@ -40,7 +41,7 @@ project clone, and this report is in the PR's proof folder instead of
 ## Assets
 
 - `claudia-avatar-geometry`: `services/mission-control/src/components/ClaudiaAvatar.vue`,
-  SHA-256 `1044cd79edd4f1107adc1045533453f91393f6ed6f94729d07f1358aaf5a6565`,
+  SHA-256 `70919fe89f5063d8e76be68b4ee2d746f938919ef65b7cc5700dc4722a480d18`,
   private repo (no public license declared), written for this workbench.
 - `claudia-prompt-copy`: `services/mission-control/src/claudia/CLAUDIA-PROMPT.md`,
   SHA-256 `c8c2df1bee4cd8e9764e866869c8104254a1495cf8557b3d008e69d6a1d24281`,
@@ -50,7 +51,9 @@ project clone, and this report is in the PR's proof folder instead of
   private house soul text, vendored from ANTIGRAVITY.
 
 All three pass `node scripts/verify-claudia-assets.mjs`: exit 0, mounted 3,
-blocked 0.
+blocked 0. The brief allows three.js geometry, so this source gate covers the code
+and the vendored prompt; any staged binary would still go through the existing
+LightX2V gate. None was added, so that gate stays closed at 0 mounted / 1 blocked.
 
 ## Checks
 
@@ -60,7 +63,7 @@ blocked 0.
 - Boardroom — 14 passed / 0 failed.
 - TLA+ plugin — 1 passed / 0 failed.
 - Claudia soul drift — 6 passed / 0 failed.
-- Claudia asset gate tests — 6 passed / 0 failed.
+- Claudia asset gate tests — 7 passed / 0 failed.
 - LightX2V gate tests — 10 passed / 0 failed.
 - LightX2V gate — exit 1, mounted 0 / blocked 1. Unchanged and still closed; no
   binary asset was staged.

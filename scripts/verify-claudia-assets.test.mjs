@@ -38,6 +38,20 @@ test("the checked-in Claudia assets all pass", () => {
   assert.equal(result.mounted.length, realManifest.assets.length);
 });
 
+test("an empty manifest is refused, not a green gate", () => {
+  const root = fixture();
+  try {
+    for (const manifest of [{}, { assets: [] }]) {
+      const result = verifyClaudiaAssets({ manifest, root });
+      assert.equal(result.ok, false);
+      assert.equal(result.mounted.length, 0);
+      assert.ok(result.blocked[0].reasons.some((reason) => reason.code === REASON.EMPTY_MANIFEST));
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("a matching hash, license and source pass", () => {
   const root = fixture();
   try {
