@@ -9,10 +9,13 @@
  *     --source ../ANTIGRAVITY/.agents/subagents/claudia/SOUL.md
  *
  * Exit 0 when the snapshot and the prompt copy still match the house file.
+ * Line endings are normalized, because Git on Windows checks out CRLF.
  */
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { compareSoul } from "./lib/claudia-soul.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, "..");
@@ -31,18 +34,7 @@ const snapshot = readFileSync(resolve(VENDORED, "SOUL.source.md"), "utf8");
 const copy = readFileSync(resolve(VENDORED, "CLAUDIA-PROMPT.md"), "utf8");
 const metadata = JSON.parse(readFileSync(resolve(VENDORED, "soul.json"), "utf8"));
 
-function extractPrompt(text) {
-  const start = text.indexOf(metadata.markers.start);
-  const end = text.indexOf(metadata.markers.end);
-  if (start < 0 || end <= start) throw new Error("prompt markers missing");
-  return text.slice(start + metadata.markers.start.length, end).trim();
-}
-
-const problems = [];
-if (source !== snapshot) problems.push("SOUL.source.md differs from the house file");
-if (copy.split("\n")[0] !== metadata.sourceLine) problems.push("the copy's first line does not name the source");
-const body = copy.trim().split("\n").slice(2).join("\n");
-if (body !== extractPrompt(source)) problems.push("CLAUDIA-PROMPT.md differs from the house prompt block");
+const problems = compareSoul({ source, snapshot, copy, metadata });
 
 if (problems.length > 0) {
   for (const problem of problems) console.error(`DRIFT: ${problem}`);

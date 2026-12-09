@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "id": "claudia",
+  "name": "Claudia",
+  "role": "stream-operator",
+  "audience": "all-audience",
+  "body": {
+    "kind": "procedural",
+    "rig": {
+      "standard": "vrm-humanoid",
+      "bound": false,
+      "bones": [
+        "hips",
+        "spine",
+        "chest",
+        "upperChest",
+        "neck",
+        "head",
+        "leftEye",
+        "rightEye",
+        "leftUpperLeg",
+        "leftLowerLeg",
+        "leftFoot",
+        "rightUpperLeg",
+        "rightLowerLeg",
+        "rightFoot",
+        "leftShoulder",
+        "leftUpperArm",
+        "leftLowerArm",
+        "leftHand",
+        "rightShoulder",
+        "rightUpperArm",
+        "rightLowerArm",
+        "rightHand"
+      ]
+    },
+    "heightMeters": 1.82,
+    "proportions": {
+      "head": 1,
+      "shoulders": 1,
+      "torso": 1,
+      "legs": 1
+    },
+    "blendShapes": ["blink", "lookAt", "mouthAa", "mouthIh", "mouthOu", "mouthEe", "mouthOh"]
+  },
+  "outfit": {
+    "head": { "item": "Machine shell, visor and headset", "material": "shell", "asset": null },
+    "top": { "item": "High-collar long coat", "material": "coat", "asset": null },
+    "bottom": { "item": "Full trousers", "material": "coatDark", "asset": null },
+    "feet": { "item": "Covered boots", "material": "coatDark", "asset": null },
+    "hands": { "item": "Operator gloves", "material": "coatDark", "asset": null },
+    "accessory": { "item": "Operator tablet and badge", "material": "amber", "asset": null }
+  },
+  "materials": [
+    { "id": "coat", "baseColor": "#27515f", "metalness": 0.5, "roughness": 0.42 },
+    { "id": "coatLight", "baseColor": "#356a7a", "metalness": 0.45, "roughness": 0.42 },
+    { "id": "coatDark", "baseColor": "#18343e", "metalness": 0.6, "roughness": 0.38 },
+    { "id": "shell", "baseColor": "#bfe2e6", "metalness": 0.6, "roughness": 0.3 },
+    { "id": "visor", "baseColor": "#06141b", "metalness": 0.75, "roughness": 0.16 },
+    { "id": "cyan", "baseColor": "#7fd4ff", "metalness": 0, "roughness": 1 },
+    { "id": "amber", "baseColor": "#ffc44d", "metalness": 0, "roughness": 1 }
+  ],
+  "animations": ["idle", "turn", "talk", "typing", "point"],
+  "expressions": ["neutral", "happy", "surprised", "blink", "lookAt", "aa", "ih", "ou", "ee", "oh"],
+  "voice": null,
+  "persona": {
+    "soulPath": ".agents/subagents/claudia/SOUL.md",
+    "sourceRepo": "Trollz1004/ANTIGRAVITY",
+    "vendoredPath": "services/mission-control/src/claudia/CLAUDIA-PROMPT.md"
+  },
+  "assets": [
+    {
+      "id": "claudia-avatar-geometry",
+      "kind": "threejs-geometry",
+      "path": "services/mission-control/src/components/ClaudiaAvatar.vue",
+      "sha256": "7a017d2d98afbf5bad18e05edf46819f6531f1ceabe603cbb86344f796b87052",
+      "license": "Private — Trollz1004/ANTIGRAVITY-sandbox. No public license declared.",
+      "source": "Written for this workbench on 2026-12-09. No third-party geometry, texture, rig or reference."
+    },
+    {
+      "id": "claudia-prompt-copy",
+      "kind": "prompt-copy",
+      "path": "services/mission-control/src/claudia/CLAUDIA-PROMPT.md",
+      "sha256": "7de2fbff357bb8eb08810532319af63d5761382cea37ceed6d44d47ab0062254",
+      "license": "Private — the house Claudia soul text, vendored from Trollz1004/ANTIGRAVITY.",
+      "source": "Trollz1004/ANTIGRAVITY .agents/subagents/claudia/SOUL.md at source commit 7ac69f8c."
+    },
+    {
+      "id": "claudia-soul-snapshot",
+      "kind": "soul-snapshot",
+      "path": "services/mission-control/src/claudia/SOUL.source.md",
+      "sha256": "37308e8fdd6c77a7aab0a14fb3fcd9448721be9724fd17fa4f488ab69ecea393",
+      "license": "Private — the house Claudia soul text, vendored from Trollz1004/ANTIGRAVITY.",
+      "source": "Trollz1004/ANTIGRAVITY .agents/subagents/claudia/SOUL.md at source commit 7ac69f8c."
+    }
+  ],
+  "budget": {
+    "trianglesFull": 60000,
+    "trianglesLods": [],
+    "texturePx": 2048
+  }
+}
