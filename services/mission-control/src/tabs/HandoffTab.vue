@@ -96,6 +96,7 @@ const checks = computed(() => [
   { label: "Boardroom contracts", value: handoff.value.checks?.boardroomTests ?? "see run log" },
   { label: "TLA+ plugin test", value: handoff.value.checks?.tlaCheckTests ?? "see run log" },
   { label: "Claudia soul drift", value: handoff.value.checks?.claudiaSoulTests ?? "see run log" },
+  { label: "Soul drift check tests", value: handoff.value.checks?.claudiaSoulDriftTests ?? "see run log" },
   { label: "Character sheet tests", value: handoff.value.checks?.characterSheetTests ?? "see run log" },
   { label: "Sheet contract tests", value: handoff.value.checks?.sheetContractTests ?? "see run log" },
   { label: "Toggle label tests", value: handoff.value.checks?.toggleLabelTests ?? "see run log" },
