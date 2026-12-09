@@ -132,7 +132,7 @@ const payload = {
         : `exit ${claudiaGateRun.status ?? "?"} — Claudia asset gate refused`,
     characterSheetGate:
       sheetGateRun.status === 0
-        ? `exit 0 — ${sheetGateMounted ?? "?"} character sheets mounted`
+        ? `exit 0 — ${sheetGateMounted ?? "?"} character sheet${sheetGateMounted === "1" ? "" : "s"} mounted`
         : `exit ${sheetGateRun.status ?? "?"} — character sheet gate refused`,
     lcmxHostSuite:
       lcmxHeadline.exitCode === undefined
