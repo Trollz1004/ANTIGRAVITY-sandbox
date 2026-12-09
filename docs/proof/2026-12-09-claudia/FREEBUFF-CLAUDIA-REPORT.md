@@ -44,10 +44,10 @@ project clone, and this report is in the PR's proof folder instead of
   SHA-256 `70919fe89f5063d8e76be68b4ee2d746f938919ef65b7cc5700dc4722a480d18`,
   private repo (no public license declared), written for this workbench.
 - `claudia-prompt-copy`: `services/mission-control/src/claudia/CLAUDIA-PROMPT.md`,
-  SHA-256 `c8c2df1bee4cd8e9764e866869c8104254a1495cf8557b3d008e69d6a1d24281`,
+  SHA-256 `7de2fbff357bb8eb08810532319af63d5761382cea37ceed6d44d47ab0062254`,
   private house soul text, vendored from ANTIGRAVITY.
 - `claudia-soul-snapshot`: `services/mission-control/src/claudia/SOUL.source.md`,
-  SHA-256 `736572ca417629aa61f4187423582cb01033ffd804cf8493a1c279fb4227e015`,
+  SHA-256 `37308e8fdd6c77a7aab0a14fb3fcd9448721be9724fd17fa4f488ab69ecea393`,
   private house soul text, vendored from ANTIGRAVITY.
 
 All three pass `node scripts/verify-claudia-assets.mjs`: exit 0, mounted 3,
@@ -90,3 +90,5 @@ reported `data-motion="off"`.
 - The offline drift test pins the SOUL snapshot because CI cannot read the other
   repository. The live script is the check against the house file; it passed here.
 - The LightX2V stage stays closed. Claudia uses no staged binary.
+
+Judge note, 2026-12-09 (Claude Opus 5.5): the two Markdown hashes above were first recorded from Windows working copies with CRLF line endings, so the asset gate and the soul test failed on a fresh checkout. They now record the LF content every checkout has, the import script normalizes line endings, and .gitattributes keeps LF on every platform.

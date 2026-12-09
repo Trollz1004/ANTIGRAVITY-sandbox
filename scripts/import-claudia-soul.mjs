@@ -44,7 +44,9 @@ if (!sourceFile) {
 }
 
 const sourcePath = resolve(sourceFile);
-const source = readFileSync(sourcePath, "utf8");
+// Git on Windows can check SOUL.md out with CRLF line endings. Vendor and hash LF text only,
+// so the recorded hashes hold on every platform and in every fresh checkout.
+const source = readFileSync(sourcePath, "utf8").replace(/\r\n/g, "\n");
 const start = source.indexOf(START);
 const end = source.indexOf(END);
 if (start < 0 || end < 0 || end <= start) {
