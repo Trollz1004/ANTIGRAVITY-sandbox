@@ -15,7 +15,7 @@
       "id": "claudia-prompt-copy",
       "kind": "prompt-copy",
       "path": "services/mission-control/src/claudia/CLAUDIA-PROMPT.md",
-      "sha256": "c8c2df1bee4cd8e9764e866869c8104254a1495cf8557b3d008e69d6a1d24281",
+      "sha256": "7de2fbff357bb8eb08810532319af63d5761382cea37ceed6d44d47ab0062254",
       "license": "Private — the house Claudia soul text, vendored from Trollz1004/ANTIGRAVITY.",
       "source": "Trollz1004/ANTIGRAVITY .agents/subagents/claudia/SOUL.md at source commit 7ac69f8c."
     },
@@ -23,7 +23,7 @@
       "id": "claudia-soul-snapshot",
       "kind": "soul-snapshot",
       "path": "services/mission-control/src/claudia/SOUL.source.md",
-      "sha256": "736572ca417629aa61f4187423582cb01033ffd804cf8493a1c279fb4227e015",
+      "sha256": "37308e8fdd6c77a7aab0a14fb3fcd9448721be9724fd17fa4f488ab69ecea393",
       "license": "Private — the house Claudia soul text, vendored from Trollz1004/ANTIGRAVITY.",
       "source": "Trollz1004/ANTIGRAVITY .agents/subagents/claudia/SOUL.md at source commit 7ac69f8c."
     }
