@@ -1,0 +1,69 @@
+{
+  "id": "css-animation-snippets",
+  "title": "aidenleads/css-animation-snippets — Accessible Zero-Framework Motion",
+  "repo": "https://github.com/aidenleads/css-animation-snippets",
+  "commit": "a88e3494c988b4f7c9bb6e02f259df7ef9cb24b7",
+  "commitDate": "2026-10-19T13:46:05-07:00",
+  "license": "MIT",
+  "licenseEvidence": "LICENSE — \"MIT License, Copyright (c) 2026 aidenleads\"",
+  "verdict": "pass",
+  "verdictLabel": "VERIFIED — ACCESSIBLE, INTEGRATED",
+  "headline": { "passed": 6, "failed": 0, "checks": 6 },
+  "files": [
+    { "path": "css/animations.css", "lines": 375, "keyframes": 19 },
+    { "path": "js/scroll-reveal.js", "lines": 70 },
+    { "path": "README.md", "lines": 157 }
+  ],
+  "checks": [
+    {
+      "id": "reduced-motion",
+      "label": "Built-in prefers-reduced-motion support",
+      "pass": true,
+      "evidence": "css/animations.css:359 @media (prefers-reduced-motion: reduce) forces animation-duration 1ms / iteration 1 / transition 1ms, resets [data-reveal] transform, and keeps loaders visible but slower (3s)."
+    },
+    {
+      "id": "keyboard-focus",
+      "label": "Keyboard focus parity for hover effects",
+      "pass": true,
+      "evidence": ":focus-visible rules at animations.css:121 (.anim-hover-lift), 131 (.anim-hover-grow), 146 (.anim-underline), 167 (.anim-shine), 180 (.anim-btn-fill)."
+    },
+    {
+      "id": "no-js-fallback",
+      "label": "Content visible without JavaScript",
+      "pass": true,
+      "evidence": "scroll-reveal.js adds .anim-js to <html> before hiding anything, so [data-reveal] elements stay visible when JS is off; missing IntersectionObserver reveals everything immediately."
+    },
+    {
+      "id": "observer-threshold",
+      "label": "Reveal fires at a sensible visibility threshold",
+      "pass": true,
+      "evidence": "IntersectionObserver { threshold: 0.15, rootMargin: '0px 0px -8% 0px' }, unobserve after first reveal unless data-reveal-repeat."
+    },
+    {
+      "id": "stagger",
+      "label": "Stagger groups for lists",
+      "pass": true,
+      "evidence": "data-reveal-stagger=\"120\" sets --anim-delay per child (i * step)."
+    },
+    {
+      "id": "zero-dependencies",
+      "label": "No framework or build step",
+      "pass": true,
+      "evidence": "One CSS file and one 70-line IIFE; no imports, no dependencies."
+    }
+  ],
+  "integration": {
+    "adaptedInto": "services/mission-control/src/motion.css",
+    "adapted": [
+      "entrance (slide-up / zoom-in) with stagger delays",
+      "hover lift + underline sweep, also bound to :focus-visible",
+      "loader bar, spinner and dot pulses that stay visible when motion is off",
+      "scroll reveal with the same .is-visible contract as scroll-reveal.js"
+    ],
+    "adaptationNotes": [
+      "Retuned to a dark carbon-fibre palette; the upstream demo is light.",
+      "Gated behind [data-motion=\"on\"] so the workbench Reduced Motion toggle switches the whole layer off live.",
+      "Global reduced-motion override kept in addition to the media query."
+    ]
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "name": "mission-control-workbench",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Mission OS evaluation workbench: Nov 29 MIT tool proofs, LightX2V SFW stage, live 3D control room",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 3001 --strictPort",
+    "build": "vite build",
+    "typecheck": "vue-tsc --noEmit -p tsconfig.json",
+    "preview": "vite preview --host 0.0.0.0 --port 3001 --strictPort",
+    "verify:assets": "node ../../scripts/verify-lightx2v-assets.mjs"
+  },
+  "dependencies": {
+    "three": "^0.187.0",
+    "vue": "^3.5.18"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@types/three": "^0.183.1",
+    "@vitejs/plugin-vue": "^6.0.1",
+    "everystate": "^0.4.2",
+    "typescript": "^5.7.2",
+    "vite": "^7.1.5",
+    "vue-tsc": "^2.2.10"
+  }
+}

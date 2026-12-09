@@ -13,3 +13,8 @@ node_modules/
 dist/
 .vite/
 *.log
+
+# local secrets never belong in the repo
+.env
+.env.*
+!.env.example

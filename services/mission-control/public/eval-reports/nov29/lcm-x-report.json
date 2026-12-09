@@ -1,0 +1,192 @@
+{
+  "id": "lcm-x",
+  "title": "electricsheephq/lcm-x — Lossless Memory Core",
+  "label": "Lossless Memory Core",
+  "memmyInstalled": false,
+  "repo": "https://github.com/electricsheephq/lcm-x",
+  "commit": "8678f481a47a8454fc4561906d79b41f3fbd776d",
+  "commitDate": "2026-11-29T16:41:14+00:00",
+  "license": "MIT",
+  "licenseEvidence": "LICENSE — \"MIT License, Copyright (c) 2026 Stephen Schoettler\"",
+  "verdict": "fail",
+  "verdictLabel": "NOT VERIFIED — SUITE DID NOT COMPLETE",
+  "headline": {
+    "complete": false,
+    "passed": null,
+    "failed": null,
+    "errors": 8,
+    "skipped": null,
+    "exitCode": 4,
+    "durationSeconds": null
+  },
+  "summary": "The pinned-host lane was set up exactly as the project's host-suite workflow does it (ci prep for ref-0.21.5 of NousResearch/hermes-agent), and the host really installed: Python 3.11.15, host sha f97608f1. Two full-suite attempts then failed to produce a final verdict: on the 2-vCPU Linux VM the documented single-process run had reached 13% of 38,313 collected tests after 33 minutes (9 failures, 447 skips, 32 xfails in the progress markers) when the environment was cut off; on Windows 11 Pro the suite cannot even collect, because eight plugin modules import POSIX-only fcntl (exit 4). Nothing here is a pass: LCM-X stays NOT VERIFIED until the suite completes on a Linux or macOS host.",
+  "hostLane": {
+    "hostKey": "ref-0.21.5",
+    "repo": "NousResearch/hermes-agent",
+    "sha": "f97608f178d1ffeca59860195ab7da295f7c8e5f",
+    "hermesVersion": "0.21.5",
+    "python": "Python 3.11.15 (uv venv from the pinned host spec)",
+    "pythonVersion": "3.11.15",
+    "workflow": ".github/workflows/host-suite.yml (\"Full suite on pinned Hermes hosts\")",
+    "prepCommand": "python -m bench.instruments.reliability.ci prep --host ref-0.21.5 --root <hosts> --out <hosts>/hosts.json",
+    "suiteCommand": "python -m pytest tests -q -p no:xdist -p no:cacheprovider -ra --junitxml=<host-suite>.xml   # PYTHONPATH=<lcm-x checkout>:<host src>",
+    "prepResult": "PASS — the pinned host cloned at its exact sha and installed editable with the host's own extras, pins and uv override-dependencies.",
+    "identityCheck": "git -C <host src> rev-parse HEAD == f97608f178d1ffeca59860195ab7da295f7c8e5f",
+    "blockedOn": "No available host can finish the suite: the 2-vCPU Linux VM was cut off mid-run, and Windows cannot collect the plugin at all."
+  },
+  "partialRun": {
+    "host": "Linux VM, 2 vCPU (pinned host ref-0.21.5)",
+    "command": "python -m pytest tests -q -p no:xdist -p no:cacheprovider -ra --junitxml=<host-suite>.xml",
+    "testsCollected": 38313,
+    "collectionCommand": "pytest tests --collect-only -q",
+    "collectionSeconds": 52.85,
+    "lastPercent": 13,
+    "elapsedSeconds": 2025,
+    "markers": {
+      "failed": 9,
+      "skipped": 447,
+      "xfailed": 32
+    },
+    "note": "Progress markers captured while the run was live; the process was stopped when the host environment hit its resource limit, so no pytest summary line and no junit XML survived. No test name is guessed here: the nine failures are counted, not attributed.",
+    "whyStopped": "The documented single process was projected at roughly four hours total (13% in 33 minutes of one saturated core); the parallel retry was cut off by the environment limit."
+  },
+  "windowsAttempt": {
+    "host": "Windows 11 Pro, 16 vCPU, pinned host ref-0.21.5 installed with Python 3.11.15",
+    "command": "python -m pytest tests -q -ra -n 8 --dist loadfile --timeout=900 --timeout-method=thread --junitxml=<host-suite>.xml",
+    "exitCode": 4,
+    "result": "Session start aborted: 8 plugin modules import fcntl, which does not exist on Windows.",
+    "importFailures": [
+      "hermes_lcm.claude_code_audit: ModuleNotFoundError: No module named 'fcntl'",
+      "hermes_lcm.claude_code_store: ModuleNotFoundError: No module named 'fcntl'",
+      "hermes_lcm.cloud_copy: ModuleNotFoundError: No module named 'fcntl'",
+      "hermes_lcm.cloud_guard: ModuleNotFoundError: No module named 'fcntl'",
+      "hermes_lcm.cloud_reader: ModuleNotFoundError: No module named 'fcntl'",
+      "hermes_lcm.cloud_restore: ModuleNotFoundError: No module named 'fcntl'",
+      "hermes_lcm.cloud_s3: ModuleNotFoundError: No module named 'fcntl'",
+      "hermes_lcm.cloud_view: ModuleNotFoundError: No module named 'fcntl'"
+    ],
+    "raw": "ERROR: Unexpected plugin import failures:\nLCM import failure: hermes_lcm.claude_code_audit: ModuleNotFoundError: No module named 'fcntl'\n... (8 modules)\nSUITE_EXIT=4",
+    "noShim": "A fake fcntl module was deliberately not supplied: a permissive shim would turn a platform limit into a fabricated green, which is the exact failure this evaluation exists to avoid."
+  },
+  "failureNote": "No pass is claimed. The pinned host installs and the MCP reader runs on Windows, but the full suite needs a POSIX host and did not finish on the available Linux VM.",
+  "failingTests": [],
+  "runs": [
+    {
+      "label": "Standalone checkout, isolated .venv, whole suite",
+      "command": "cd lcm-x && ./.venv/bin/python -m pytest tests/ -q",
+      "exitCode": 2,
+      "durationSeconds": 70.41,
+      "result": "180 errors during collection, 11 skipped, 0 tests run",
+      "diagnosis": "ModuleNotFoundError: No module named 'agent' — tests/conftest.py puts parent⁴ on sys.path and imports the Hermes host packages (agent, gateway, hermes_cli), which are not part of this repository. This is the reason the pinned-host lane exists.",
+      "raw": "ERROR tests/test_adaptive_retrieval.py\nERROR tests/test_assertion_lifecycle_tools.py\n...\nE   ModuleNotFoundError: No module named 'agent'\n!!!!!!!!!!!!!!!!!! Interrupted: 180 errors during collection !!!!!!!!!!!!!!!!!!!\n11 skipped, 180 errors in 70.41s (0:01:10)"
+    },
+    {
+      "label": "Host-stub layout (historical, superseded by the pinned host)",
+      "command": "cd <hermes-root>/plugins/lcm-x && ./.venv/bin/python -m pytest tests/test_issue_1192_mcp_reader.py -q",
+      "exitCode": 1,
+      "durationSeconds": 7.34,
+      "result": "56 passed, 1 failed, 1 error",
+      "diagnosis": "The permissive stub is not a faithful Hermes host: conftest expects a real `agent.auxiliary_client` attribute (AttributeError at tests/conftest.py:137).",
+      "raw": "FAILED tests/test_issue_1192_mcp_reader.py::test_t2_outputs_equal_a_normal_engine_byte_for_byte\nERROR tests/test_issue_1192_mcp_reader.py::test_t1_full_sweep_makes_zero_main_database_writes\nE   AttributeError: 'module' object has no attribute 'auxiliary_client'\ntests/conftest.py:137\n1 failed, 56 passed, 1 error in 7.34s"
+    },
+    {
+      "label": "Pinned host, ci prep (ref-0.21.5)",
+      "command": "python -m bench.instruments.reliability.ci prep --host ref-0.21.5 --root ci/hosts --out ci/hosts/hosts.json",
+      "exitCode": 0,
+      "result": "PASS — host cloned at f97608f178d1ffeca59860195ab7da295f7c8e5f and installed into a 3.11 venv",
+      "diagnosis": "This is the documented CI prep step; it runs the host's own uv override-dependencies and pins (agent-client-protocol==0.9.0, pip==24.0, pyasn1==0.6.4).",
+      "raw": "python: ci/hosts/ref-0.21.5/venv/bin/python\nPython 3.11.15\nhost sha: f97608f178d1ffeca59860195ab7da295f7c8e5f"
+    },
+    {
+      "label": "Pinned host, full suite (Linux VM, cut off)",
+      "command": "python -m pytest tests -q -p no:xdist -p no:cacheprovider -ra",
+      "exitCode": null,
+      "durationSeconds": 2025,
+      "result": "13% of 38,313 tests; 9 failed, 447 skipped, 32 xfailed at the point of interruption",
+      "diagnosis": "One saturated core; the projected completion was about four hours, longer than the environment allowed.",
+      "raw": "38313 tests collected in 52.85s\n.................... [ 13%]\n9 F markers, 447 s markers, 32 x markers"
+    },
+    {
+      "label": "Pinned host, full suite (Windows 11 Pro)",
+      "command": "python -m pytest tests -q -ra -n 8 --dist loadfile --timeout=900",
+      "exitCode": 4,
+      "result": "0 tests run — collection aborted on POSIX-only fcntl imports",
+      "diagnosis": "Windows has no fcntl; eight plugin modules import it at package import time.",
+      "raw": "ERROR: Unexpected plugin import failures:\nLCM import failure: hermes_lcm.cloud_copy: ModuleNotFoundError: No module named 'fcntl'\nSUITE_EXIT=4"
+    }
+  ],
+  "mcp": {
+    "script": "scripts/lcm_x_mcp.py",
+    "kind": "read-only stdio MCP server over one LCM-X store",
+    "readOnly": true,
+    "pythonMinimum": "3.10 (shim exits 2 below that)",
+    "helpCapture": {
+      "command": "python scripts/lcm_x_mcp.py --help",
+      "host": "Windows 11 Pro, pinned host Python 3.11.15",
+      "exitCode": 0,
+      "raw": "usage: lcm_x_mcp.py [-h] --store STORE --hermes-home HERMES_HOME\n                    [--log-dir LOG_DIR]\n\nRead-only MCP server (stdio) over one Hermes LCM-X store.\n\noptions:\n  -h, --help            show this help message and exit\n  --store STORE         path to the profile's lcm.db\n  --hermes-home HERMES_HOME\n                        the profile's HERMES_HOME\n  --log-dir LOG_DIR     directory for the server log (default: $TMPDIR)"
+    },
+    "startupFlags": [
+      "--store <path\\to\\lcm.db>",
+      "--hermes-home <HERMES_HOME>",
+      "--log-dir <optional log directory>"
+    ],
+    "powershellStartup": {
+      "command": "$LcmX   = Join-Path $env:USERPROFILE 'lcm-x'\n$Hermes = Join-Path $env:USERPROFILE '.hermes'\n$Logs   = Join-Path $env:LOCALAPPDATA 'lcm-x\\logs'\n$Python = Join-Path $env:USERPROFILE 'lcm-x-venv\\Scripts\\python.exe'\nNew-Item -ItemType Directory -Force -Path $Logs | Out-Null\n& $Python (Join-Path $LcmX 'scripts\\lcm_x_mcp.py') `\n    --store (Join-Path $Hermes 'lcm.db') `\n    --hermes-home $Hermes `\n    --log-dir $Logs",
+      "notes": [
+        "Verified on Windows 11 Pro with the pinned host's Python 3.11: --help exits 0 and prints exactly the usage captured above.",
+        "Read-only by construction: the shim imports hermes_lcm.mcp_reader and never writes the store.",
+        "Register this command as the MCP stdio server in the Hermes (or Claude Code) client config; no API key is read.",
+        "The full test suite is a different story: it imports fcntl and needs a Linux or macOS host."
+      ]
+    },
+    "registration": "claude mcp add lcm-x -- <hermes-venv-python> <lcm-x-checkout>/scripts/lcm_x_mcp.py --store <path/to/lcm.db> --hermes-home <HERMES_HOME>",
+    "tools": [
+      { "name": "lcm_grep", "emoji": "🔍", "role": "FTS5 / semantic search over the store" },
+      { "name": "lcm_recall", "emoji": "🧠", "role": "ranked recall over turns" },
+      { "name": "lcm_expand", "emoji": "🔎", "role": "rehydrate an externalised tool output" },
+      { "name": "lcm_compute", "emoji": "🧮", "role": "compute over evidence" },
+      { "name": "lcm_query_state", "emoji": "🧾", "role": "assertion state (dormant unless assertions_enabled)" },
+      { "name": "lcm_compile_evidence", "emoji": "🧷", "role": "build an evidence bundle" },
+      { "name": "lcm_evidence_pack", "emoji": "📦", "role": "package evidence for a turn" },
+      { "name": "lcm_retrieve", "emoji": "🧭", "role": "adaptive retrieval (dormant unless enabled)" },
+      { "name": "lcm_recent", "emoji": "🕒", "role": "recent turns" },
+      { "name": "lcm_load_session", "emoji": "📋", "role": "load a stored session" },
+      { "name": "lcm_describe", "emoji": "📊", "role": "store statistics" },
+      { "name": "lcm_expand_query", "emoji": "❓", "role": "query inside an expanded chunk" },
+      { "name": "lcm_status", "emoji": "💚", "role": "health" },
+      { "name": "lcm_inspect", "emoji": "🧭", "role": "inspect a store id" },
+      { "name": "lcm_doctor", "emoji": "🏥", "role": "diagnostics" },
+      { "name": "lcm_memory", "emoji": "🗂️", "role": "entities (dormant unless entities_enabled)" }
+    ],
+    "toolRegistryEvidence": "tool_registry.py TOOL_REGISTRY — 16 ToolSpec entries"
+  },
+  "architecture": [
+    {
+      "claim": "One local SQLite store (lcm.db) per LCM-X instance",
+      "evidence": "scripts/lcm_x_mcp.py — --store <path/to/lcm.db>; store never written by the MCP reader",
+      "verified": true
+    },
+    {
+      "claim": "FTS5-backed search",
+      "evidence": "tools.py and search_query.py reference fts5",
+      "verified": true
+    },
+    {
+      "claim": "Giant tool outputs are externalised and rehydrated on demand instead of compacted",
+      "evidence": "benchmarking/stress.py calls lcm_expand with {externalized_ref, max_tokens}",
+      "verified": true
+    },
+    {
+      "claim": "FastEmbed is an optional semantic layer (no cloud embedding)",
+      "evidence": "requirements-semantic.txt — fastembed>=0.8.0,<1.0, opt-in companion plugin",
+      "verified": true
+    },
+    {
+      "claim": "Summary DAG",
+      "evidence": "Not confirmed in this pass — no summary-DAG module read; do not claim it.",
+      "verified": false
+    }
+  ],
+  "integrationNote": "Nothing from this checkout is wired into the workbench. The 3D core is labelled Lossless Memory Core and only visualises the documented contract; Memmy itself is not installed. Every node carries its real verification state."
+}

@@ -1,0 +1,68 @@
+{
+  "id": "hermes-plan-mode",
+  "title": "100yenadmin/hermes-plan-mode — Planning Lock & Git Guard",
+  "repo": "https://github.com/100yenadmin/hermes-plan-mode",
+  "commit": "75fa9e5be8e80438079970d36d63cfa85bf6cf69",
+  "commitDate": "2026-11-29T00:16:51+09:00",
+  "license": "MIT",
+  "licenseEvidence": "LICENSE — \"MIT License, Copyright (c) 2026 100yenadmin\"",
+  "pluginVersion": "1.7.0",
+  "verdict": "pass",
+  "verdictLabel": "VERIFIED — 3330 PASSED",
+  "headline": { "passed": 3330, "failed": 0, "skipped": 409, "xfailed": 2, "exitCode": 0, "durationSeconds": 16.66 },
+  "runs": [
+    {
+      "label": "Full test suite",
+      "command": "cd dev-eval-nov29/hermes-plan-mode && ../.venv-shared/bin/python -m pytest tests/ -q",
+      "exitCode": 0,
+      "durationSeconds": 16.66,
+      "result": "3330 passed, 409 skipped, 2 xfailed",
+      "raw": "SKIPPED [55] tests/test_silent_reply.py:106: could not import 'gateway.response_filters': No module named 'gateway'\nSKIPPED [32] tests/test_v4a_targets.py:121: could not import 'hermes_cli': No module named 'hermes_cli'\nXFAIL tests/test_plan_mode.py::test_nondefault_rotating_compression_before_first_turn_loses_plan_state[classic]\n3330 passed, 409 skipped, 2 xfailed in 16.66s",
+      "skipCause": "Tests that need a live Hermes host (hermes_cli, agent, gateway) or PyYAML skip cleanly here; the plugin-only behaviour runs fully."
+    }
+  ],
+  "mechanisms": [
+    {
+      "name": "pre_tool_call planning lock",
+      "evidence": "plan_mode/plugin.py:809 register_hook(\"pre_tool_call\", self.pre_tool_call); handler at plan_mode/plugin.py:2571",
+      "behaviour": "While plan mode is on, mutating tools dispatched through pre_tool_call are blocked; the only permitted write is the plan file under .hermes/plans."
+    },
+    {
+      "name": "Hashed plan revision approval",
+      "evidence": "plan_mode/approval.py:51 plan_digest() -> hashlib.sha256(...).hexdigest(); approval card text uses \"Plan rev {revision}\"; make_rule_key binds activation+revision+digest[:8]",
+      "behaviour": "Approval is bound to an exact revision and digest. An edited plan needs a fresh approval as rev N+1."
+    },
+    {
+      "name": "Unrequested git commit / push block",
+      "evidence": "plan_mode/plugin.py:243 detects a terminal command that starts with git commit / git push; README.md:314 documents allow_commits (default off)",
+      "behaviour": "With allow_commits off, terminal `git commit` and `git push` are blocked while an approved plan executes unless the user asked."
+    }
+  ],
+  "securityBoundary": {
+    "headline": "A Hermes-native guardrail, not an OS sandbox.",
+    "documentedBy": "plugin.yaml (plugin description)",
+    "quote": "Not enforced: Codex app-server exec/applyPatch, TUI /background and btw.",
+    "uncaughtCommitPaths": [
+      "shell aliases and wrapper scripts",
+      "execute_code",
+      "MCP git tools",
+      "git merge / revert / cherry-pick / am"
+    ],
+    "recommendation": "Pair it with GitHub branch protection and required PR checks. Treat plan mode as intent control inside Hermes; the repo-side rules and CI are what actually stop a bad push."
+  },
+  "hooks": [
+    "pre_tool_call",
+    "post_tool_call",
+    "pre_llm_call",
+    "pre_api_request",
+    "pre_verify",
+    "transform_llm_output",
+    "pre_approval_request",
+    "post_approval_response",
+    "on_session_finalize",
+    "on_session_reset",
+    "post_llm_call",
+    "transform_tool_result",
+    "post_api_request"
+  ]
+}
