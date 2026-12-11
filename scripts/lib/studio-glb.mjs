@@ -59,6 +59,7 @@ export const REASON = {
   INVALID_TRIANGLES: "INVALID_TRIANGLES",
   INVALID_BUDGET: "INVALID_BUDGET",
   BUDGET_EXCEEDED: "BUDGET_EXCEEDED",
+  BUDGET_ABOVE_CEILING: "BUDGET_ABOVE_CEILING",
   LOD_NOT_DESCENDING: "LOD_NOT_DESCENDING",
   INVALID_GLB: "INVALID_GLB",
   NO_SKIN: "NO_SKIN",
@@ -93,7 +94,13 @@ export function countTriangles(document) {
       const indices = primitive.getIndices();
       const positions = primitive.getAttribute("POSITION");
       const vertices = indices ? indices.getCount() : positions ? positions.getCount() : 0;
-      triangles += Math.floor(vertices / 3);
+      const mode = primitive.getMode();
+      if (mode === 5 || mode === 6) {
+        // A triangle strip or fan has one triangle fewer than its vertex count.
+        triangles += Math.max(vertices - 2, 0);
+      } else if (mode === 4) {
+        triangles += Math.floor(vertices / 3);
+      }
     }
   }
   return triangles;
@@ -266,9 +273,15 @@ export function checkManifest(manifest) {
     if (!Number.isInteger(asset?.triangles) || asset.triangles <= 0) {
       add(REASON.INVALID_TRIANGLES, `asset ${id} has no positive triangle count`);
     }
-    const budget = Number.isInteger(asset?.budget) ? asset.budget : LOD_BUDGETS[asset?.lod];
+    const ceiling = Number.isInteger(asset?.lod) ? LOD_BUDGETS[asset.lod] : undefined;
+    const budget = Number.isInteger(asset?.budget) ? asset.budget : ceiling;
     if (!Number.isInteger(budget) || budget <= 0) {
       add(REASON.INVALID_BUDGET, `asset ${id} has no positive triangle budget`);
+    } else if (Number.isInteger(ceiling) && budget > ceiling) {
+      add(
+        REASON.BUDGET_ABOVE_CEILING,
+        `asset ${id} budget ${budget} is above the LOD${asset.lod} class ceiling ${ceiling}`,
+      );
     } else if (Number.isInteger(asset?.triangles) && asset.triangles > budget) {
       add(REASON.BUDGET_EXCEEDED, `asset ${id} has ${asset.triangles} triangles, budget ${budget}`);
     }

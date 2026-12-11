@@ -73,7 +73,8 @@ async function loadUrl(url: string) {
     emit("audit", null);
     status.value = "error";
     const message = error instanceof Error ? error.message : String(error);
-    failure.value = props.source && /JSON|Unexpected token|glTF|magic|parse/i.test(message)
+    const outside = /outside resource/i.test(message);
+    failure.value = props.source && !outside && /JSON|Unexpected token|glTF|magic|parse/i.test(message)
       ? "This file is not a valid GLB or VRM."
       : message;
   }
@@ -98,8 +99,13 @@ function loop(time: number) {
   draw(time);
   frames += 1;
   if (!sampleStart) sampleStart = time;
-  if (time - sampleStart >= 1000) {
-    fps.value = Math.round((frames * 1000) / (time - sampleStart));
+  const elapsed = time - sampleStart;
+  if (elapsed > 2000) {
+    // The tab was hidden or the device slept. Start a new sample window.
+    frames = 0;
+    sampleStart = time;
+  } else if (elapsed >= 1000) {
+    fps.value = Math.round((frames * 1000) / elapsed);
     emit("fps", fps.value);
     frames = 0;
     sampleStart = time;
@@ -121,7 +127,7 @@ function build() {
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0b1013);
 
-  const width = el.clientWidth;
+  const width = Math.max(el.clientWidth, 1);
   const height = Math.max(el.clientHeight, 1);
   camera = new THREE.PerspectiveCamera(32, width / height, 0.1, 60);
   camera.position.set(1.75, 1.45, 2.45);
@@ -158,7 +164,7 @@ function build() {
 
   observer = new ResizeObserver(() => {
     if (!renderer || !camera || !host.value) return;
-    const nextWidth = host.value.clientWidth;
+    const nextWidth = Math.max(host.value.clientWidth, 1);
     const nextHeight = Math.max(host.value.clientHeight, 1);
     renderer.setSize(nextWidth, nextHeight);
     camera.aspect = nextWidth / nextHeight;

@@ -130,7 +130,7 @@ function formatBytes(value: number): string {
             VRM humanoid is missing: <span class="mono">{{ audit.vrmMissingCoreBones.join(", ") }}</span>
           </p>
           <p class="hint" v-if="audit && audit.unweightedVertices > 0">
-            Unweighted vertices: <span class="mono">{{ audit.unweightedVertices }}</span>
+            Vertices with bad weights: <span class="mono">{{ audit.unweightedVertices }}</span>
           </p>
         </div>
 

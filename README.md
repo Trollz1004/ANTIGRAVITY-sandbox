@@ -68,8 +68,9 @@ fixture headless, with the VRM humanoid bone names and `blink`, `happy` and
 `aa` morph targets. It exports three GLBs and their manifest. The current
 fixture is 6,400 triangles at full detail, 3,200 at the middle level and 1,600
 at the lowest; all three pass the Khronos validator with zero errors, warnings
-or hints. This fixture is not Claudia. She is still procedural geometry with
-`rig.bound: false`.
+or hints. The gate also refuses a manifest budget above the class ceiling
+(20,000 / 8,000 / 2,000 triangles). This fixture is not Claudia. She is still
+procedural geometry with `rig.bound: false`.
 
 The runtime loader is built: `GLTFLoader` plus `@pixiv/three-vrm`, a local
 GLB/VRM file input, and a live audit on tab 10. It is tested with the GLB

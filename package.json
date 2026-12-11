@@ -9,7 +9,7 @@
     "studio:rig": "blender -b -P tools/blender/check_rig.py -- --glb assets/studio/mannequin/mannequin-lod0.glb --require-morphs",
     "studio:check": "node scripts/verify-studio-glb.mjs",
     "studio:roundtrip": "node scripts/round-trip-glb.mjs",
-    "studio:test": "node --test scripts/studio-glb.test.mjs"
+    "studio:test": "node --test scripts/studio-glb.test.mjs scripts/studio-resource-policy.test.mjs"
   },
   "devDependencies": {
     "@gltf-transform/core": "^4.5.1",

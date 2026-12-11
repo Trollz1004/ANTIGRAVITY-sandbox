@@ -75,15 +75,17 @@ Render the proof set from the exported GLBs:
   list. The studio fixture is an NPC-class pipeline test: 20,000 / 8,000 / 2,000
   triangles per level. The sheet gate checks the sheet; the studio gate checks
   each GLB against its manifest budget. They are different assets, not two
-  claims about one asset. Do not move Claudia onto the fixture budget without a
-  measured reason.
+  claims about one asset. A manifest budget may be lower than the class ceiling,
+  never higher. Do not move Claudia onto the fixture budget without a measured
+  reason.
 
 ## What the gate refuses
 
 - a missing or mismatched SHA-256, a missing source, or a license the studio
   does not accept;
 - a file over 5 MB, a path outside the repo, or a missing file;
-- a triangle count over the LOD budget, or levels that do not get smaller;
+- a triangle count over the LOD budget, a budget above the class ceiling, or
+  levels that do not get smaller;
 - a joint that is not a VRM humanoid bone, or a missing core bone;
 - a vertex without normalized skin weights, or no materials;
 - LOD0 without the `blink`, `happy` and `aa` morph targets;
@@ -98,7 +100,8 @@ Render the proof set from the exported GLBs:
 - The drop box `assets/3d-inbox` holds only `README.txt`. No real VRM 0.x or
   1.0 file has loaded. The runtime loader is built: `GLTFLoader` plus
   `@pixiv/three-vrm`, a local GLB/VRM input and a live audit. It is tested with
-  the GLB fixture only.
+  the GLB fixture only. A local file must be self-contained: the loader allows
+  the file itself and data URIs, and rejects any network resource.
 - There are no textures, so texture compression and baking are not exercised.
 - The fixture mounts in the Studio tab. Software WebGL measured 29–30 fps at
   1280 x 800; a GPU run is not measured.

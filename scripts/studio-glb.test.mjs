@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { NodeIO } from "@gltf-transform/core";
+import { Document, NodeIO } from "@gltf-transform/core";
 
 import {
   MANIFEST_PATH,
@@ -82,6 +82,25 @@ test("the gate refuses a budget overflow", () => {
   const value = manifest();
   value.assets[0].triangles = 99999;
   assert.ok(checkManifest(value).some((problem) => problem.code === "BUDGET_EXCEEDED"));
+});
+
+test("the gate refuses a budget above the class ceiling", () => {
+  const value = manifest();
+  value.assets[0].budget = 99999;
+  assert.ok(checkManifest(value).some((problem) => problem.code === "BUDGET_ABOVE_CEILING"));
+});
+
+test("the gate counts a triangle strip by its faces", () => {
+  const document = new Document();
+  const buffer = document.createBuffer();
+  const position = document.createAccessor().setType("VEC3").setArray(new Float32Array(12)).setBuffer(buffer);
+  const indices = document.createAccessor().setType("SCALAR").setArray(new Uint16Array([0, 1, 2, 3])).setBuffer(buffer);
+  const primitive = document.createPrimitive().setAttribute("POSITION", position).setIndices(indices).setMode(5);
+  document.createMesh().addPrimitive(primitive);
+
+  assert.equal(countTriangles(document), 2);
+  primitive.setMode(0);
+  assert.equal(countTriangles(document), 0);
 });
 
 test("the gate refuses an unfilled outfit", () => {
