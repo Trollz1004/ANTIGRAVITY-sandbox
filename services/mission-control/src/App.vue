@@ -10,6 +10,7 @@ import LightX2VTab from "./tabs/LightX2VTab.vue";
 import BoardroomTab from "./tabs/BoardroomTab.vue";
 import HandoffTab from "./tabs/HandoffTab.vue";
 import ClaudiaTab from "./tabs/ClaudiaTab.vue";
+import StudioTab from "./tabs/StudioTab.vue";
 import { reducedMotionControl } from "./ui/toggle-labels.ts";
 
 const TABS = [
@@ -22,6 +23,7 @@ const TABS = [
   { id: "handoff", label: "7 · Handoff & PR", component: HandoffTab },
   { id: "boardroom", label: "8 · ClawX Boardroom", component: BoardroomTab },
   { id: "claudia", label: "9 · Claudia", component: ClaudiaTab },
+  { id: "studio", label: "10 · Studio · Import", component: StudioTab },
 ] as const;
 
 const active = ref(0);
@@ -63,7 +65,7 @@ onMounted(async () => {
     <header class="topbar">
       <div class="brand">
         <strong>Mission OS — Nov 29 Evaluation Workbench</strong>
-        <span>Real CLI captures · formal proofs · asset gates · branch feat/eval-nov29-workbench</span>
+        <span>Real CLI captures · formal proofs · asset gates</span>
       </div>
       <div class="toggles">
         <label class="switch" :data-on="String(reducedMotion.checked)">

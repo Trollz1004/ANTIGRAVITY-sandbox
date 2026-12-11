@@ -1,0 +1,19 @@
+{
+  "name": "antigravity-studio-pipeline",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Headless Blender and glTF tools for the Mission OS 3D character studio",
+  "scripts": {
+    "studio:mannequin": "blender -b -P tools/blender/build_mannequin.py --",
+    "studio:rig": "blender -b -P tools/blender/check_rig.py -- --glb assets/studio/mannequin/mannequin-lod0.glb --require-morphs",
+    "studio:check": "node scripts/verify-studio-glb.mjs",
+    "studio:roundtrip": "node scripts/round-trip-glb.mjs",
+    "studio:test": "node --test scripts/studio-glb.test.mjs scripts/studio-resource-policy.test.mjs"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "gltf-validator": "^2.0.0-dev.3.10"
+  }
+}
