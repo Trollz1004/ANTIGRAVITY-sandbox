@@ -17,18 +17,18 @@
       repeating-linear-gradient(90deg, rgba(255,255,255,.025) 0 1px, transparent 1px 3px);
   }
   #fallback p { margin: 0; padding: 12px 20px; background: rgba(10,11,13,.82); border-radius: 14px; }
-  #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  canvas#stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
   [hidden] { display: none !important; }
 
   /* Calm, dark, see-through panels. The glow rule (.lit) is the only light. */
-  .glass { background: rgba(10,11,13,.84); border: 1px solid #3a3f45; border-radius: 14px; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: none; }
+  .glass { background: rgba(10,11,13,.84); border: 1px solid #333840; border-radius: 14px; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: none; }
   @supports not ((backdrop-filter: blur(12px)) or (-webkit-backdrop-filter: blur(12px))) { .glass { background: #0a0b0d; } }
   .title { margin: 0 0 8px; font-size: 14px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #c9cbce; }
   .note { margin: 6px 0 0; font-size: 14px; color: #c9cbce; }
   .lit { border-color: #5ee38f; box-shadow: 0 0 0 1px #5ee38f, 0 0 14px rgba(94,227,143,.3); }
 
   #avatar-frame { position: fixed; top: 16px; left: 16px; width: 176px; padding: 12px; }
-  .frame { width: 150px; height: 150px; display: grid; place-items: center; border: 1px solid #3a3f45; border-radius: 10px; background: rgba(0,0,0,.35); font-size: 14px; color: #c9cbce; }
+  .frame { width: 150px; height: 150px; display: grid; place-items: center; border: 1px solid #333840; border-radius: 10px; background: rgba(0,0,0,.35); font-size: 14px; color: #c9cbce; }
   #avatar-frame .name { display: block; margin-top: 10px; font-size: 20px; font-weight: 500; color: #f4f1ea; }
 
   #right { position: fixed; top: 16px; right: 16px; width: 300px; display: flex; flex-direction: column; gap: 12px; }
@@ -57,7 +57,7 @@
   .slot { width: 62px; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: #f4f1ea; font: inherit; cursor: pointer; }
   .slot .key { font-size: 14px; color: #c9cbce; }
   .slot .name { font-size: 16px; }
-  .slot:hover { border-color: #3a3f45; background: rgba(244,241,234,.06); }
+  .slot:hover { border-color: #333840; background: rgba(244,241,234,.06); }
   .slot:focus-visible { outline: 2px solid #f4f1ea; outline-offset: 2px; }
 
   /* Phone width: one column, the hotbar still at the bottom. */
@@ -69,7 +69,7 @@
     .frame { flex: none; width: 88px; height: 88px; }
     #avatar-frame .name { margin-top: 0; }
     #tracker { max-height: none; }
-    #hotbar { width: calc(100% - 24px); justify-content: space-between; }
+    #hotbar { left: 12px; width: calc(100% - 24px); box-sizing: border-box; justify-content: space-between; transform: none; }
     .slot { flex: 1; width: auto; }
   }
 </style>
@@ -88,10 +88,10 @@
   <section id="pcs" class="glass" aria-label="Map of the three PCs">
     <h2 class="title">PCs</h2>
     <svg viewBox="0 0 276 48" role="img" aria-label="Three PCs joined by one line">
-      <line x1="26" y1="24" x2="250" y2="24" stroke="#3a3f45" stroke-width="1"/>
-      <rect x="4" y="8" width="44" height="32" rx="6" fill="#0a0b0d" stroke="#3a3f45"/>
-      <rect x="116" y="8" width="44" height="32" rx="6" fill="#0a0b0d" stroke="#3a3f45"/>
-      <rect x="228" y="8" width="44" height="32" rx="6" fill="#0a0b0d" stroke="#3a3f45"/>
+      <line x1="26" y1="24" x2="250" y2="24" stroke="#333840" stroke-width="1"/>
+      <rect x="4" y="8" width="44" height="32" rx="6" fill="#0a0b0d" stroke="#333840"/>
+      <rect x="116" y="8" width="44" height="32" rx="6" fill="#0a0b0d" stroke="#333840"/>
+      <rect x="228" y="8" width="44" height="32" rx="6" fill="#0a0b0d" stroke="#333840"/>
       <circle id="pc-dot-0" cx="26" cy="24" r="5" fill="#6e757c"/>
       <circle id="pc-dot-1" cx="138" cy="24" r="5" fill="#6e757c"/>
       <circle id="pc-dot-2" cx="250" cy="24" r="5" fill="#6e757c"/>
@@ -113,7 +113,7 @@
   <button class="slot" aria-label="Settings, key 5"><span class="key">5</span><span class="name">Settings</span></button>
 </nav>
 
-<script id="stage">
+<script id="stage-code">
 (() => {
   "use strict";
   const canvas = document.getElementById("stage");

@@ -1,0 +1,866 @@
+{
+ "offering": "hud-fcc-glm",
+ "made": "2026-12-12T03:43:19.761Z",
+ "shots": [
+  {
+   "name": "1920x1080-jobs0",
+   "file": "1920x1080-jobs0.jpg",
+   "w": 1920,
+   "h": 1080,
+   "jobsRunning": 0,
+   "framesDrawn": 4,
+   "secondsToSettle": 10.8,
+   "meanRgb": [
+    23,
+    27,
+    27
+   ],
+   "meanLum": 0.0983,
+   "lumPct": [
+    0.025,
+    0.094,
+    0.165,
+    0.312,
+    0.937
+   ],
+   "rgbP95": [
+    41,
+    54,
+    48
+   ],
+   "shareBelow5pct": 25.04,
+   "shareMid": 74.41,
+   "shareAbove40pct": 0.55,
+   "meanSat": 0.099,
+   "coloredShare": 15.83,
+   "topHues": [
+    "150-160deg 5.94%",
+    "210-220deg 3.88%",
+    "160-170deg 2.18%",
+    "220-230deg 1.9%",
+    "140-150deg 1.42%"
+   ],
+   "greenShare": 1.87,
+   "purpleShare": 0,
+   "redShare": 0,
+   "panels": [
+    "avatar-frame",
+    "pcs",
+    "tracker",
+    "hotbar"
+   ],
+   "panelBoxes": [
+    [
+     "avatar-frame",
+     16,
+     16,
+     202,
+     261
+    ],
+    [
+     "pcs",
+     1604,
+     16,
+     300,
+     149
+    ],
+    [
+     "tracker",
+     1604,
+     177,
+     300,
+     420
+    ],
+    [
+     "hotbar",
+     784,
+     990,
+     352,
+     74
+    ]
+   ],
+   "contrast": {
+    "porcelain": 10.5,
+    "fog": 7.3,
+    "lightest": [
+     {
+      "panel": "avatar-frame",
+      "x": 39,
+      "y": 29,
+      "rgb": [
+       51,
+       56,
+       64
+      ]
+     },
+     {
+      "panel": "pcs",
+      "x": 1621,
+      "y": 68,
+      "rgb": [
+       50,
+       55,
+       63
+      ]
+     },
+     {
+      "panel": "tracker",
+      "x": 1636,
+      "y": 587,
+      "rgb": [
+       20,
+       35,
+       28
+      ]
+     },
+     {
+      "panel": "hotbar",
+      "x": 789,
+      "y": 1015,
+      "rgb": [
+       19,
+       33,
+       27
+      ]
+     }
+    ],
+    "cornerPixelsLeftOut": 112
+   },
+   "trackerFollowsState": true,
+   "glowFollowsNeed": true,
+   "sampleJobsRestored": true
+  },
+  {
+   "name": "1920x1080-jobs5",
+   "file": "1920x1080-jobs5.jpg",
+   "w": 1920,
+   "h": 1080,
+   "jobsRunning": 5,
+   "framesDrawn": 43,
+   "secondsToSettle": 11.6,
+   "meanRgb": [
+    25,
+    33,
+    31
+   ],
+   "meanLum": 0.1149,
+   "lumPct": [
+    0.025,
+    0.106,
+    0.206,
+    0.355,
+    0.937
+   ],
+   "rgbP95": [
+    49,
+    83,
+    67
+   ],
+   "shareBelow5pct": 20.36,
+   "shareMid": 78.99,
+   "shareAbove40pct": 0.65,
+   "meanSat": 0.128,
+   "coloredShare": 28.13,
+   "topHues": [
+    "150-160deg 16.14%",
+    "210-220deg 3.29%",
+    "160-170deg 3.08%",
+    "140-150deg 3.04%",
+    "220-230deg 1.66%"
+   ],
+   "greenShare": 7.5,
+   "purpleShare": 0,
+   "redShare": 0,
+   "panels": [
+    "avatar-frame",
+    "pcs",
+    "tracker",
+    "hotbar"
+   ],
+   "panelBoxes": [
+    [
+     "avatar-frame",
+     16,
+     16,
+     202,
+     261
+    ],
+    [
+     "pcs",
+     1604,
+     16,
+     300,
+     149
+    ],
+    [
+     "tracker",
+     1604,
+     177,
+     300,
+     420
+    ],
+    [
+     "hotbar",
+     784,
+     990,
+     352,
+     74
+    ]
+   ],
+   "contrast": {
+    "porcelain": 10.5,
+    "fog": 7.3,
+    "lightest": [
+     {
+      "panel": "avatar-frame",
+      "x": 39,
+      "y": 29,
+      "rgb": [
+       51,
+       56,
+       64
+      ]
+     },
+     {
+      "panel": "pcs",
+      "x": 1621,
+      "y": 68,
+      "rgb": [
+       50,
+       55,
+       63
+      ]
+     },
+     {
+      "panel": "tracker",
+      "x": 1634,
+      "y": 587,
+      "rgb": [
+       22,
+       39,
+       31
+      ]
+     },
+     {
+      "panel": "hotbar",
+      "x": 812,
+      "y": 995,
+      "rgb": [
+       19,
+       33,
+       27
+      ]
+     }
+    ],
+    "cornerPixelsLeftOut": 112
+   },
+   "trackerFollowsState": true,
+   "glowFollowsNeed": true,
+   "sampleJobsRestored": true
+  },
+  {
+   "name": "1920x1080-jobs10",
+   "file": "1920x1080-jobs10.jpg",
+   "w": 1920,
+   "h": 1080,
+   "jobsRunning": 10,
+   "framesDrawn": 45,
+   "secondsToSettle": 11.9,
+   "meanRgb": [
+    31,
+    47,
+    40
+   ],
+   "meanLum": 0.1534,
+   "lumPct": [
+    0.029,
+    0.124,
+    0.32,
+    0.504,
+    0.937
+   ],
+   "rgbP95": [
+    69,
+    126,
+    97
+   ],
+   "shareBelow5pct": 15.08,
+   "shareMid": 81,
+   "shareAbove40pct": 3.92,
+   "meanSat": 0.171,
+   "coloredShare": 45.62,
+   "topHues": [
+    "150-160deg 24.82%",
+    "140-150deg 10.35%",
+    "160-170deg 4.37%",
+    "210-220deg 2.25%",
+    "220-230deg 1.04%"
+   ],
+   "greenShare": 17.8,
+   "purpleShare": 0,
+   "redShare": 0,
+   "panels": [
+    "avatar-frame",
+    "pcs",
+    "tracker",
+    "hotbar"
+   ],
+   "panelBoxes": [
+    [
+     "avatar-frame",
+     16,
+     16,
+     202,
+     261
+    ],
+    [
+     "pcs",
+     1604,
+     16,
+     300,
+     149
+    ],
+    [
+     "tracker",
+     1604,
+     177,
+     300,
+     420
+    ],
+    [
+     "hotbar",
+     784,
+     990,
+     352,
+     74
+    ]
+   ],
+   "contrast": {
+    "porcelain": 10.5,
+    "fog": 7.3,
+    "lightest": [
+     {
+      "panel": "avatar-frame",
+      "x": 39,
+      "y": 29,
+      "rgb": [
+       51,
+       56,
+       64
+      ]
+     },
+     {
+      "panel": "pcs",
+      "x": 1621,
+      "y": 68,
+      "rgb": [
+       50,
+       55,
+       63
+      ]
+     },
+     {
+      "panel": "tracker",
+      "x": 1631,
+      "y": 587,
+      "rgb": [
+       24,
+       47,
+       36
+      ]
+     },
+     {
+      "panel": "hotbar",
+      "x": 812,
+      "y": 995,
+      "rgb": [
+       19,
+       33,
+       27
+      ]
+     }
+    ],
+    "cornerPixelsLeftOut": 106
+   },
+   "trackerFollowsState": true,
+   "glowFollowsNeed": true,
+   "sampleJobsRestored": true
+  },
+  {
+   "name": "1920x1080-flare",
+   "file": "1920x1080-flare.jpg",
+   "w": 1920,
+   "h": 1080,
+   "jobsRunning": 5,
+   "kind": "flare",
+   "redShare": 5.54,
+   "purpleShare": 0,
+   "greenShare": 2.92,
+   "meanRgb": [
+    39,
+    37,
+    35
+   ],
+   "shareAbove40pct": 5.01
+  },
+  {
+   "name": "1920x1080-reduced",
+   "file": "1920x1080-reduced.jpg",
+   "w": 1920,
+   "h": 1080,
+   "jobsRunning": 5,
+   "kind": "reduced",
+   "redShare": 0,
+   "purpleShare": 0,
+   "greenShare": 5.25,
+   "meanRgb": [
+    24,
+    30,
+    29
+   ],
+   "shareAbove40pct": 0.55
+  },
+  {
+   "name": "390x844-jobs0",
+   "file": "390x844-jobs0.jpg",
+   "w": 390,
+   "h": 844,
+   "jobsRunning": 0,
+   "framesDrawn": 4,
+   "secondsToSettle": 2.3,
+   "meanRgb": [
+    21,
+    24,
+    25
+   ],
+   "meanLum": 0.0918,
+   "lumPct": [
+    0.039,
+    0.053,
+    0.153,
+    0.792,
+    0.937
+   ],
+   "rgbP95": [
+    51,
+    57,
+    64
+   ],
+   "shareBelow5pct": 8.25,
+   "shareMid": 88.25,
+   "shareAbove40pct": 3.5,
+   "meanSat": 0.126,
+   "coloredShare": 23.01,
+   "topHues": [
+    "210-220deg 11.91%",
+    "150-160deg 2.62%",
+    "220-230deg 2.05%",
+    "200-210deg 1.56%",
+    "160-170deg 1.41%"
+   ],
+   "greenShare": 0.65,
+   "purpleShare": 0,
+   "redShare": 0,
+   "panels": [
+    "avatar-frame",
+    "pcs",
+    "tracker",
+    "hotbar"
+   ],
+   "panelBoxes": [
+    [
+     "avatar-frame",
+     12,
+     12,
+     366,
+     116
+    ],
+    [
+     "pcs",
+     12,
+     140,
+     366,
+     161
+    ],
+    [
+     "tracker",
+     12,
+     313,
+     366,
+     378
+    ],
+    [
+     "hotbar",
+     12,
+     754,
+     366,
+     74
+    ]
+   ],
+   "contrast": {
+    "porcelain": 10.5,
+    "fog": 7.3,
+    "lightest": [
+     {
+      "panel": "avatar-frame",
+      "x": 35,
+      "y": 25,
+      "rgb": [
+       51,
+       56,
+       64
+      ]
+     },
+     {
+      "panel": "pcs",
+      "x": 34,
+      "y": 191,
+      "rgb": [
+       51,
+       56,
+       64
+      ]
+     },
+     {
+      "panel": "tracker",
+      "x": 42,
+      "y": 613,
+      "rgb": [
+       23,
+       39,
+       32
+      ]
+     },
+     {
+      "panel": "hotbar",
+      "x": 38,
+      "y": 759,
+      "rgb": [
+       21,
+       36,
+       29
+      ]
+     }
+    ],
+    "cornerPixelsLeftOut": 116
+   },
+   "trackerFollowsState": true,
+   "glowFollowsNeed": true,
+   "sampleJobsRestored": true
+  },
+  {
+   "name": "390x844-jobs5",
+   "file": "390x844-jobs5.jpg",
+   "w": 390,
+   "h": 844,
+   "jobsRunning": 5,
+   "framesDrawn": 59,
+   "secondsToSettle": 3.8,
+   "meanRgb": [
+    22,
+    26,
+    27
+   ],
+   "meanLum": 0.097,
+   "lumPct": [
+    0.043,
+    0.055,
+    0.171,
+    0.792,
+    0.937
+   ],
+   "rgbP95": [
+    51,
+    72,
+    65
+   ],
+   "shareBelow5pct": 7.31,
+   "shareMid": 89.19,
+   "shareAbove40pct": 3.5,
+   "meanSat": 0.137,
+   "coloredShare": 28.97,
+   "topHues": [
+    "190-200deg 7.64%",
+    "150-160deg 5.3%",
+    "180-190deg 4.91%",
+    "200-210deg 3.33%",
+    "210-220deg 3.2%"
+   ],
+   "greenShare": 1.61,
+   "purpleShare": 0,
+   "redShare": 0,
+   "panels": [
+    "avatar-frame",
+    "pcs",
+    "tracker",
+    "hotbar"
+   ],
+   "panelBoxes": [
+    [
+     "avatar-frame",
+     12,
+     12,
+     366,
+     116
+    ],
+    [
+     "pcs",
+     12,
+     140,
+     366,
+     161
+    ],
+    [
+     "tracker",
+     12,
+     313,
+     366,
+     378
+    ],
+    [
+     "hotbar",
+     12,
+     754,
+     366,
+     74
+    ]
+   ],
+   "contrast": {
+    "porcelain": 10.5,
+    "fog": 7.3,
+    "lightest": [
+     {
+      "panel": "avatar-frame",
+      "x": 35,
+      "y": 25,
+      "rgb": [
+       51,
+       56,
+       64
+      ]
+     },
+     {
+      "panel": "pcs",
+      "x": 34,
+      "y": 191,
+      "rgb": [
+       51,
+       56,
+       64
+      ]
+     },
+     {
+      "panel": "tracker",
+      "x": 21,
+      "y": 639,
+      "rgb": [
+       23,
+       42,
+       32
+      ]
+     },
+     {
+      "panel": "hotbar",
+      "x": 17,
+      "y": 779,
+      "rgb": [
+       22,
+       37,
+       30
+      ]
+     }
+    ],
+    "cornerPixelsLeftOut": 110
+   },
+   "trackerFollowsState": true,
+   "glowFollowsNeed": true,
+   "sampleJobsRestored": true
+  },
+  {
+   "name": "390x844-jobs10",
+   "file": "390x844-jobs10.jpg",
+   "w": 390,
+   "h": 844,
+   "jobsRunning": 10,
+   "framesDrawn": 59,
+   "secondsToSettle": 3.6,
+   "meanRgb": [
+    24,
+    31,
+    30
+   ],
+   "meanLum": 0.1085,
+   "lumPct": [
+    0.045,
+    0.067,
+    0.224,
+    0.792,
+    0.937
+   ],
+   "rgbP95": [
+    64,
+    97,
+    80
+   ],
+   "shareBelow5pct": 6.18,
+   "shareMid": 90.28,
+   "shareAbove40pct": 3.54,
+   "meanSat": 0.156,
+   "coloredShare": 48.59,
+   "topHues": [
+    "180-190deg 12.81%",
+    "170-180deg 10.05%",
+    "190-200deg 7.71%",
+    "150-160deg 7.4%",
+    "160-170deg 4.81%"
+   ],
+   "greenShare": 3.08,
+   "purpleShare": 0,
+   "redShare": 0,
+   "panels": [
+    "avatar-frame",
+    "pcs",
+    "tracker",
+    "hotbar"
+   ],
+   "panelBoxes": [
+    [
+     "avatar-frame",
+     12,
+     12,
+     366,
+     116
+    ],
+    [
+     "pcs",
+     12,
+     140,
+     366,
+     161
+    ],
+    [
+     "tracker",
+     12,
+     313,
+     366,
+     378
+    ],
+    [
+     "hotbar",
+     12,
+     754,
+     366,
+     74
+    ]
+   ],
+   "contrast": {
+    "porcelain": 10.5,
+    "fog": 7.3,
+    "lightest": [
+     {
+      "panel": "avatar-frame",
+      "x": 35,
+      "y": 25,
+      "rgb": [
+       51,
+       56,
+       64
+      ]
+     },
+     {
+      "panel": "pcs",
+      "x": 34,
+      "y": 191,
+      "rgb": [
+       51,
+       56,
+       64
+      ]
+     },
+     {
+      "panel": "tracker",
+      "x": 251,
+      "y": 613,
+      "rgb": [
+       24,
+       44,
+       34
+      ]
+     },
+     {
+      "panel": "hotbar",
+      "x": 17,
+      "y": 779,
+      "rgb": [
+       22,
+       38,
+       30
+      ]
+     }
+    ],
+    "cornerPixelsLeftOut": 104
+   },
+   "trackerFollowsState": true,
+   "glowFollowsNeed": true,
+   "sampleJobsRestored": true
+  },
+  {
+   "name": "390x844-flare",
+   "file": "390x844-flare.jpg",
+   "w": 390,
+   "h": 844,
+   "jobsRunning": 5,
+   "kind": "flare",
+   "redShare": 1.05,
+   "purpleShare": 0,
+   "greenShare": 1.04,
+   "meanRgb": [
+    28,
+    28,
+    28
+   ],
+   "shareAbove40pct": 3.89
+  },
+  {
+   "name": "390x844-reduced",
+   "file": "390x844-reduced.jpg",
+   "w": 390,
+   "h": 844,
+   "jobsRunning": 5,
+   "kind": "reduced",
+   "redShare": 0,
+   "purpleShare": 0,
+   "greenShare": 0.92,
+   "meanRgb": [
+    21,
+    25,
+    26
+   ],
+   "shareAbove40pct": 3.51
+  }
+ ],
+ "alive": null,
+ "problems": [],
+ "aliveHalfSecond": {
+  "gapSeconds": 0.5,
+  "framesDrawnByThePage": true,
+  "changedMoreThan8": 2.18,
+  "changedMoreThan2": 5.83,
+  "changedAtAll": 41.02
+ },
+ "aliveScreenshots": {
+  "size": "1920x1080",
+  "jobsRunning": 0,
+  "gapMs": 7950,
+  "framesBetween": 48,
+  "changedMoreThan8": 12.84,
+  "changedMoreThan2": 24.58,
+  "changedAtAll": 76.16
+ },
+ "reduced": {
+  "size": "390x844",
+  "changedAny": 0,
+  "drawsAStillOnNewState": 0.9
+ },
+ "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+}

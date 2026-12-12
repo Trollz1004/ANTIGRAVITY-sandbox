@@ -51,9 +51,12 @@ const phone = css.slice(css.indexOf('@media (max-width'));
 check('at phone width it stacks', /@media \(max-width:\s*\d+px\)/.test(css) && /flex-direction:\s*column/.test(phone) && /position:\s*static/.test(phone));
 
 // The background under the HUD is this lane's own background, the same text.
-const stage = (html.match(/<script id="stage">([\s\S]*?)<\/script>/) || [])[1] || '';
+const stage = (html.match(/<script id="stage-code">([\s\S]*?)<\/script>/) || [])[1] || '';
 const own = (fs.existsSync(background) ? fs.readFileSync(background, 'utf8').match(/<script>([\s\S]*?)<\/script>/) : [])[1] || '';
 check('the stage script is the same text as background-fcc-glm', stage.length > 100 && own.length > 100 && stage.trim() === own.trim(), `hud ${stage.length} chars, background ${own.length} chars`);
+const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
+const twice = ids.filter((id, i) => ids.indexOf(id) !== i);
+check('every id is used once', twice.length === 0, twice.join(', '));
 
 // Text keeps 7 to 1 on the darkest glass over the brightest streak.
 const lin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
