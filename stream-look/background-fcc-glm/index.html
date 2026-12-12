@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mission OS stream background</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #141617; overflow: hidden; }
+  /* Without WebGL2: the carbon ground in CSS, and one line of text. */
+  #fallback {
+    position: fixed; inset: 0; display: grid; place-items: center;
+    color: #f4f1ea; font: 16px/1.5 system-ui, "Segoe UI", sans-serif;
+    background-color: #141617;
+    background-image:
+      repeating-linear-gradient(45deg, rgba(255,255,255,.045) 0 2px, transparent 2px 7px),
+      repeating-linear-gradient(-45deg, rgba(0,0,0,.4) 0 2px, transparent 2px 7px),
+      repeating-linear-gradient(90deg, rgba(255,255,255,.025) 0 1px, transparent 1px 3px);
+  }
+  #fallback p { margin: 0; padding: 12px 20px; background: rgba(10,11,13,.82); border-radius: 14px; }
+  #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<div id="fallback" hidden><p>This screen shows a still carbon ground because WebGL2 is off.</p></div>
+<script>
+(() => {
+  "use strict";
+  const canvas = document.getElementById("stage");
+  const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "low-power" });
+  if (!gl) {
+    canvas.remove();
+    document.getElementById("fallback").hidden = false;
+    return;
+  }
+
+  const vertexSrc = `#version 300 es
+  void main() {
+    vec2 p = vec2(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0);
+    gl_Position = vec4(p, 0.0, 1.0);
+  }`;
+
+  // One noise loop, six octaves at most. Everything else is straight maths.
+  const fragmentSrc = `#version 300 es
+  precision highp float;
+  uniform vec2 uRes;
+  uniform float uTime;
+  uniform float uJobs;
+  uniform float uFlare;
+  uniform float uFlareAge;
+  out vec4 outColor;
+
+  float hash(vec2 p) {
+    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+  }
+  float noise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = hash(i), b = hash(i + vec2(1.0, 0.0));
+    float c = hash(i + vec2(0.0, 1.0)), d = hash(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+  }
+  float fbm(vec2 p, int oct) {
+    float v = 0.0, a = 0.5;
+    mat2 r = mat2(0.8, 0.6, -0.6, 0.8);
+    for (int i = 0; i < 6; i++) {
+      if (i >= oct) break;
+      v += a * noise(p);
+      p = r * p * 2.03 + vec2(11.3, 7.1);
+      a *= 0.5;
+    }
+    return v;
+  }
+
+  // Woven carbon: a 2 over 2 twill. Each cell shows one tow on top, either
+  // running down (warp) or across (weft). The top tow is a half-round bundle
+  // of fibres; the other tow lies in the groove beside it.
+  vec3 weave(vec2 sp, float t, float mottle) {
+    float ty = clamp(sp.y / 1080.0, 0.0, 1.0);
+    float sc = 1.0 + 0.30 * ty;
+    float py = (1080.0 / 0.30) * log(1.0 + 0.30 * ty);
+    vec2 p = vec2(sp.x / sc, py) / 7.0;
+    vec2 cell = floor(p);
+    vec2 f = fract(p) - 0.5;
+    float warpTop = mod(cell.x + cell.y, 4.0) < 2.0 ? 1.0 : 0.0;
+    float ax = abs(f.x) * 2.0, ay = abs(f.y) * 2.0;
+    float across = mix(ay, ax, warpTop);
+    float aa = fwidth(across);
+    float round_ = sqrt(max(0.0, 1.0 - across * across));
+    vec3 n = normalize(mix(
+      vec3(0.0, sign(f.y) * across * 0.95, round_),
+      vec3(sign(f.x) * across * 0.95, 0.0, round_), warpTop));
+
+    // Fibres run along each tow, so their fine lines sit across its width.
+    float jit = hash(cell + 3.7);
+    float along = mix(p.y, p.x, warpTop);
+    float fine = mix(p.x, p.y, warpTop) * 31.4159 + jit * 6.2832;
+    float fibre = 0.94 + 0.06 * sin(fine) * (0.7 + 0.3 * sin(along * 1.7 + jit));
+
+    // The light sweeps slowly, so the sheen travels over the weave.
+    float sweep = 0.22 * sin(t * 0.07) + 0.12 * sin(t * 0.031 + 1.7);
+    vec3 L = normalize(vec3(-0.55 + sweep, 0.62, 0.60));
+    float diffuse = max(dot(n, L), 0.0);
+    vec3 H = normalize(L + vec3(0.0, 0.0, 1.0));
+    float spec = pow(max(dot(n, H), 0.0), 30.0);
+
+    // The groove between two tows is in shadow; the top tow shades the low one.
+    float open = smoothstep(0.62, 0.95, round_);
+    float groove = mix(0.34, 1.0, open);
+    float edge = smoothstep(0.0, 0.12 + aa, across - 0.86);
+    float shade = mix(1.0, 0.55, edge * (1.0 - open));
+
+    vec3 tow = vec3(0.125, 0.138, 0.145) * fibre;
+    tow *= 0.88 + 0.24 * mottle;
+    vec3 col = tow * (0.62 + 0.55 * diffuse) * groove * shade;
+    col += vec3(0.40, 0.42, 0.44) * spec * (0.26 + 0.5 * warpTop);
+    return col;
+  }
+
+  void main() {
+    vec2 sp = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+    vec2 ap = sp / 1080.0;                      // x runs 0 to uRes.x / 1080
+    float aspect = uRes.x / 1080.0;
+    float ts = uTime * (0.6 + 0.9 * uJobs);
+
+    // Aurora: noise whose input has already been bent by other noise.
+    float q = fbm(ap * 1.7 + vec2(0.0, ts * 0.030), 2);
+    vec2 r = vec2(q, fbm(ap * 1.7 + vec2(5.2, 1.3) + vec2(-ts * 0.020, ts * 0.015), 2));
+    float f = fbm(ap * vec2(5.0, 1.5) + 1.7 * r + vec2(ts * 0.035, 0.0), 4);
+
+    vec3 col = weave(sp, uTime, q);
+
+    // The glow means work: more jobs light more streaks, more brightly.
+    float thr = mix(0.55, 0.40, uJobs);
+    float streak = pow(smoothstep(thr, thr + 0.22, f), 1.6);
+    float curtain = 0.45 + 0.55 * smoothstep(0.32, 0.70, r.x);
+    float mask = smoothstep(1.0, 0.62, ap.y) * smoothstep(0.0, 0.14, ap.y);
+    mask *= smoothstep(0.0, 0.07, ap.x) * smoothstep(aspect, aspect - 0.07, ap.x);
+    float core = smoothstep(thr + 0.22, thr + 0.42, f);
+    vec3 green = mix(vec3(0.20, 0.62, 0.40), vec3(0.56, 0.96, 0.70), core);
+    col += green * streak * curtain * mask * (0.5 + 0.9 * uJobs) * 0.75;
+
+    // One failure: a red flare that opens and fades over about three seconds.
+    if (uFlare > 0.0) {
+      vec2 d = ap - vec2(0.64 * aspect, 0.36);
+      float rad = length(d);
+      float ring = exp(-pow((rad - uFlareAge * 0.55) / 0.045, 2.0));
+      float heart = exp(-rad * 9.0) * 0.6;
+      float ray = pow(max(0.0, sin(atan(d.y, d.x) * 9.0 + uFlareAge)), 8.0) * exp(-rad * 4.0) * 0.3;
+      vec3 red = vec3(1.0, 0.42, 0.42);
+      col += red * (ring * 0.9 + heart + ray) * uFlare;
+      col *= mix(vec3(1.0), vec3(1.25, 0.74, 0.72), exp(-rad * 3.0) * uFlare * 0.6);
+    }
+
+    // The edges sit darker, as in the reference.
+    vec2 v = (ap - vec2(0.5 * aspect, 0.5)) * vec2(0.8, 1.0);
+    col *= 1.0 - 0.26 * smoothstep(0.35, 1.05, length(v));
+
+    col = clamp(col, 0.0, 1.0);
+    col += (hash(gl_FragCoord.xy + fract(uTime) * 61.7) - 0.5) / 255.0;  // no banding
+    outColor = vec4(col, 1.0);
+  }`;
+
+  function shader(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  }
+  const program = gl.createProgram();
+  gl.attachShader(program, shader(gl.VERTEX_SHADER, vertexSrc));
+  gl.attachShader(program, shader(gl.FRAGMENT_SHADER, fragmentSrc));
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+  const U = {};
+  for (const name of ["uRes", "uTime", "uJobs", "uFlare", "uFlareAge"]) {
+    U[name] = gl.getUniformLocation(program, name);
+  }
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  function fit() {
+    canvas.width = Math.max(1, Math.round(window.innerWidth * dpr));
+    canvas.height = Math.max(1, Math.round(window.innerHeight * dpr));
+    gl.viewport(0, 0, canvas.width, canvas.height);
+  }
+  fit();
+  window.addEventListener("resize", () => { fit(); if (still) render(); });
+
+  // The page that hosts this canvas writes the state; this file only reads it.
+  const state = () => window.missionState || (window.missionState = { jobsRunning: 0, failedAt: 0 });
+  window.addEventListener("keydown", (e) => {
+    if (e.key >= "0" && e.key <= "9") state().jobsRunning = Number(e.key);
+    else if (e.key === "f" || e.key === "F") state().failedAt = performance.now();
+  });
+
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let jobs = 0, time = 0, last = performance.now(), raf = 0, seen = 0, flareAge = 99, flare = 0;
+  let still = reduce.matches;
+
+  function update(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
+    last = now;
+    const s = state();
+    const target = Math.max(0, Math.min(10, Number(s.jobsRunning) || 0)) / 10;
+    jobs += (target - jobs) * (1 - Math.exp(-dt * 5));
+    if (s.failedAt && s.failedAt !== seen) { seen = s.failedAt; }
+    flareAge = seen ? (now - seen) / 1000 : 99;
+    flare = flareAge >= 0 && flareAge < 3 ? Math.pow(1 - flareAge / 3, 2) : 0;
+    time += dt * (1 + 0.6 * jobs);
+  }
+
+  function render() {
+    gl.uniform2f(U.uRes, canvas.width, canvas.height);
+    gl.uniform1f(U.uTime, time);
+    gl.uniform1f(U.uJobs, jobs);
+    gl.uniform1f(U.uFlare, flare);
+    gl.uniform1f(U.uFlareAge, flareAge);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  function tick(now) {
+    raf = 0;
+    update(now);
+    render();
+    if (!document.hidden) raf = requestAnimationFrame(tick);
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && !still && !raf) { last = performance.now(); raf = requestAnimationFrame(tick); }
+  });
+
+  if (reduce.matches) {
+    // Reduced motion: one held frame. A change of state draws one new still.
+    jobs = Math.max(0, Math.min(10, Number(state().jobsRunning) || 0)) / 10;
+    time = 12.0;
+    render();
+    window.setInterval(() => {
+      if (!still) return;
+      const s = state();
+      const t = Math.max(0, Math.min(10, Number(s.jobsRunning) || 0)) / 10;
+      if (s.failedAt !== seen) seen = s.failedAt;
+      const age = seen ? (performance.now() - seen) / 1000 : 99;
+      const fl = age >= 0 && age < 3 ? 0.5 : 0;
+      if (t !== jobs || fl !== flare) { jobs = t; flare = fl; flareAge = age; render(); }
+    }, 250);
+    reduce.addEventListener("change", (e) => {
+      still = e.matches;
+      if (still) render();
+      else if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); }
+    });
+  } else {
+    raf = requestAnimationFrame(tick);
+  }
+  window.__stageReady = true;
+})();
+</script>
+</body>
+</html>
