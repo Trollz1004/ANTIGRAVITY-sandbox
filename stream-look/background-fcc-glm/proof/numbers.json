@@ -1,0 +1,350 @@
+{
+ "offering": "background-fcc-glm",
+ "made": "2026-12-12T03:21:55.372Z",
+ "shots": [
+  {
+   "name": "1920x1080-jobs0",
+   "file": "1920x1080-jobs0.jpg",
+   "w": 1920,
+   "h": 1080,
+   "jobsRunning": 0,
+   "framesDrawn": 3,
+   "secondsToSettle": 9.8,
+   "meanRgb": [
+    23,
+    27,
+    27
+   ],
+   "meanLum": 0.0986,
+   "lumPct": [
+    0.025,
+    0.102,
+    0.163,
+    0.269,
+    0.406
+   ],
+   "rgbP95": [
+    40,
+    51,
+    47
+   ],
+   "shareBelow5pct": 26.39,
+   "shareMid": 73.61,
+   "shareAbove40pct": 0,
+   "meanSat": 0.093,
+   "coloredShare": 10.33,
+   "topHues": [
+    "150-160deg 6.49%",
+    "160-170deg 2.34%",
+    "140-150deg 1.45%",
+    "180-190deg 0.03%",
+    "170-180deg 0.01%"
+   ],
+   "greenShare": 2.02,
+   "purpleShare": 0,
+   "redShare": 0
+  },
+  {
+   "name": "1920x1080-jobs5",
+   "file": "1920x1080-jobs5.jpg",
+   "w": 1920,
+   "h": 1080,
+   "jobsRunning": 5,
+   "framesDrawn": 49,
+   "secondsToSettle": 11.7,
+   "meanRgb": [
+    25,
+    33,
+    31
+   ],
+   "meanLum": 0.1157,
+   "lumPct": [
+    0.025,
+    0.11,
+    0.202,
+    0.324,
+    0.496
+   ],
+   "rgbP95": [
+    47,
+    80,
+    65
+   ],
+   "shareBelow5pct": 21.68,
+   "shareMid": 78.2,
+   "shareAbove40pct": 0.11,
+   "meanSat": 0.123,
+   "coloredShare": 23.54,
+   "topHues": [
+    "150-160deg 17.12%",
+    "160-170deg 3.32%",
+    "140-150deg 3.06%",
+    "180-190deg 0.03%",
+    "170-180deg 0.01%"
+   ],
+   "greenShare": 7.84,
+   "purpleShare": 0,
+   "redShare": 0
+  },
+  {
+   "name": "1920x1080-jobs10",
+   "file": "1920x1080-jobs10.jpg",
+   "w": 1920,
+   "h": 1080,
+   "jobsRunning": 10,
+   "framesDrawn": 51,
+   "secondsToSettle": 11,
+   "meanRgb": [
+    32,
+    49,
+    42
+   ],
+   "meanLum": 0.159,
+   "lumPct": [
+    0.027,
+    0.133,
+    0.322,
+    0.473,
+    0.659
+   ],
+   "rgbP95": [
+    67,
+    126,
+    96
+   ],
+   "shareBelow5pct": 15.77,
+   "shareMid": 80.59,
+   "shareAbove40pct": 3.64,
+   "meanSat": 0.173,
+   "coloredShare": 42.66,
+   "topHues": [
+    "150-160deg 28.01%",
+    "140-150deg 10.85%",
+    "160-170deg 3.75%",
+    "180-190deg 0.04%",
+    "170-180deg 0.02%"
+   ],
+   "greenShare": 20.51,
+   "purpleShare": 0,
+   "redShare": 0
+  },
+  {
+   "name": "1920x1080-flare",
+   "file": "1920x1080-flare.jpg",
+   "w": 1920,
+   "h": 1080,
+   "jobsRunning": 5,
+   "kind": "flare",
+   "redShare": 5.46,
+   "purpleShare": 0,
+   "greenShare": 3.16,
+   "meanRgb": [
+    39,
+    38,
+    35
+   ],
+   "shareAbove40pct": 4.47
+  },
+  {
+   "name": "1920x1080-reduced",
+   "file": "1920x1080-reduced.jpg",
+   "w": 1920,
+   "h": 1080,
+   "jobsRunning": 5,
+   "kind": "reduced",
+   "redShare": 0,
+   "purpleShare": 0,
+   "greenShare": 5.32,
+   "meanRgb": [
+    24,
+    30,
+    29
+   ],
+   "shareAbove40pct": 0
+  },
+  {
+   "name": "390x844-jobs0",
+   "file": "390x844-jobs0.jpg",
+   "w": 390,
+   "h": 844,
+   "jobsRunning": 0,
+   "framesDrawn": 3,
+   "secondsToSettle": 0.6,
+   "meanRgb": [
+    24,
+    29,
+    28
+   ],
+   "meanLum": 0.1043,
+   "lumPct": [
+    0.025,
+    0.106,
+    0.169,
+    0.257,
+    0.371
+   ],
+   "rgbP95": [
+    42,
+    56,
+    51
+   ],
+   "shareBelow5pct": 23.38,
+   "shareMid": 76.62,
+   "shareAbove40pct": 0,
+   "meanSat": 0.101,
+   "coloredShare": 15.38,
+   "topHues": [
+    "150-160deg 9.48%",
+    "160-170deg 4.51%",
+    "140-150deg 1.36%",
+    "170-180deg 0.02%",
+    "180-190deg 0.02%"
+   ],
+   "greenShare": 2.39,
+   "purpleShare": 0,
+   "redShare": 0
+  },
+  {
+   "name": "390x844-jobs5",
+   "file": "390x844-jobs5.jpg",
+   "w": 390,
+   "h": 844,
+   "jobsRunning": 5,
+   "framesDrawn": 59,
+   "secondsToSettle": 1.5,
+   "meanRgb": [
+    26,
+    35,
+    33
+   ],
+   "meanLum": 0.1226,
+   "lumPct": [
+    0.027,
+    0.12,
+    0.206,
+    0.292,
+    0.402
+   ],
+   "rgbP95": [
+    48,
+    72,
+    62
+   ],
+   "shareBelow5pct": 17.37,
+   "shareMid": 82.62,
+   "shareAbove40pct": 0,
+   "meanSat": 0.138,
+   "coloredShare": 34.25,
+   "topHues": [
+    "150-160deg 25.81%",
+    "160-170deg 5.23%",
+    "140-150deg 3.17%",
+    "180-190deg 0.02%",
+    "170-180deg 0.02%"
+   ],
+   "greenShare": 8.55,
+   "purpleShare": 0,
+   "redShare": 0
+  },
+  {
+   "name": "390x844-jobs10",
+   "file": "390x844-jobs10.jpg",
+   "w": 390,
+   "h": 844,
+   "jobsRunning": 10,
+   "framesDrawn": 66,
+   "secondsToSettle": 1.7,
+   "meanRgb": [
+    34,
+    53,
+    45
+   ],
+   "meanLum": 0.171,
+   "lumPct": [
+    0.035,
+    0.165,
+    0.296,
+    0.371,
+    0.455
+   ],
+   "rgbP95": [
+    63,
+    105,
+    84
+   ],
+   "shareBelow5pct": 10.75,
+   "shareMid": 89.07,
+   "shareAbove40pct": 0.18,
+   "meanSat": 0.194,
+   "coloredShare": 57.25,
+   "topHues": [
+    "150-160deg 40.23%",
+    "140-150deg 13.34%",
+    "160-170deg 3.65%",
+    "170-180deg 0.02%",
+    "180-190deg 0.02%"
+   ],
+   "greenShare": 20.18,
+   "purpleShare": 0,
+   "redShare": 0
+  },
+  {
+   "name": "390x844-flare",
+   "file": "390x844-flare.jpg",
+   "w": 390,
+   "h": 844,
+   "jobsRunning": 5,
+   "kind": "flare",
+   "redShare": 12.52,
+   "purpleShare": 0,
+   "greenShare": 2.27,
+   "meanRgb": [
+    55,
+    45,
+    43
+   ],
+   "shareAbove40pct": 6.61
+  },
+  {
+   "name": "390x844-reduced",
+   "file": "390x844-reduced.jpg",
+   "w": 390,
+   "h": 844,
+   "jobsRunning": 5,
+   "kind": "reduced",
+   "redShare": 0,
+   "purpleShare": 0,
+   "greenShare": 6,
+   "meanRgb": [
+    25,
+    32,
+    31
+   ],
+   "shareAbove40pct": 0
+  }
+ ],
+ "alive": null,
+ "problems": [],
+ "aliveHalfSecond": {
+  "gapSeconds": 0.5,
+  "framesDrawnByThePage": true,
+  "changedMoreThan8": 2.18,
+  "changedMoreThan2": 5.83,
+  "changedAtAll": 41.02
+ },
+ "aliveScreenshots": {
+  "size": "1920x1080",
+  "jobsRunning": 0,
+  "gapMs": 8530,
+  "framesBetween": 54,
+  "changedMoreThan8": 13.75,
+  "changedMoreThan2": 27.34,
+  "changedAtAll": 81.58
+ },
+ "reduced": {
+  "size": "390x844",
+  "changedAny": 0,
+  "drawsAStillOnNewState": 0.9
+ },
+ "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+}
