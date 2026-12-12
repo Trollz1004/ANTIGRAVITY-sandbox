@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>Mission OS — living carbon</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        background: #080a09;
+      }
+      body {
+        font:
+          500 16px/1.5 system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+      }
+      #stage {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      #fallback[hidden] {
+        display: none;
+      }
+      #fallback {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        color: #f4f6f4;
+        background-color: #0a0c0b;
+        background-image:
+          repeating-linear-gradient(
+            45deg,
+            transparent 0 5px,
+            rgb(255 255 255 / 4%) 5px 6px,
+            transparent 6px 12px
+          ),
+          repeating-linear-gradient(
+            -45deg,
+            rgb(0 0 0 / 18%) 0 5px,
+            rgb(255 255 255 / 3%) 5px 6px,
+            rgb(0 0 0 / 18%) 6px 12px
+          );
+      }
+      #fallback span {
+        padding: 12px 18px;
+        background: #090d0b;
+        border: 1px solid #3a3f45;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas
+      id="stage"
+      aria-label="Woven carbon with green activity streaks"
+    ></canvas>
+    <div id="fallback" hidden>
+      <span>Mission background · WebGL 2 unavailable</span>
+    </div>
+
+    <script id="vertex" type="x-shader/x-vertex">
+      #version 300 es
+            precision highp float;
+            out vec2 vUv;
+            void main() {
+              vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+              vUv = p;
+              gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+            }
+    </script>
+
+    <script id="fragment" type="x-shader/x-fragment">
+      #version 300 es
+            precision highp float;
+            uniform vec2 uResolution;
+            uniform float uTime;
+            uniform float uJobs;
+            uniform float uFailure;
+            uniform float uFailureAge;
+            out vec4 outColor;
+
+            float hash(vec2 p) {
+              return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+            }
+
+            float noise(vec2 p) {
+              vec2 i = floor(p);
+              vec2 f = fract(p);
+              f = f * f * (3.0 - 2.0 * f);
+              return mix(
+                mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+                mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x),
+                f.y
+              );
+            }
+
+            float fbm(vec2 p) {
+              float value = 0.0;
+              float amplitude = 0.5;
+              mat2 turn = mat2(0.80, 0.60, -0.60, 0.80);
+              for (int i = 0; i < 6; ++i) {
+                value += amplitude * noise(p);
+                p = turn * p * 2.03 + 13.17;
+                amplitude *= 0.5;
+              }
+              return value;
+            }
+
+            vec3 carbon(vec2 q) {
+              mat2 diagonal = mat2(0.7071, -0.7071, 0.7071, 0.7071);
+              vec2 weave = diagonal * q * 155.0;
+              vec2 cell = floor(weave);
+              vec2 local = fract(weave);
+              float vertical = mod(cell.x + cell.y, 2.0);
+              float across = mix(local.y, local.x, vertical);
+              float along = mix(local.x, local.y, vertical);
+
+              float arch = pow(max(0.0, sin(3.14159265 * across)), 0.58);
+              float edge = smoothstep(0.0, 0.055, across) * smoothstep(0.0, 0.055, 1.0 - across);
+              float filament = 0.5 + 0.5 * sin(across * 119.0 + sin(along * 6.2831) * 0.9);
+              float slowFibre = 0.5 + 0.5 * sin(along * 15.0 + cell.y * 1.7);
+              float overUnder = mix(0.92, 1.06, vertical);
+
+              vec2 slope = mix(vec2(0.0, across - 0.5), vec2(across - 0.5, 0.0), vertical);
+              vec3 normal = normalize(vec3(slope * 1.3, 1.0));
+              vec3 light = normalize(vec3(-0.42 + sin(uTime * 0.035) * 0.035, 0.62, 1.0));
+              float diffuse = 0.38 + 0.62 * max(dot(normal, light), 0.0);
+              float specular = pow(max(dot(reflect(-light, normal), vec3(0.0, 0.0, 1.0)), 0.0), 22.0);
+
+              vec3 base = mix(vec3(0.009, 0.011, 0.010), vec3(0.061, 0.066, 0.063), arch * edge);
+              base *= overUnder * (0.88 + filament * 0.18 + slowFibre * 0.045);
+              vec3 colour = base * diffuse + vec3(0.075, 0.080, 0.077) * specular * arch;
+              colour += vec3(0.004) * (1.0 - edge);
+              return colour;
+            }
+
+            void main() {
+              vec2 q = (gl_FragCoord.xy - 0.5 * uResolution.xy) / min(uResolution.x, uResolution.y);
+              float activity = clamp(uJobs / 10.0, 0.0, 1.0);
+              float time = uTime * (0.065 + activity * 0.15);
+
+              vec3 colour = carbon(q);
+
+              vec2 flow = vec2(q.x * 1.15 - time * 0.12, q.y * 3.6 + time * 0.045);
+              float warp = fbm(flow * 0.62 + vec2(time * 0.055, -time * 0.035));
+              float field = fbm(flow * 1.35 + vec2(warp * 2.5, -warp * 1.4));
+              float centre = -0.055 + sin(q.x * 1.65 + time * 0.11) * 0.105 + (warp - 0.5) * 0.24;
+              float band = exp(-abs(q.y - centre) * 5.4);
+              float frequency = mix(72.0, 142.0, activity);
+              float filament = pow(0.5 + 0.5 * sin((q.y + warp * 0.17) * frequency + q.x * 4.2), 9.0);
+              float body = pow(smoothstep(0.36, 0.83, field), 3.0);
+              float streak = body * band * (0.30 + filament * 0.70);
+              float intensity = mix(0.115, 0.88, activity);
+              colour += vec3(0.095, 0.82, 0.36) * streak * intensity;
+
+              float travel = mix(-1.35, 1.35, clamp(uFailureAge / 3.0, 0.0, 1.0));
+              float redLine = exp(-abs(q.x + q.y * 0.38 - travel) * 23.0);
+              float redEnvelope = exp(-abs(q.y + 0.02) * 3.4);
+              colour += vec3(0.95, 0.035, 0.018) * redLine * redEnvelope * uFailure * 0.9;
+
+              float vignette = 1.0 - smoothstep(0.30, 1.02, length(q)) * 0.24;
+              outColor = vec4(colour * vignette, 1.0);
+            }
+    </script>
+
+    <script>
+      (() => {
+        'use strict';
+        const canvas = document.getElementById('stage');
+        const fallback = document.getElementById('fallback');
+        const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+        window.missionState = window.missionState || {};
+        if (!Number.isFinite(window.missionState.jobsRunning))
+          window.missionState.jobsRunning = 0;
+        if (!Number.isFinite(window.missionState.failedAt))
+          window.missionState.failedAt = 0;
+
+        const gl = canvas.getContext('webgl2', {
+          alpha: false,
+          antialias: false,
+          depth: false,
+          stencil: false,
+          powerPreference: 'low-power',
+        });
+        if (!gl) {
+          canvas.hidden = true;
+          fallback.hidden = false;
+          window.__streamLookReady = true;
+          return;
+        }
+
+        function shader(type, source) {
+          const result = gl.createShader(type);
+          gl.shaderSource(result, source.trim());
+          gl.compileShader(result);
+          if (!gl.getShaderParameter(result, gl.COMPILE_STATUS)) {
+            throw new Error(
+              gl.getShaderInfoLog(result) || 'Shader compilation failed',
+            );
+          }
+          return result;
+        }
+
+        const program = gl.createProgram();
+        gl.attachShader(
+          program,
+          shader(
+            gl.VERTEX_SHADER,
+            document.getElementById('vertex').textContent,
+          ),
+        );
+        gl.attachShader(
+          program,
+          shader(
+            gl.FRAGMENT_SHADER,
+            document.getElementById('fragment').textContent,
+          ),
+        );
+        gl.linkProgram(program);
+        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+          throw new Error(
+            gl.getProgramInfoLog(program) || 'Shader link failed',
+          );
+        }
+        gl.useProgram(program);
+        const vao = gl.createVertexArray();
+        gl.bindVertexArray(vao);
+        const uniforms = Object.fromEntries(
+          ['uResolution', 'uTime', 'uJobs', 'uFailure', 'uFailureAge'].map(
+            (name) => [name, gl.getUniformLocation(program, name)],
+          ),
+        );
+        const started = performance.now();
+        let request = 0;
+
+        function draw(now) {
+          const seconds = reducedMotion.matches ? 1 : (now - started) / 1000;
+          const jobs = Math.max(
+            0,
+            Math.min(10, Number(window.missionState.jobsRunning) || 0),
+          );
+          const failedAt = Number(window.missionState.failedAt) || 0;
+          const failureAge =
+            failedAt > 0 ? Math.max(0, (now - failedAt) / 1000) : 99;
+          const failure =
+            failureAge < 3 ? Math.pow(1 - failureAge / 3, 1.35) : 0;
+          gl.uniform2f(uniforms.uResolution, canvas.width, canvas.height);
+          gl.uniform1f(uniforms.uTime, seconds);
+          gl.uniform1f(uniforms.uJobs, jobs);
+          gl.uniform1f(uniforms.uFailure, failure);
+          gl.uniform1f(uniforms.uFailureAge, failureAge);
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+          window.__streamLookReady = true;
+        }
+
+        function schedule() {
+          if (!request && !reducedMotion.matches && !document.hidden)
+            request = requestAnimationFrame(frame);
+        }
+
+        function frame(now) {
+          request = 0;
+          draw(now);
+          schedule();
+        }
+
+        function resize() {
+          const ratio = Math.min(window.devicePixelRatio || 1, 2);
+          const width = Math.max(1, Math.round(innerWidth * ratio));
+          const height = Math.max(1, Math.round(innerHeight * ratio));
+          if (canvas.width !== width || canvas.height !== height) {
+            canvas.width = width;
+            canvas.height = height;
+            gl.viewport(0, 0, width, height);
+          }
+          if (reducedMotion.matches) draw(started + 1000);
+        }
+
+        addEventListener('resize', resize, { passive: true });
+        document.addEventListener('visibilitychange', schedule);
+        reducedMotion.addEventListener('change', () => {
+          if (request) cancelAnimationFrame(request);
+          request = 0;
+          draw(started + 1000);
+          schedule();
+        });
+        addEventListener('keydown', (event) => {
+          if (/^[0-9]$/.test(event.key))
+            window.missionState.jobsRunning = Number(event.key);
+          if (event.key.toLowerCase() === 'f')
+            window.missionState.failedAt = performance.now();
+        });
+
+        resize();
+        draw(performance.now());
+        schedule();
+      })();
+    </script>
+  </body>
+</html>
