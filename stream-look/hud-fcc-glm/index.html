@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mission OS stream HUD</title>
+<style>
+  html, body { margin: 0; min-height: 100%; background: #141617; color: #f4f1ea; font: 16px/1.4 system-ui, "Segoe UI", sans-serif; overflow: hidden; }
+  /* Without WebGL2: the carbon ground in CSS, and one line of text. */
+  #fallback {
+    position: fixed; inset: 0; display: grid; place-items: center;
+    color: #f4f1ea; font: 16px/1.5 system-ui, "Segoe UI", sans-serif;
+    background-color: #141617;
+    background-image:
+      repeating-linear-gradient(45deg, rgba(255,255,255,.045) 0 2px, transparent 2px 7px),
+      repeating-linear-gradient(-45deg, rgba(0,0,0,.4) 0 2px, transparent 2px 7px),
+      repeating-linear-gradient(90deg, rgba(255,255,255,.025) 0 1px, transparent 1px 3px);
+  }
+  #fallback p { margin: 0; padding: 12px 20px; background: rgba(10,11,13,.82); border-radius: 14px; }
+  #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  [hidden] { display: none !important; }
+
+  /* Calm, dark, see-through panels. The glow rule (.lit) is the only light. */
+  .glass { background: rgba(10,11,13,.84); border: 1px solid #3a3f45; border-radius: 14px; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: none; }
+  @supports not ((backdrop-filter: blur(12px)) or (-webkit-backdrop-filter: blur(12px))) { .glass { background: #0a0b0d; } }
+  .title { margin: 0 0 8px; font-size: 14px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #c9cbce; }
+  .note { margin: 6px 0 0; font-size: 14px; color: #c9cbce; }
+  .lit { border-color: #5ee38f; box-shadow: 0 0 0 1px #5ee38f, 0 0 14px rgba(94,227,143,.3); }
+
+  #avatar-frame { position: fixed; top: 16px; left: 16px; width: 176px; padding: 12px; }
+  .frame { width: 150px; height: 150px; display: grid; place-items: center; border: 1px solid #3a3f45; border-radius: 10px; background: rgba(0,0,0,.35); font-size: 14px; color: #c9cbce; }
+  #avatar-frame .name { display: block; margin-top: 10px; font-size: 20px; font-weight: 500; color: #f4f1ea; }
+
+  #right { position: fixed; top: 16px; right: 16px; width: 300px; display: flex; flex-direction: column; gap: 12px; }
+  #pcs, #tracker { padding: 12px; }
+  #pcs svg { display: block; width: 100%; height: auto; }
+  #pc-list { display: flex; justify-content: space-between; margin-top: 4px; }
+  #pc-list div { display: flex; flex-direction: column; width: 33%; align-items: center; gap: 2px; }
+  .pcname { font-size: 16px; color: #f4f1ea; }
+  .pcstatus { font-size: 14px; color: #c9cbce; }
+
+  #tracker { max-height: calc(100vh - 230px); overflow: hidden; }
+  .jobs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .job { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid transparent; border-radius: 10px; }
+  .dot { flex: none; width: 10px; height: 10px; border-radius: 999px; }
+  .dot.running { background: #58d68d; }
+  .dot.queued { background: #f5b041; }
+  .dot.done { background: #6e757c; }
+  .dot.needs { border: 1px solid #5ee38f; }
+  .what { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .jname { font-size: 16px; color: #f4f1ea; overflow-wrap: anywhere; }
+  .jmeta { font-size: 14px; color: #c9cbce; }
+  .jstatus { flex: none; font-size: 14px; color: #c9cbce; }
+  .job.lit .jstatus { color: #f4f1ea; font-weight: 600; }
+
+  #hotbar { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; padding: 8px; }
+  .slot { width: 62px; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: #f4f1ea; font: inherit; cursor: pointer; }
+  .slot .key { font-size: 14px; color: #c9cbce; }
+  .slot .name { font-size: 16px; }
+  .slot:hover { border-color: #3a3f45; background: rgba(244,241,234,.06); }
+  .slot:focus-visible { outline: 2px solid #f4f1ea; outline-offset: 2px; }
+
+  /* Phone width: one column, the hotbar still at the bottom. */
+  @media (max-width: 640px) {
+    html, body { overflow: auto; }
+    body { display: flex; flex-direction: column; gap: 12px; padding: 12px 12px 96px; box-sizing: border-box; }
+    #avatar-frame, #right { position: static; width: auto; }
+    #avatar-frame { display: flex; align-items: center; gap: 12px; }
+    .frame { flex: none; width: 88px; height: 88px; }
+    #avatar-frame .name { margin-top: 0; }
+    #tracker { max-height: none; }
+    #hotbar { width: calc(100% - 24px); justify-content: space-between; }
+    .slot { flex: 1; width: auto; }
+  }
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<div id="fallback" hidden><p>This screen shows a still carbon ground because WebGL2 is off.</p></div>
+
+<section id="avatar-frame" class="glass" aria-label="Avatar frame">
+  <div class="frame">Avatar slot</div>
+  <span class="name">Claudia</span>
+  <p class="note">Frame only. No avatar in it yet.</p>
+</section>
+
+<aside id="right">
+  <section id="pcs" class="glass" aria-label="Map of the three PCs">
+    <h2 class="title">PCs</h2>
+    <svg viewBox="0 0 276 48" role="img" aria-label="Three PCs joined by one line">
+      <line x1="26" y1="24" x2="250" y2="24" stroke="#3a3f45" stroke-width="1"/>
+      <rect x="4" y="8" width="44" height="32" rx="6" fill="#0a0b0d" stroke="#3a3f45"/>
+      <rect x="116" y="8" width="44" height="32" rx="6" fill="#0a0b0d" stroke="#3a3f45"/>
+      <rect x="228" y="8" width="44" height="32" rx="6" fill="#0a0b0d" stroke="#3a3f45"/>
+      <circle id="pc-dot-0" cx="26" cy="24" r="5" fill="#6e757c"/>
+      <circle id="pc-dot-1" cx="138" cy="24" r="5" fill="#6e757c"/>
+      <circle id="pc-dot-2" cx="250" cy="24" r="5" fill="#6e757c"/>
+    </svg>
+    <div id="pc-list"></div>
+  </section>
+
+  <section id="tracker" class="glass" aria-label="Job tracker">
+    <h2 class="title">Jobs <span id="job-count" class="note"></span></h2>
+    <ol id="job-list" class="jobs"></ol>
+  </section>
+</aside>
+
+<nav id="hotbar" class="glass" aria-label="Hotbar">
+  <button class="slot" id="slot-jobs" aria-label="Jobs, key 1"><span class="key">1</span><span class="name">Jobs</span></button>
+  <button class="slot" aria-label="Lanes, key 2"><span class="key">2</span><span class="name">Lanes</span></button>
+  <button class="slot" aria-label="Stage, key 3"><span class="key">3</span><span class="name">Stage</span></button>
+  <button class="slot" aria-label="Sound, key 4"><span class="key">4</span><span class="name">Sound</span></button>
+  <button class="slot" aria-label="Settings, key 5"><span class="key">5</span><span class="name">Settings</span></button>
+</nav>
+
+<script id="stage">
+(() => {
+  "use strict";
+  const canvas = document.getElementById("stage");
+  const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "low-power" });
+  if (!gl) {
+    canvas.remove();
+    document.getElementById("fallback").hidden = false;
+    return;
+  }
+
+  const vertexSrc = `#version 300 es
+  void main() {
+    vec2 p = vec2(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0);
+    gl_Position = vec4(p, 0.0, 1.0);
+  }`;
+
+  // One noise loop, six octaves at most. Everything else is straight maths.
+  const fragmentSrc = `#version 300 es
+  precision highp float;
+  uniform vec2 uRes;
+  uniform float uTime;
+  uniform float uJobs;
+  uniform float uFlare;
+  uniform float uFlareAge;
+  out vec4 outColor;
+
+  float hash(vec2 p) {
+    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+  }
+  float noise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = hash(i), b = hash(i + vec2(1.0, 0.0));
+    float c = hash(i + vec2(0.0, 1.0)), d = hash(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+  }
+  float fbm(vec2 p, int oct) {
+    float v = 0.0, a = 0.5;
+    mat2 r = mat2(0.8, 0.6, -0.6, 0.8);
+    for (int i = 0; i < 6; i++) {
+      if (i >= oct) break;
+      v += a * noise(p);
+      p = r * p * 2.03 + vec2(11.3, 7.1);
+      a *= 0.5;
+    }
+    return v;
+  }
+
+  // Woven carbon: a 2 over 2 twill. Each cell shows one tow on top, either
+  // running down (warp) or across (weft). The top tow is a half-round bundle
+  // of fibres; the other tow lies in the groove beside it.
+  vec3 weave(vec2 sp, float t, float mottle) {
+    float ty = clamp(sp.y / 1080.0, 0.0, 1.0);
+    float sc = 1.0 + 0.30 * ty;
+    float py = (1080.0 / 0.30) * log(1.0 + 0.30 * ty);
+    vec2 p = vec2(sp.x / sc, py) / 7.0;
+    vec2 cell = floor(p);
+    vec2 f = fract(p) - 0.5;
+    float warpTop = mod(cell.x + cell.y, 4.0) < 2.0 ? 1.0 : 0.0;
+    float ax = abs(f.x) * 2.0, ay = abs(f.y) * 2.0;
+    float across = mix(ay, ax, warpTop);
+    float aa = fwidth(across);
+    float round_ = sqrt(max(0.0, 1.0 - across * across));
+    vec3 n = normalize(mix(
+      vec3(0.0, sign(f.y) * across * 0.95, round_),
+      vec3(sign(f.x) * across * 0.95, 0.0, round_), warpTop));
+
+    // Fibres run along each tow, so their fine lines sit across its width.
+    float jit = hash(cell + 3.7);
+    float along = mix(p.y, p.x, warpTop);
+    float fine = mix(p.x, p.y, warpTop) * 31.4159 + jit * 6.2832;
+    float fibre = 0.94 + 0.06 * sin(fine) * (0.7 + 0.3 * sin(along * 1.7 + jit));
+
+    // The light sweeps slowly, so the sheen travels over the weave.
+    float sweep = 0.22 * sin(t * 0.07) + 0.12 * sin(t * 0.031 + 1.7);
+    vec3 L = normalize(vec3(-0.55 + sweep, 0.62, 0.60));
+    float diffuse = max(dot(n, L), 0.0);
+    vec3 H = normalize(L + vec3(0.0, 0.0, 1.0));
+    float spec = pow(max(dot(n, H), 0.0), 30.0);
+
+    // The groove between two tows is in shadow; the top tow shades the low one.
+    float open = smoothstep(0.62, 0.95, round_);
+    float groove = mix(0.34, 1.0, open);
+    float edge = smoothstep(0.0, 0.12 + aa, across - 0.86);
+    float shade = mix(1.0, 0.55, edge * (1.0 - open));
+
+    vec3 tow = vec3(0.125, 0.138, 0.145) * fibre;
+    tow *= 0.88 + 0.24 * mottle;
+    vec3 col = tow * (0.62 + 0.55 * diffuse) * groove * shade;
+    col += vec3(0.40, 0.42, 0.44) * spec * (0.26 + 0.5 * warpTop);
+    return col;
+  }
+
+  void main() {
+    vec2 sp = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
+    vec2 ap = sp / 1080.0;                      // x runs 0 to uRes.x / 1080
+    float aspect = uRes.x / 1080.0;
+    vec2 an = vec2(ap.x / aspect, ap.y);         // x runs 0 to 1 on every screen
+    float sc = clamp(sqrt((uRes.y / 1080.0) * (uRes.x / 1920.0)), 0.45, 1.0);  // fine strands on every screen
+    float ts = uTime * (1.2 + 0.4 * uJobs);
+
+    // Aurora: noise whose input has already been bent by other noise.
+    float q = fbm(an * 1.7 + vec2(0.0, ts * 0.24), 2);
+    float q2 = fbm(an * 1.7 + vec2(5.2, 1.3) + vec2(-ts * 0.16, ts * 0.12), 2);
+    vec2 bend = vec2(0.09 * q, 0.35 * q2);
+    // A slow drape of light, split into strands that lean where it bends.
+    float drape = fbm(an * vec2(2.6, 1.4) + bend + vec2(ts * 0.12, -ts * 0.06), 3);
+    float strand = 0.65 * noise(an * vec2(34.0 * sc, 3.0) + bend + vec2(ts * 0.09, 0.0))
+                 + 0.35 * noise(an * vec2(92.0 * sc, 8.0) + 2.0 * bend + vec2(ts * 0.09, 0.0));
+    float f = drape * 0.62 + strand * 0.38;
+
+    vec3 col = weave(sp, uTime, q);
+
+    // The glow means work: more jobs light more streaks, more brightly.
+    float thr = mix(0.52, 0.44, uJobs);
+    float streak = pow(smoothstep(thr, thr + 0.10, f), 3.0);
+    float curtain = 0.45 + 0.55 * smoothstep(0.32, 0.70, q);
+    float mask = (1.0 - smoothstep(0.5, 0.92, ap.y)) * smoothstep(0.0, 0.1, ap.y);
+    mask *= smoothstep(0.0, 0.07, an.x) * (1.0 - smoothstep(0.93, 1.0, an.x));
+    float core = smoothstep(thr + 0.10, thr + 0.22, f);
+    vec3 green = mix(vec3(0.20, 0.62, 0.40), vec3(0.56, 0.96, 0.70), core);
+    float narrow = mix(0.7, 1.0, smoothstep(0.4, 1.78, aspect));   // a narrow screen holds less sky
+    col += green * streak * curtain * mask * (0.52 + 0.55 * uJobs) * 0.75 * narrow;
+
+    // One failure: a red flare that opens and fades over about three seconds.
+    if (uFlare > 0.0) {
+      float fs = mix(1.6, 1.0, smoothstep(0.4, 1.78, aspect));  // smaller on a narrow screen
+      vec2 d = (ap - vec2(0.64 * aspect, 0.36)) * fs;
+      float rad = length(d);
+      float ring = exp(-pow((rad - uFlareAge * 0.55) / 0.045, 2.0));
+      float heart = exp(-rad * 9.0) * 0.5;
+      float ray = pow(max(0.0, sin(atan(d.y, d.x) * 9.0 + uFlareAge)), 8.0) * exp(-rad * 4.0) * 0.25;
+      vec3 red = vec3(1.0, 0.42, 0.42);
+      col += red * (ring * 0.6 + heart + ray) * uFlare;
+      col *= mix(vec3(1.0), vec3(1.25, 0.74, 0.72), exp(-rad * 3.0) * uFlare * 0.6);
+    }
+
+    // The edges sit darker, as in the reference.
+    vec2 v = (ap - vec2(0.5 * aspect, 0.5)) * vec2(0.8, 1.0);
+    col *= 1.0 - 0.26 * smoothstep(0.35, 1.05, length(v));
+
+    col = clamp(col, 0.0, 1.0);
+    col += (hash(gl_FragCoord.xy) - 0.5) / 255.0;  // no banding; the pattern is still
+    outColor = vec4(col, 1.0);
+  }`;
+
+  function shader(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  }
+  const program = gl.createProgram();
+  gl.attachShader(program, shader(gl.VERTEX_SHADER, vertexSrc));
+  gl.attachShader(program, shader(gl.FRAGMENT_SHADER, fragmentSrc));
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+  const U = {};
+  for (const name of ["uRes", "uTime", "uJobs", "uFlare", "uFlareAge"]) {
+    U[name] = gl.getUniformLocation(program, name);
+  }
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  function fit() {
+    canvas.width = Math.max(1, Math.round(window.innerWidth * dpr));
+    canvas.height = Math.max(1, Math.round(window.innerHeight * dpr));
+    gl.viewport(0, 0, canvas.width, canvas.height);
+  }
+  fit();
+  window.addEventListener("resize", () => { fit(); if (still) render(); });
+
+  // The page that hosts this canvas writes the state; this file only reads it.
+  const state = () => window.missionState || (window.missionState = { jobsRunning: 0, failedAt: 0 });
+  window.addEventListener("keydown", (e) => {
+    if (e.key >= "0" && e.key <= "9") state().jobsRunning = Number(e.key);
+    else if (e.key === "f" || e.key === "F") state().failedAt = performance.now();
+  });
+
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let jobs = 0, time = 0, last = performance.now(), raf = 0, seen = 0, flareAge = 99, flare = 0;
+  let still = reduce.matches;
+  let frames = 0;
+  window.__stageInfo = () => ({ jobs, flare, frames });   // for the proof
+  window.__probe = (t0, gap) => {   // for the proof: two frames, gap seconds apart in this clock
+    const save = time;
+    const grab = () => {
+      gl.uniform1f(U.uTime, time);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      const all = new Uint8Array(canvas.width * canvas.height * 4);
+      gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, all);
+      const w = Math.floor(canvas.width / 2), h = Math.floor(canvas.height / 2);
+      const out = new Uint8Array(w * h * 4);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const s = ((y * 2 + 1) * canvas.width + x * 2 + 1) * 4, o = (y * w + x) * 4;
+        out[o] = all[s]; out[o + 1] = all[s + 1]; out[o + 2] = all[s + 2]; out[o + 3] = 255;
+      }
+      let s = "";
+      for (let i = 0; i < out.length; i += 0x8000) s += String.fromCharCode.apply(null, out.subarray(i, i + 0x8000));
+      return btoa(s);
+    };
+    time = t0;
+    const a = grab();
+    time = t0 + gap;
+    const b = grab();
+    time = save;
+    render();
+    return { a, b, w: Math.floor(canvas.width / 2), h: Math.floor(canvas.height / 2) };
+  };
+
+  function update(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
+    last = now;
+    const s = state();
+    const target = Math.max(0, Math.min(10, Number(s.jobsRunning) || 0)) / 10;
+    jobs += (target - jobs) * (1 - Math.exp(-dt * 5));
+    if (s.failedAt && s.failedAt !== seen) { seen = s.failedAt; }
+    flareAge = seen ? (now - seen) / 1000 : 99;
+    flare = flareAge >= 0 && flareAge < 3 ? Math.pow(1 - flareAge / 3, 2) : 0;
+    time += dt * (1 + 0.6 * jobs);
+  }
+
+  function render() {
+    frames++;
+    gl.uniform2f(U.uRes, canvas.width, canvas.height);
+    gl.uniform1f(U.uTime, time);
+    gl.uniform1f(U.uJobs, jobs);
+    gl.uniform1f(U.uFlare, flare);
+    gl.uniform1f(U.uFlareAge, flareAge);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  function tick(now) {
+    raf = 0;
+    update(now);
+    render();
+    if (!document.hidden) raf = requestAnimationFrame(tick);
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && !still && !raf) { last = performance.now(); raf = requestAnimationFrame(tick); }
+  });
+
+  if (reduce.matches) {
+    // Reduced motion: one held frame. A change of state draws one new still.
+    jobs = Math.max(0, Math.min(10, Number(state().jobsRunning) || 0)) / 10;
+    time = 12.0;
+    render();
+    window.setInterval(() => {
+      if (!still) return;
+      const s = state();
+      const t = Math.max(0, Math.min(10, Number(s.jobsRunning) || 0)) / 10;
+      if (s.failedAt !== seen) seen = s.failedAt;
+      const age = seen ? (performance.now() - seen) / 1000 : 99;
+      const fl = age >= 0 && age < 3 ? 0.5 : 0;
+      if (t !== jobs || fl !== flare) { jobs = t; flare = fl; flareAge = age; render(); }
+    }, 250);
+    reduce.addEventListener("change", (e) => {
+      still = e.matches;
+      if (still) render();
+      else if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); }
+    });
+  } else {
+    raf = requestAnimationFrame(tick);
+  }
+  window.__stageReady = true;
+})();
+</script>
+<script>
+(() => {
+  "use strict";
+  // Five made-up jobs, so the proof has something to show. A host page that
+  // writes window.missionState.jobs replaces them.
+  const SAMPLE = [
+    { name: "Weave the carbon ground", lane: "fcc-glm", status: "running" },
+    { name: "Lay out the job tracker", lane: "fcc-glm", status: "running" },
+    { name: "Check the rig fixture", lane: "studio", status: "queued" },
+    { name: "Sort the roster", lane: "router", status: "done" },
+    { name: "Read the new handoff", lane: "frontdesk", status: "needs you" },
+  ];
+  const PCS = [{ name: "PC 1", status: "idle" }, { name: "PC 2", status: "idle" }, { name: "PC 3", status: "idle" }];
+  const DOT = { running: "#58d68d", queued: "#f5b041", done: "#6e757c", "needs you": "hollow", idle: "#6e757c" };
+  const state = () => window.missionState || (window.missionState = {});
+  const list = document.getElementById("job-list");
+  const count = document.getElementById("job-count");
+  const pcList = document.getElementById("pc-list");
+  const slotJobs = document.getElementById("slot-jobs");
+  let lastJobs = "";
+  let lastPcs = "";
+
+  function node(tag, cls, text) {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (text) el.textContent = text;
+    return el;
+  }
+
+  function renderJobs() {
+    const jobs = Array.isArray(state().jobs) ? state().jobs : SAMPLE;
+    const key = JSON.stringify(jobs);
+    if (key === lastJobs) return;
+    lastJobs = key;
+    list.replaceChildren();
+    let running = 0, needs = 0;
+    for (const j of jobs.slice(0, 12)) {
+      const status = typeof j.status === "string" ? j.status : "unknown";
+      if (status === "running") running++;
+      const urgent = status === "needs you";
+      if (urgent) needs++;
+      const li = node("li", urgent ? "job lit" : "job");
+      const dot = node("span", "dot " + (urgent ? "needs" : status in DOT ? status : "done"));
+      const what = node("div", "what");
+      what.append(node("span", "jname", String(j.name ?? "")), node("span", "jmeta", "Lane: " + String(j.lane ?? "none")));
+      li.append(dot, what, node("span", "jstatus", status));
+      list.append(li);
+    }
+    count.textContent = jobs.length + " jobs, " + running + " running, " + needs + " waiting on you";
+    slotJobs.classList.toggle("lit", needs > 0);
+  }
+
+  function renderPcs() {
+    const pcs = Array.isArray(state().pcs) && state().pcs.length === 3 ? state().pcs : PCS;
+    const key = JSON.stringify(pcs);
+    if (key === lastPcs) return;
+    lastPcs = key;
+    pcList.replaceChildren();
+    pcs.forEach((pc, i) => {
+      const col = node("div");
+      col.append(node("span", "pcname", String(pc.name ?? "PC " + (i + 1))), node("span", "pcstatus", String(pc.status ?? "idle")));
+      pcList.append(col);
+      const dot = document.getElementById("pc-dot-" + i);
+      const fill = DOT[pc.status] ?? DOT.idle;
+      if (fill === "hollow") { dot.setAttribute("fill", "none"); dot.setAttribute("stroke", "#5ee38f"); }
+      else { dot.setAttribute("fill", fill); dot.removeAttribute("stroke"); }
+    });
+  }
+
+  renderJobs();
+  renderPcs();
+  window.setInterval(() => { renderJobs(); renderPcs(); }, 300);
+  window.__panelRects = () => [...document.querySelectorAll(".glass")].map((el) => {
+    const r = el.getBoundingClientRect();
+    return { id: el.id, x: r.x, y: r.y, w: r.width, h: r.height };
+  });
+  window.__trackerText = () => document.getElementById("tracker").innerText;
+})();
+</script>
+</body>
+</html>
