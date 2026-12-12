@@ -1,0 +1,684 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>Mission OS — Claudia operations HUD</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        color-scheme: dark;
+        --ink: #070b09;
+        --panel: rgb(7 11 9 / 88%);
+        --porcelain: #f4f6f4;
+        --fog: #c9cfcc;
+        --slate: #a8b0ab;
+        --hull: #3a3f45;
+        --green: #6ce99a;
+        --red: #ff7a70;
+      }
+      html,
+      body {
+        width: 100%;
+        min-height: 100%;
+        margin: 0;
+        background: var(--ink);
+      }
+      body {
+        color: var(--porcelain);
+        font:
+          400 16px/1.4 system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          sans-serif;
+      }
+      button {
+        font: inherit;
+      }
+      button:focus-visible {
+        outline: 2px solid var(--green);
+        outline-offset: 3px;
+      }
+      .background {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+      }
+      .hud {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 220px 1fr 336px;
+        grid-template-rows: auto 1fr auto;
+        gap: 20px;
+        padding: 24px;
+        pointer-events: none;
+      }
+      .panel {
+        color: var(--porcelain);
+        background: var(--panel);
+        border: 1px solid rgb(244 246 244 / 17%);
+        border-radius: 12px;
+        box-shadow:
+          inset 0 1px 0 rgb(255 255 255 / 4%),
+          0 12px 36px rgb(0 0 0 / 24%);
+        backdrop-filter: blur(14px);
+        pointer-events: auto;
+      }
+      .eyebrow {
+        margin: 0;
+        color: var(--slate);
+        font-size: 14px;
+        font-weight: 600;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+      }
+      .session {
+        grid-column: 2;
+        grid-row: 1;
+        align-self: start;
+        justify-self: center;
+        text-align: center;
+      }
+      .session h1 {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 500;
+        letter-spacing: 0.22em;
+      }
+      .session p {
+        margin: 7px 0 0;
+        color: var(--fog);
+        font-size: 14px;
+        letter-spacing: 0.08em;
+      }
+      .avatar-panel {
+        grid-column: 1;
+        grid-row: 1;
+        padding: 16px;
+      }
+      .panel-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .panel-heading h2 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 500;
+        letter-spacing: 0.08em;
+      }
+      .index {
+        color: var(--slate);
+        font-size: 14px;
+        font-variant-numeric: tabular-nums;
+      }
+      .avatar-empty {
+        height: 154px;
+        margin-top: 14px;
+        display: flex;
+        align-items: flex-end;
+        padding: 12px;
+        border: 1px solid rgb(244 246 244 / 25%);
+        background: rgb(0 0 0 / 18%);
+      }
+      .avatar-empty span {
+        color: var(--fog);
+        font-size: 14px;
+        letter-spacing: 0.09em;
+      }
+      .avatar-caption {
+        margin: 11px 0 0;
+        color: var(--fog);
+        font-size: 14px;
+      }
+      .map-panel {
+        grid-column: 3;
+        grid-row: 1;
+        height: 174px;
+        padding: 14px;
+      }
+      .map-field {
+        position: relative;
+        height: 122px;
+        margin-top: 6px;
+      }
+      .pc {
+        position: absolute;
+        z-index: 2;
+        width: 92px;
+        min-height: 48px;
+        padding: 6px 8px;
+        color: var(--porcelain);
+        text-align: left;
+        background: #0b100e;
+        border: 1px solid var(--hull);
+        border-radius: 6px;
+        cursor: pointer;
+        transition:
+          border-color 120ms ease-out,
+          box-shadow 120ms ease-out;
+      }
+      .pc span {
+        display: block;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .pc small {
+        display: block;
+        margin-top: 2px;
+        color: var(--fog);
+        font-size: 12px;
+        letter-spacing: 0.08em;
+      }
+      .pc[aria-pressed='true'] {
+        border-color: var(--green);
+        box-shadow: 0 0 14px rgb(108 233 154 / 16%);
+      }
+      .pc-a {
+        left: 0;
+        top: 4px;
+      }
+      .pc-b {
+        right: 0;
+        top: 4px;
+      }
+      .pc-c {
+        left: calc(50% - 46px);
+        bottom: 0;
+      }
+      .link {
+        position: absolute;
+        z-index: 1;
+        height: 1px;
+        background: #59615c;
+        transform-origin: left center;
+      }
+      .link-a {
+        width: 106px;
+        left: 76px;
+        top: 44px;
+        transform: rotate(28deg);
+      }
+      .link-b {
+        width: 106px;
+        right: 70px;
+        top: 44px;
+        transform: rotate(152deg);
+      }
+      .link-c {
+        width: 78px;
+        left: 50%;
+        top: 28px;
+        transform: rotate(90deg);
+      }
+      .tracker-panel {
+        grid-column: 3;
+        grid-row: 2;
+        align-self: start;
+        overflow: hidden;
+      }
+      .tracker-head {
+        padding: 16px;
+        border-bottom: 1px solid rgb(244 246 244 / 13%);
+      }
+      .job-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      .job-row {
+        padding: 14px 16px;
+        border-bottom: 1px solid rgb(244 246 244 / 10%);
+      }
+      .job-row:last-child {
+        border-bottom: 0;
+      }
+      .job-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .job-name {
+        color: var(--porcelain);
+        font-size: 16px;
+        font-weight: 500;
+      }
+      .job-meta {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 6px;
+        color: var(--fog);
+        font-size: 14px;
+      }
+      .job-lane {
+        letter-spacing: 0.04em;
+      }
+      .job-status {
+        color: var(--fog);
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        font-size: 12px;
+      }
+      .job-status.blocked {
+        color: var(--red);
+      }
+      .review {
+        min-width: 64px;
+        min-height: 44px;
+        margin: -8px -8px -8px 0;
+        padding: 0 10px;
+        color: var(--green);
+        background: transparent;
+        border: 1px solid rgb(108 233 154 / 62%);
+        border-radius: 6px;
+        cursor: pointer;
+      }
+      .review:hover {
+        box-shadow: 0 0 14px rgb(108 233 154 / 14%);
+      }
+      .mission-id {
+        grid-column: 1;
+        grid-row: 3;
+        align-self: end;
+        padding: 14px 16px;
+      }
+      .mission-id strong {
+        display: block;
+        margin-top: 5px;
+        font-size: 14px;
+        font-weight: 500;
+        letter-spacing: 0.06em;
+      }
+      .hotbar {
+        grid-column: 2;
+        grid-row: 3;
+        align-self: end;
+        justify-self: center;
+        display: flex;
+        gap: 8px;
+        padding: 8px;
+        pointer-events: auto;
+      }
+      .hotkey {
+        width: 84px;
+        min-height: 58px;
+        padding: 7px 10px;
+        color: var(--porcelain);
+        text-align: left;
+        background: #0b100e;
+        border: 1px solid var(--hull);
+        border-radius: 7px;
+        cursor: pointer;
+        transition:
+          border-color 120ms ease-out,
+          box-shadow 120ms ease-out;
+      }
+      .hotkey span {
+        display: block;
+        color: var(--fog);
+        font-size: 12px;
+      }
+      .hotkey strong {
+        display: block;
+        margin-top: 3px;
+        font-size: 14px;
+        font-weight: 500;
+      }
+      .hotkey[aria-pressed='true'] {
+        border-color: var(--green);
+        box-shadow: 0 0 16px rgb(108 233 154 / 18%);
+      }
+
+      @media (max-width: 640px) {
+        html,
+        body {
+          min-height: 100%;
+        }
+        .hud {
+          position: relative;
+          min-height: 100vh;
+          min-height: 100dvh;
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+          padding: 12px 12px 94px;
+        }
+        .session {
+          order: 0;
+          align-self: center;
+        }
+        .session h1 {
+          font-size: 16px;
+        }
+        .session p {
+          margin-top: 3px;
+          font-size: 12px;
+        }
+        .avatar-panel {
+          order: 1;
+          width: 100%;
+          padding: 10px 12px;
+        }
+        .avatar-panel .panel-heading {
+          width: 100%;
+        }
+        .avatar-empty {
+          height: 40px;
+          margin-top: 8px;
+          padding: 6px 9px;
+        }
+        .avatar-empty span {
+          font-size: 12px;
+        }
+        .avatar-caption {
+          display: none;
+        }
+        .map-panel {
+          order: 2;
+          width: 100%;
+          height: 150px;
+          padding: 10px 12px;
+        }
+        .map-field {
+          height: 100px;
+        }
+        .pc {
+          min-height: 44px;
+        }
+        .pc-c {
+          bottom: -2px;
+        }
+        .link-a,
+        .link-b {
+          top: 39px;
+        }
+        .link-c {
+          top: 25px;
+          height: 1px;
+        }
+        .tracker-panel {
+          order: 3;
+          width: 100%;
+        }
+        .tracker-head {
+          padding: 10px 12px;
+        }
+        .job-row {
+          padding: 9px 12px;
+        }
+        .job-name {
+          font-size: 14px;
+        }
+        .job-meta {
+          margin-top: 3px;
+          font-size: 12px;
+        }
+        .job-status {
+          font-size: 11px;
+        }
+        .review {
+          min-height: 44px;
+          margin: -5px -4px -5px 0;
+        }
+        .mission-id {
+          display: none;
+        }
+        .hotbar {
+          position: fixed;
+          z-index: 5;
+          left: 12px;
+          right: 12px;
+          bottom: 10px;
+          width: auto;
+          max-width: calc(100vw - 24px);
+          align-self: auto;
+          justify-content: stretch;
+          gap: 6px;
+          padding: 6px;
+        }
+        .hotkey {
+          flex: 1;
+          width: auto;
+          min-width: 0;
+          min-height: 54px;
+          padding: 6px;
+        }
+        .hotkey strong {
+          font-size: 12px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          scroll-behavior: auto !important;
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <iframe
+      class="background"
+      id="background"
+      src="../background-fcc-glm/index.html"
+      title="Living carbon mission background"
+    ></iframe>
+    <main class="hud" aria-label="Claudia mission operations">
+      <header class="session">
+        <h1>MISSION OS</h1>
+        <p id="session-detail">CLAUDIA / OPERATIONS</p>
+      </header>
+
+      <section class="panel avatar-panel" aria-labelledby="avatar-title">
+        <div class="panel-heading">
+          <h2 id="avatar-title">CLAUDIA</h2>
+          <span class="index">01</span>
+        </div>
+        <div
+          class="avatar-empty"
+          role="img"
+          aria-label="Empty avatar frame for Claudia"
+        >
+          <span>AVATAR CHANNEL / STANDBY</span>
+        </div>
+        <p class="avatar-caption">Frame reserved · no avatar loaded</p>
+      </section>
+
+      <section class="panel map-panel" aria-labelledby="map-title">
+        <div class="panel-heading">
+          <h2 id="map-title">FLEET MAP</h2>
+          <span class="index">3 PCS</span>
+        </div>
+        <div class="map-field" aria-label="Three selectable PCs">
+          <i class="link link-a" aria-hidden="true"></i>
+          <i class="link link-b" aria-hidden="true"></i>
+          <i class="link link-c" aria-hidden="true"></i>
+          <button class="pc pc-a" type="button" aria-pressed="true">
+            <span>PC 01</span><small>STUDIO</small>
+          </button>
+          <button class="pc pc-b" type="button" aria-pressed="false">
+            <span>PC 02</span><small>ENGINE</small>
+          </button>
+          <button class="pc pc-c" type="button" aria-pressed="false">
+            <span>PC 03</span><small>ENCODER</small>
+          </button>
+        </div>
+      </section>
+
+      <section class="panel tracker-panel" aria-labelledby="tracker-title">
+        <div class="panel-heading tracker-head">
+          <h2 id="tracker-title">JOB TRACKER</h2>
+          <span class="index" id="job-count">0 JOBS</span>
+        </div>
+        <ol class="job-list" id="job-list"></ol>
+      </section>
+
+      <aside class="panel mission-id" aria-label="Proof state">
+        <p class="eyebrow">STREAM LOOK</p>
+        <strong>LOCAL PROOF / FCC-B</strong>
+      </aside>
+
+      <nav class="panel hotbar" aria-label="Mission views">
+        <button
+          class="hotkey"
+          type="button"
+          aria-pressed="true"
+          data-view="OPERATIONS"
+        >
+          <span>01</span><strong>Mission</strong>
+        </button>
+        <button
+          class="hotkey"
+          type="button"
+          aria-pressed="false"
+          data-view="FLEET"
+        >
+          <span>02</span><strong>Fleet</strong>
+        </button>
+        <button
+          class="hotkey"
+          type="button"
+          aria-pressed="false"
+          data-view="STUDIO"
+        >
+          <span>03</span><strong>Studio</strong>
+        </button>
+        <button
+          class="hotkey"
+          type="button"
+          aria-pressed="false"
+          data-view="STREAM"
+        >
+          <span>04</span><strong>Stream</strong>
+        </button>
+      </nav>
+    </main>
+
+    <script>
+      (() => {
+        'use strict';
+        const sampleJobs = [
+          { name: 'Avatar rig check', lane: 'studio-a', status: 'Running' },
+          { name: 'Scene compliance', lane: 'engine-b', status: 'Queued' },
+          { name: 'Stream manifest', lane: 'broadcast-a', status: 'Complete' },
+          { name: 'Audio level watch', lane: 'ops-c', status: 'Running' },
+          {
+            name: 'Reference diff',
+            lane: 'quality-b',
+            status: 'Blocked',
+            action: 'Review',
+          },
+        ];
+        window.missionState = window.missionState || {};
+        if (!Number.isFinite(window.missionState.jobsRunning))
+          window.missionState.jobsRunning = 5;
+        if (!Number.isFinite(window.missionState.failedAt))
+          window.missionState.failedAt = 0;
+        if (!Array.isArray(window.missionState.jobs))
+          window.missionState.jobs = sampleJobs;
+
+        const background = document.getElementById('background');
+        const list = document.getElementById('job-list');
+        const count = document.getElementById('job-count');
+        let renderedJobs = '';
+
+        function syncBackground() {
+          if (background.contentWindow)
+            background.contentWindow.missionState = window.missionState;
+          renderJobs();
+        }
+
+        function renderJobs() {
+          const jobs = window.missionState.jobs;
+          const signature = JSON.stringify(jobs);
+          if (signature === renderedJobs) return;
+          renderedJobs = signature;
+          list.replaceChildren();
+          count.textContent = `${jobs.length} JOBS`;
+          for (const job of jobs) {
+            const row = document.createElement('li');
+            row.className = 'job-row';
+            const top = document.createElement('div');
+            top.className = 'job-top';
+            const name = document.createElement('span');
+            name.className = 'job-name';
+            name.textContent = job.name;
+            top.append(name);
+            if (job.action) {
+              const action = document.createElement('button');
+              action.className = 'review';
+              action.type = 'button';
+              action.textContent = job.action;
+              action.addEventListener('click', () => {
+                document.getElementById('session-detail').textContent =
+                  `REVIEW / ${job.name.toUpperCase()}`;
+              });
+              top.append(action);
+            }
+            const meta = document.createElement('div');
+            meta.className = 'job-meta';
+            const lane = document.createElement('span');
+            lane.className = 'job-lane';
+            lane.textContent = job.lane;
+            const status = document.createElement('span');
+            status.className = `job-status${job.status === 'Blocked' ? ' blocked' : ''}`;
+            status.textContent = job.status;
+            meta.append(lane, status);
+            row.append(top, meta);
+            list.append(row);
+          }
+        }
+
+        document.querySelectorAll('.hotkey').forEach((button) => {
+          button.addEventListener('click', () => {
+            document
+              .querySelectorAll('.hotkey')
+              .forEach((item) =>
+                item.setAttribute('aria-pressed', String(item === button)),
+              );
+            document.getElementById('session-detail').textContent =
+              `CLAUDIA / ${button.dataset.view}`;
+          });
+        });
+        document.querySelectorAll('.pc').forEach((button) => {
+          button.addEventListener('click', () => {
+            document
+              .querySelectorAll('.pc')
+              .forEach((item) =>
+                item.setAttribute('aria-pressed', String(item === button)),
+              );
+          });
+        });
+        addEventListener('keydown', (event) => {
+          if (/^[0-9]$/.test(event.key))
+            window.missionState.jobsRunning = Number(event.key);
+          if (event.key.toLowerCase() === 'f')
+            window.missionState.failedAt = performance.now();
+          syncBackground();
+        });
+
+        renderJobs();
+        background.addEventListener('load', () => {
+          syncBackground();
+          requestAnimationFrame(() => {
+            window.__streamLookReady = true;
+          });
+        });
+        setInterval(syncBackground, 50);
+        syncBackground();
+      })();
+    </script>
+  </body>
+</html>

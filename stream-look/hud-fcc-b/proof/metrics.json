@@ -1,0 +1,177 @@
+{
+  "job": "hud",
+  "round": 3,
+  "generatedAt": "2026-12-12T03:40:13.337Z",
+  "renderer": "Playwright Chromium, headless, --enable-unsafe-swiftshader",
+  "viewports": {
+    "desktop": {
+      "aliveAtRest": {
+        "changedPixelShare": 86.0248360339506,
+        "changedOver2Share": 52.767168209876544
+      },
+      "reducedMotion": {
+        "changedPixelShare": 0,
+        "changedOver2Share": 0
+      },
+      "states": {
+        "jobs0": {
+          "width": 1920,
+          "height": 1080,
+          "purpleShare": 0,
+          "meanLuminance": 0.09870235108571698,
+          "meanRgb": [
+            0.08601056417959527,
+            0.10218303868583678,
+            0.10159551069597314
+          ]
+        },
+        "jobs5": {
+          "width": 1920,
+          "height": 1080,
+          "purpleShare": 0,
+          "meanLuminance": 0.12416899581432683,
+          "meanRgb": [
+            0.09845431644875594,
+            0.13204429730852374,
+            0.12187710110946581
+          ]
+        },
+        "jobs10": {
+          "width": 1920,
+          "height": 1080,
+          "purpleShare": 0,
+          "meanLuminance": 0.12891624119547657,
+          "meanRgb": [
+            0.1002299817688335,
+            0.13782136589072388,
+            0.12517321585173025
+          ]
+        },
+        "redFlare": {
+          "width": 1920,
+          "height": 1080,
+          "purpleShare": 0,
+          "meanLuminance": 0.11529872544306659,
+          "meanRgb": [
+            0.10133973311539032,
+            0.11949694762073684,
+            0.1148155296831561
+          ]
+        },
+        "reducedMotion": {
+          "width": 1920,
+          "height": 1080,
+          "purpleShare": 0,
+          "meanLuminance": 0.09475120074124632,
+          "meanRgb": [
+            0.08408352434373893,
+            0.09755847744178177,
+            0.0983548531677972
+          ]
+        }
+      }
+    },
+    "phone": {
+      "aliveAtRest": {
+        "changedPixelShare": 85.39190667152752,
+        "changedOver2Share": 60.15615506136833
+      },
+      "reducedMotion": {
+        "changedPixelShare": 0,
+        "changedOver2Share": 0
+      },
+      "states": {
+        "jobs0": {
+          "width": 390,
+          "height": 844,
+          "purpleShare": 0,
+          "meanLuminance": 0.09155307478576624,
+          "meanRgb": [
+            0.07607124731059092,
+            0.09637594447188984,
+            0.0893663728711156
+          ]
+        },
+        "jobs5": {
+          "width": 390,
+          "height": 844,
+          "purpleShare": 0,
+          "meanLuminance": 0.0958427731122517,
+          "meanRgb": [
+            0.07832561314736525,
+            0.10135922931589915,
+            0.09277876662914045
+          ]
+        },
+        "jobs10": {
+          "width": 390,
+          "height": 844,
+          "purpleShare": 0,
+          "meanLuminance": 0.10859752300919948,
+          "meanRgb": [
+            0.08473824041730958,
+            0.11626292952489599,
+            0.10292141136470428
+          ]
+        },
+        "redFlare": {
+          "width": 390,
+          "height": 844,
+          "purpleShare": 0,
+          "meanLuminance": 0.09849566289451714,
+          "meanRgb": [
+            0.08482052950007041,
+            0.10297672745142901,
+            0.0943748317168783
+          ]
+        },
+        "reducedMotion": {
+          "width": 390,
+          "height": 844,
+          "purpleShare": 0,
+          "meanLuminance": 0.08814036969926997,
+          "meanRgb": [
+            0.07440688002033972,
+            0.0923651290629966,
+            0.08673028671954873
+          ]
+        }
+      }
+    }
+  },
+  "runtimeChecks": {
+    "textContrast": {
+      "#f4f6f4": 18.22623325229273,
+      "#c9cfcc": 12.518816825577547,
+      "#a8b0ab": 8.920370942686942,
+      "#6ce99a": 12.970583515516177,
+      "#ff7a70": 7.7954490226007085
+    },
+    "externalRequests": []
+  },
+  "reference": {
+    "desktop": {
+      "width": 1920,
+      "height": 1080,
+      "purpleShare": 0,
+      "meanLuminance": 0.10050167891016698,
+      "meanRgb": [
+        0.0907993581304591,
+        0.1023566327788246,
+        0.11069628268166053
+      ]
+    },
+    "phone": {
+      "width": 390,
+      "height": 844,
+      "purpleShare": 0,
+      "meanLuminance": 0.11712963069147961,
+      "meanRgb": [
+        0.10565743103712089,
+        0.11958509956430892,
+        0.12658722499848032
+      ]
+    }
+  },
+  "result": "PASS"
+}
