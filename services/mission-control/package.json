@@ -5,10 +5,10 @@
   "description": "Mission OS evaluation workbench: Nov 29 MIT tool proofs, LightX2V SFW stage, live 3D control room",
   "type": "module",
   "scripts": {
-    "dev": "vite --host 0.0.0.0 --port 3001 --strictPort",
+    "dev": "vite --host 0.0.0.0 --port 3000 --strictPort",
     "build": "vite build",
     "typecheck": "vue-tsc --noEmit -p tsconfig.json",
-    "preview": "vite preview --host 0.0.0.0 --port 3001 --strictPort",
+    "preview": "vite preview --host 0.0.0.0 --port 3000 --strictPort",
     "verify:assets": "node ../../scripts/verify-lightx2v-assets.mjs",
     "verify:characters": "node ../../scripts/verify-character-sheets.mjs",
     "verify:claudia": "node ../../scripts/verify-claudia-assets.mjs"

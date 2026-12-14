@@ -4,7 +4,14 @@
   "version": "0.1.0",
   "type": "module",
   "description": "Headless Blender and glTF tools for the Mission OS 3D character studio",
+  "workspaces": [
+    "services/mission-control"
+  ],
   "scripts": {
+    "dev": "npm run dev --workspace=services/mission-control",
+    "build": "npm run build --workspace=services/mission-control",
+    "lint": "npm run typecheck --workspace=services/mission-control",
+    "preview": "npm run preview --workspace=services/mission-control",
     "studio:mannequin": "blender -b -P tools/blender/build_mannequin.py --",
     "studio:rig": "blender -b -P tools/blender/check_rig.py -- --glb assets/studio/mannequin/mannequin-lod0.glb --require-morphs",
     "studio:check": "node scripts/verify-studio-glb.mjs",

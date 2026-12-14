@@ -55,6 +55,7 @@ export interface EverystateBin {
 export function resolveEverystateBin(): EverystateBin | null {
   const roots = [
     resolve(REPO_ROOT, "services/mission-control/node_modules/everystate"),
+    resolve(REPO_ROOT, "node_modules/everystate"),
     resolve(REPO_ROOT, "dev-eval-nov29/ev-run/node_modules/everystate"),
   ];
   for (const root of roots) {

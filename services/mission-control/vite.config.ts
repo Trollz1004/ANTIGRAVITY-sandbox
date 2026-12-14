@@ -14,9 +14,9 @@ export default defineConfig({
   plugins: [vue(), tlaCheck(), characterSheetGate()],
   server: {
     host: "0.0.0.0",
-    port: 3001,
+    port: 3000,
     strictPort: true,
-    allowedHosts,
+    allowedHosts: allowedHosts.length > 0 ? allowedHosts : true,
   },
   build: { target: "es2022", sourcemap: false },
 });
