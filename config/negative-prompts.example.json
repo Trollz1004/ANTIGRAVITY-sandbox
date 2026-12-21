@@ -1,0 +1,30 @@
+{
+  "$comment": "Template only. Copy to config/negative-prompts.local.json (gitignored) on your local workstation. Patterns are evaluated locally before any cloud call and are never echoed in UI, logs, or audit records.",
+  "schemaVersion": 1,
+  "hardBlockTerms": [
+    "underage",
+    "minor",
+    "teen",
+    "high schooler",
+    "schoolgirl",
+    "schoolboy",
+    "child",
+    "under 21",
+    "17 year old",
+    "16 year old",
+    "15 year old"
+  ],
+  "laneBLocalOnlyTerms": [
+    "nsfw",
+    "explicit adult",
+    "21+ scene",
+    "erotic",
+    "nude"
+  ],
+  "secretPatterns": [
+    "gh[pousr]_[A-Za-z0-9]{16,}",
+    "github_pat_[A-Za-z0-9_]{20,}",
+    "sk-[A-Za-z0-9]{16,}",
+    "AIza[0-9A-Za-z_-]{35}"
+  ]
+}

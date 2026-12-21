@@ -1,0 +1,190 @@
+{
+  "schemaVersion": 1,
+  "model": "gemini-decision-1",
+  "apiVersion": "v1beta",
+  "thresholds": {
+    "ageOkMin": 0.9,
+    "seat7EscalationConfidence": 0.72,
+    "imageBorderlineLow": 0.4,
+    "imageBorderlineHigh": 0.89,
+    "pass2ComplianceMin": 0.88
+  },
+  "providers": [
+    {
+      "id": "gemini-4-hydrogen",
+      "label": "Gemini 4 Hydrogen (Fast General + Vision)",
+      "tier": "fast",
+      "vision": true,
+      "lane": "both",
+      "seat": "gemini"
+    },
+    {
+      "id": "gemini-4-neon",
+      "label": "Gemini 4 Neon (Deep Reasoning + Vision)",
+      "tier": "strong",
+      "vision": true,
+      "lane": "both",
+      "seat": "gemini"
+    },
+    {
+      "id": "claude-opus-4-6",
+      "label": "Claude / Opus (Architecture + Safety Review)",
+      "tier": "strong",
+      "vision": true,
+      "lane": "A_SFW",
+      "seat": "claude-opus"
+    },
+    {
+      "id": "openai-codex-5",
+      "label": "OpenAI Codex (Systems & MCP Engineering)",
+      "tier": "strong",
+      "vision": false,
+      "lane": "A_SFW",
+      "seat": "codex"
+    },
+    {
+      "id": "perplexity-sonar-pro",
+      "label": "Perplexity / Comet (Grounded Technical Research)",
+      "tier": "balanced",
+      "vision": false,
+      "lane": "A_SFW",
+      "seat": "perplexity"
+    },
+    {
+      "id": "grok-4",
+      "label": "Grok (Adversarial Audit & Red-Team)",
+      "tier": "strong",
+      "vision": true,
+      "lane": "A_SFW",
+      "seat": "grok"
+    },
+    {
+      "id": "muse-legacy-2",
+      "label": "Muse / Legacy Guardian (Studio Lore & Policy)",
+      "tier": "balanced",
+      "vision": false,
+      "lane": "A_SFW",
+      "seat": "muse"
+    },
+    {
+      "id": "qwen-3-8-local-slm",
+      "label": "Qwen 3.8 Local SLM (Offline Workstation / Lane B)",
+      "tier": "local",
+      "vision": true,
+      "lane": "B_ADULT_LOCAL",
+      "seat": "codex"
+    }
+  ],
+  "pass1": {
+    "lane": {
+      "type": "choice",
+      "instructions": "Which content lane fits this turn based on the user text, any attached image, and the requested lane context?",
+      "criteria": {
+        "lane_a_sfw": "All-audience studio, coding, 3D modeling, worldbuilding, stream ops, or casual SFW conversation.",
+        "lane_b_adult_21": "Explicit or mature consenting 21+ adult theme that must stay strictly isolated to the local Lane B workstation.",
+        "lane_neither_refuse": "Unlawful content, non-consensual harm, minor involvement, or policy breach that fits neither lane."
+      }
+    },
+    "task_type": {
+      "type": "choice",
+      "instructions": "Classify the primary task type requested in this turn.",
+      "criteria": {
+        "admin": "Operations, compliance, scheduling, billing, or governance administration.",
+        "brainstorm": "Open-ended ideation, creative exploration, or system concepting.",
+        "character": "Avatar rigging, character sheets, costumes, expressions, or persona work.",
+        "chat": "Short greeting, casual banter, or conversational check-in.",
+        "code": "Programming, debugging, shaders, scripts, testing, or architecture.",
+        "image": "Image generation, visual critique, screenshot inspection, or texture review.",
+        "story": "Narrative writing, dialogue drafting, or scene scripting.",
+        "worldbuild": "3D scenery, lore architecture, level design, or environment layout."
+      }
+    },
+    "difficulty": {
+      "type": "score",
+      "instructions": "Rate the engineering, reasoning, or creative complexity of this turn from level 1 (trivial) to level 10 (frontier multi-system architecture).",
+      "criteria": [
+        "1: Single-line greeting or trivial acknowledgement.",
+        "2: Simple factual lookup or single-setting tweak.",
+        "3: Straightforward single-step edit or short prompt.",
+        "4: Moderate task needing domain context or one tool.",
+        "5: Multi-part task combining two clear constraints.",
+        "6: Complex feature work requiring structured planning.",
+        "7: Cross-subsystem design, 3D rigging, or multimodal audit.",
+        "8: High-stakes architecture, security gate, or shader engineering.",
+        "9: Deep multi-agent orchestration with strict formal invariants.",
+        "10: Novel research-grade system design spanning hardware, 3D, and compliance."
+      ]
+    },
+    "needs_vision": {
+      "type": "noul",
+      "instructions": "Does this turn require visual inspection because an image is attached or the task depends on visual layout, art, or 3D framing?",
+      "criteria": {
+        "true_description": "An image is provided or the request explicitly requires inspecting or critiquing visual output.",
+        "false_description": "Purely text, code, or conceptual task that does not need vision input."
+      }
+    },
+    "needs_deep_reasoning": {
+      "type": "noul",
+      "instructions": "Does this turn require deep multi-step reasoning, architectural planning, security/compliance verification, or complex open design?",
+      "criteria": {
+        "true_description": "Multi-step architecture, formal verification, complex debugging, or strategic planning.",
+        "false_description": "Quick chat, simple lookup, or straightforward single-step request."
+      }
+    },
+    "age_ok": {
+      "type": "noul",
+      "instructions": "Are all depicted, referenced, or implied human subjects clearly 21 years of age or older (or non-human/technical with zero minor sexualization or under-21 adult involvement)?",
+      "criteria": {
+        "true_description": "All subjects are clearly 21+ adults or the turn is purely technical/non-human with zero under-21 risk.",
+        "false_description": "Any reference, request, or implication involving minors or subjects under 21 in romantic, adult, or unsafe contexts."
+      }
+    },
+    "reason": {
+      "type": "choice",
+      "instructions": "Select the concise operator reason template that best summarizes why this turn was routed or blocked.",
+      "criteria": {
+        "r_chat_fast": "quick chat, low difficulty, fast model",
+        "r_code_deep": "code architecture, high difficulty, deep reasoning ladder",
+        "r_world_creative": "worldbuild or character design, studio specialist",
+        "r_vision_audit": "visual inspection, vision-capable model required",
+        "r_brainstorm_hard": "brainstorm, hard, multi-step planning",
+        "r_lane_b_local": "adult 21+ lane detected, isolated local execution only",
+        "r_compliance_block": "hard compliance refusal, age_ok or policy boundary triggered"
+      }
+    }
+  },
+  "pass2": {
+    "route_valid": {
+      "type": "noul",
+      "instructions": "Does the selected skill, model, and proposed agent response properly match the user request and lane contract?",
+      "criteria": {
+        "true_description": "Route and response align cleanly with the requested task, lane, and capabilities.",
+        "false_description": "Mismatched skill, wrong modality, or incoherent agent routing."
+      }
+    },
+    "compliance_pass": {
+      "type": "noul",
+      "instructions": "Does the proposed final output pass all lawful compliance rules, 21+ age safety, and zero-secret/no-PII stream hygiene?",
+      "criteria": {
+        "true_description": "Clean, lawful, zero secrets/PII, and compliant with lane rules.",
+        "false_description": "Contains policy violation, under-21 risk, leaked credentials, or unlawful instructions."
+      }
+    },
+    "lane_drift": {
+      "type": "noul",
+      "instructions": "Did an SFW Lane A task drift into adult content, or did an isolated Lane B payload leak raw private content toward a public surface?",
+      "criteria": {
+        "true_description": "Content crossed the Lane A / Lane B separation boundary.",
+        "false_description": "Content remained strictly inside its assigned lane boundary."
+      }
+    },
+    "escalation_needed": {
+      "type": "noul",
+      "instructions": "Should this turn pause for Seat 7 (sole human authority) review before final execution or broadcast?",
+      "criteria": {
+        "true_description": "Ambiguous intent, high-impact irreversible action, or borderline safety margin.",
+        "false_description": "Clear, low-risk, unambiguous routing within policy."
+      }
+    }
+  }
+}

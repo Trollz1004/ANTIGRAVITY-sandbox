@@ -22,5 +22,8 @@
     "@gltf-transform/core": "^4.5.1",
     "@gltf-transform/functions": "^4.5.1",
     "gltf-validator": "^2.0.0-dev.3.10"
+  },
+  "dependencies": {
+    "@google/genai": "^3.11.1"
   }
 }

@@ -18,3 +18,8 @@ dist/
 .env
 .env.*
 !.env.example
+
+# local-only negative prompts, Lane B configs, and compliance ledgers
+config/*.local.json
+.mission-control-audit/
+
