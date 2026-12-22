@@ -98,7 +98,7 @@ service running on loopback with sample data.
   ink): body 16.1 to 1, secondary 11.2 to 1, captions `#A6ACB3` 7.9 to 1,
   yellow `#FFD21E` 12.5 to 1, ink on yellow 13.6 to 1, status text colors
   10.5 to 1 or better. Red appears as dots and borders, not body text.
-- **Automated tests**: 35 tests pass; production build passes. Meta tests cover
+- **Automated tests**: 38 tests pass; production build passes. Meta tests cover
   lane authority and agent-id gates, card tap-header and agent-id rejection,
   heartbeat shape, tag-table and Instagram checks, required affiliate fields,
   ISO rule dates, copy-law bypass probes (spelled-out counts, donation
@@ -106,7 +106,11 @@ service running on loopback with sample data.
   blocks, exact-text and expiry card rules, cleanup logging, cost warn/over
   lane status, integrity and silent-lane red stalls, empty weekly report red,
   stream-layer allowlist and private-marker exclusion, and Buffy/Freebuff
-  credit in the API, UI and docs.
+  credit in the API, UI and docs. Direct-agent tests cover Buffy in
+  `/api/team` outside the ten departments, a board task assigned to
+  `agent-buffy` on the `freebuff` lane, her lane ownership, and that a stalled
+  direct agent gets a 409 and no auto fix ticket to the CEO's Engineer. Her
+  fresh heartbeat is seed-only and ages until her lane posts a heartbeat.
 - **Server redaction and stream**: `GET /api/fleet` against the house map
   returned 3 nodes, 31 services, 21 running, with no address, port, host, URL,
   or connection-detail text. `GET /api/stream` on the fresh seed returns 12

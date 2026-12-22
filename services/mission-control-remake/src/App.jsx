@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Icon } from "./icons.jsx";
+import { teamMembers, isDirectAgent } from "../shared/team.mjs";
 import { api } from "./api.js";
 import { MetaView } from "./MetaView.jsx";
 import {
@@ -342,7 +343,7 @@ function StreamList({ events, data, now, limit, onOpenTask }) {
 function DashboardView({ data, now, onOpenTask }) {
   const projects = new Map(data.company.projects.map((p) => [p.id, p]));
   const agents = new Map(data.agents.map((a) => [a.id, a]));
-  const deptOrder = new Map(data.team.departments.map((d) => [d.id, d.order]));
+  const deptOrder = new Map(teamMembers(data.team).map((d) => [d.id, d.order ?? 99]));
   const orderedAgents = [...data.agents].sort(
     (a, b) => (deptOrder.get(a.departmentId) ?? 99) - (deptOrder.get(b.departmentId) ?? 99),
   );
@@ -374,7 +375,8 @@ function DashboardView({ data, now, onOpenTask }) {
             </strong>
             <span>
               {stalled.map((a) => `${a.name} (${formatSilent(a.silentSec)})`).join(", ")}. One click opens a fix
-              ticket for the Engineer with the run id, error lines and closing proof.
+              ticket for the Engineer with the run id, error lines and closing proof. Direct agents report only to Josh
+              and open no ticket.
             </span>
           </div>
           <a className="btn btn-secondary" href="#/heartbeat">
@@ -659,12 +661,12 @@ function TasksView({ data, now, onOpenTask }) {
 function TeamView({ data, now }) {
   const { execution, pipeline, departments } = data.team;
   const directAgents = data.team.directAgents ?? [];
-  const nameById = new Map([...departments, ...directAgents].map((d) => [d.id, d.name]));
+  const nameById = new Map(teamMembers(data.team).map((d) => [d.id, d.name]));
   const ceo = departments.find((d) => d.reportsTo === null);
   const others = departments.filter((d) => d.reportsTo !== null).sort((a, b) => a.order - b.order);
   const reportsToLabel = (id) => (!id || id === "josh" ? "Josh, the only human authority" : nameById.get(id) ?? id);
   const renderCard = (dept, wide = false) => (
-    <article className={classNames("card dept-card", wide && "dept-ceo", dept.reportsTo === "josh" && "dept-direct")} key={dept.id}>
+    <article className={classNames("card dept-card", wide && "dept-ceo", isDirectAgent(dept) && "dept-direct")} key={dept.id}>
       <div className="dept-head">
         <AgentBadge name={dept.name} />
         <div className="dept-title">
@@ -825,7 +827,11 @@ function HeartbeatView({ data, now, onOpenTask, onRefresh }) {
 
       <Panel
         title="Agent heartbeats"
-        action={<span className="panel-note inline">One click opens a child fix ticket for the Engineer.</span>}
+        action={
+          <span className="panel-note inline">
+            One click opens a child fix ticket for the Engineer. Direct agents report only to Josh.
+          </span>
+        }
       >
         <ul className="hb-list">
           {data.agents.map((agent) => (
@@ -871,7 +877,9 @@ function HeartbeatView({ data, now, onOpenTask, onRefresh }) {
                 </div>
                 <div className="hb-side">
                   <HeartbeatPill level={agent.level} silentSec={agent.silentSec} />
-                  {agent.level === "critical" ? (
+                  {isDirectAgent(agent) ? (
+                    <span className="panel-note hb-direct-note">Reports only to Josh · no auto fix ticket</span>
+                  ) : agent.level === "critical" ? (
                     <button
                       type="button"
                       className="btn btn-primary"
@@ -1496,7 +1504,7 @@ function NewTaskModal({ data, onClose, onCreated }) {
           <label className="field">
             <span>Assignee</span>
             <select value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)}>
-              {data.team.departments.map((d) => (
+              {teamMembers(data.team).map((d) => (
                 <option key={d.id} value={`agent-${d.id}`}>
                   {d.name} · {d.title}
                 </option>

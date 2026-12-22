@@ -19,9 +19,13 @@ claim of endorsement.
 Buffy is wired on the Team screen under **Direct to Josh** as employee agent
 `agent-buffy` (lane `freebuff`). She reports only to Josh and is not one of
 the CEO's ten department heads or part of the six-step pipeline. Her cards are
-`team/buffy/SOUL.md` and `team/buffy/HEARTBEAT.md`. A fresh heartbeat shows
-her as connected. The credit lines remain as thanks for the platform that
-built the board.
+`team/buffy/SOUL.md` and `team/buffy/HEARTBEAT.md`. The seed gives her a fresh
+heartbeat, so she shows as connected at first start; like every seed heartbeat
+it ages until her lane posts `POST /api/heartbeat` with `agentId` set to
+`agent-buffy`. She can take tasks from the New task assignee list. A stalled
+direct agent gets no auto fix ticket to the CEO's Engineer: her stall stays
+with Josh. The credit lines remain as thanks for the platform that built the
+board.
 
 ## What is here
 

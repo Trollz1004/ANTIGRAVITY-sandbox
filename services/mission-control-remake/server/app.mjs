@@ -6,6 +6,7 @@ import { readFleetStatus } from "./fleet.mjs";
 import { filterStream } from "./stream.mjs";
 import { validateIdentity } from "./identity.mjs";
 import { nextTaskId } from "./store.mjs";
+import { teamMembers } from "../shared/team.mjs";
 import {
   metaView,
   applyMetaHeartbeat,
@@ -108,7 +109,7 @@ function taskView(task) {
 export function createApp({ store, config, distDir, fleetMapPath = null, now = () => Date.now() }) {
   const { identityDefault, team, lanes, meta = {}, credit = {} } = config;
   const directAgents = team.directAgents ?? [];
-  const teamMembers = [...team.departments, ...directAgents];
+  const members = teamMembers(team);
   return async function handler(req, res) {
     const rawUrl = req.url ?? "/";
     const [rawPath, rawQuery = ""] = rawUrl.split("?");
@@ -343,7 +344,7 @@ export function createApp({ store, config, distDir, fleetMapPath = null, now = (
           }
           const status = TASK_STATUSES.includes(body.status) ? body.status : "todo";
           const priority = TASK_PRIORITIES.includes(body.priority) ? body.priority : "medium";
-          const dept = teamMembers.find((d) => `agent-${d.id}` === assigneeId);
+          const dept = members.find((d) => `agent-${d.id}` === assigneeId);
           const lane = lanes.lanes.some((l) => l.id === body.lane) ? body.lane : dept?.lane ?? "claude-code";
           const ts = new Date(time).toISOString();
           let ticket;

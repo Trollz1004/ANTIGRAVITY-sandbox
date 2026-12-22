@@ -1,4 +1,5 @@
 import { DAY_MS } from "./store.mjs";
+import { teamMembers } from "../shared/team.mjs";
 
 export function laneReport(state, now) {
   const config = state.lanes;
@@ -24,7 +25,7 @@ export function laneReport(state, now) {
     const lastUsedAt = lastMs ? new Date(lastMs).toISOString() : null;
     const daysSince = lastMs ? Math.max(0, Math.floor((now - lastMs) / DAY_MS)) : null;
     const isCold = lastMs === 0 || lastMs < cutoff || runs14d === 0;
-    const owners = [...state.team.departments, ...(state.team.directAgents ?? [])]
+    const owners = teamMembers(state.team)
       .filter((d) => d.lane === lane.id)
       .map((d) => d.name);
     return {
