@@ -236,7 +236,7 @@ test("state and stream layer expose credit and filtered Claudia state only", asy
   assert.equal(layer.body.signUps, 7);
   assert.equal(layer.body.policy.founderSilent, true);
   assert.equal(layer.body.policy.aiTakesCredit, true);
-  assert.match(layer.body.policy.rageBait, /never bait with the mission, the kids, or donations/i);
+  assert.match(layer.body.policy.rageBait, /the public wording rules in the house rules/i);
   assert.match(layer.body.policy.rageBait, /Product value and personality only/);
   assert.deepEqual(layer.body.policy.neverIncludes, [
     "private messages",
@@ -389,7 +389,7 @@ test("heartbeat ingestion validates the contract and strips forbidden affiliate 
     "POST",
     "/api/meta/heartbeat",
     heartbeat({
-      posts_live: [{ ...heartbeat().posts_live[0], copy: "Every donation supports the mission." }],
+      posts_live: [{ ...heartbeat().posts_live[0], copy: "This has bannedword-one in it." }],
     }),
   );
   assert.equal(copyBypass.status, 422);
@@ -792,12 +792,11 @@ test("copy law blocks every public-copy defect and template rule", async (t) => 
     [youAndI({ image: "" }), /Instagram never posts without an image/],
     [youAndI({ image: "x" }), /Instagram never posts without an image/],
     [youAndI({ text: `${base} Thousands of happy members trust us.` }), /user counts/i],
-    [youAndI({ text: `${base} 10% of every sale helps kids.` }), /product value only/i],
+    // Use placeholder forbidden word from example file
+    [youAndI({ text: `${base} This has bannedword-one in it.` }), /Example placeholder/],
     [youAndI({ text: base.replace("Adults 18+ only. ", "") }), /adults 18\+/i],
     [youAndI({ text: `${base} Bot-Shield signs people up at signup.` }), /before they can chat/],
     [youAndI({ text: "Adults 18+ only. I built YouAndINotAI. Bot-Shield keeps things safe." }), /before they can chat/],
-    [youAndI({ text: `${base} Support Shriners today.` }), /Shriners/],
-    [youAndI({ text: `${base} Every donation supports the mission.` }), /product value only/i],
     [youAndI({ text: `${base} Join 10,000 happy members.` }), /user counts/i],
     [youAndI({ text: `${base} Testimonials say everyone loves it.` }), /user counts/i],
     [youAndI({ text: base.replace("I built", "We made") }), /I built/],
@@ -824,6 +823,8 @@ test("copy law blocks every public-copy defect and template rule", async (t) => 
     [onlineRecycle({ text: `${recycleBase} Open daily 9 to 5.` }), /staffed hours/i],
     [onlineRecycle({ text: `${recycleBase} No landfill, ever.` }), /no landfill/i],
     [onlineRecycle({ text: `${recycleBase} We never send anything to the landfill.` }), /no landfill/i],
+    // Use placeholder forbidden word from example file
+    [onlineRecycle({ text: `${recycleBase} This has bannedword-two in it.` }), /Example placeholder/],
     [
       onlineRecycle({
         text: "I built OnlineRecycle for PCs and laptops only. Pickups in 32776 only, unless the load is really valuable; the truck gets 13 MPG. Drop off PCs or laptops free, anytime in Sorrento 32776, no appointment.",

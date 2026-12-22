@@ -8,6 +8,9 @@ import { createApp } from "../server/app.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
+// Set the forbidden words path for tests to use the example file (placeholder patterns)
+process.env.MC_FORBIDDEN_WORDS_PATH = path.join(root, "config", "forbidden-words.example.json");
+
 export function loadConfig() {
   const configDir = path.join(root, "config");
   return {

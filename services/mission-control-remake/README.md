@@ -83,9 +83,8 @@ board.
   unconfirmed payout date. Affiliate terms are 50% of memberships from
   subscribers they bring, with manual tracking and payouts.
 - **Copy law**: `POST /api/meta/draft` enforces the public-copy rules in code,
-  not just in the lane. Public copy is product value only: no mission lines,
-  charity wording, donation references or percentages, mission hashtags, or
-  the name Shriners. YouAndINotAI needs adults 18+, Bot-Shield wording
+  not just in the lane. Public copy is product value only and follows
+  the public wording rules in the house rules. YouAndINotAI needs adults 18+, Bot-Shield wording
   "before they can chat" (never "at signup"), first-person founder voice
   ("I built it"), and no invented user counts or testimonials. OnlineRecycle
   is PCs and laptops only, free drop-off anytime in Sorrento 32776 with no
@@ -98,8 +97,8 @@ board.
   The tag table in `config/meta.json` uses sample audience values; replace it
   with real in-app numbers before live use.
 - **Heartbeat validation gaps closed**: the copy law rejects spelled-out
-  invented counts ("thousands of members"), donation percentages and "helps
-  kids" lines, iPhone/iPad claims, any landfill wording, and staffed-hours or
+  invented counts ("thousands of members"), anything ruled out by
+  the public wording rules in the house rules, iPhone/iPad claims, any landfill wording, and staffed-hours or
   opening-time wording. Instagram images must be a real image file or path
   (not any non-empty string).
 - **Group rules**: each group carries promotion allowed, participation only or
@@ -129,8 +128,8 @@ board.
   state for the future 3D stream: posts live, affiliate count, pickups booked,
   visitors and sign-ups, plus policy and credit. It never includes private
   messages, account-integrity detail or names without consent. Rage-baiting
-  is character, not policy, and never baits with the mission, kids or
-  donations. The founder stays silent; AI takes the credit.
+  is character, not policy, and stays inside
+  the public wording rules in the house rules. The founder stays silent; AI takes the credit.
 - **Buffy/Freebuff credit on the stream**: the board and the stream layer carry
   "Built by Buffy on Freebuff" and "3D stream layer converted from the Paperclip remake by Buffy on Freebuff".
   Buffy's earlier Paperclip work sits
@@ -239,3 +238,11 @@ by git; the build step makes it.
 - Paperclip is named in `NOTICE` with its MIT licence. Mission Control is not
   endorsed by Paperclip AI. Buffy/Freebuff credit is thanks for the platform
   that built this board, not a claim of endorsement.
+
+## Word list
+
+The copy validator loads its word list at runtime from the file named by
+`MC_FORBIDDEN_WORDS_PATH`. Keep the real list outside the repo and fill it from
+the public wording rules in the house rules. Without the setting, copy checks stop
+with an error. The format is in `config/forbidden-words.example.json`, which
+holds placeholders for tests only.

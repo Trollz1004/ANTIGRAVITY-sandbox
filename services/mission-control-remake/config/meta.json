@@ -54,7 +54,7 @@
     }
   },
   "copyLaw": {
-    "public": "Product value only in all public copy. No mission lines, no charity wording, no donation references or percentages, no mission hashtags in sales copy. The name Shriners never appears in public copy until a written partnership exists.",
+    "public": "Product value only in all public copy. Follow the public wording rules in the house rules.",
     "youandinotai": [
       "Adults 18+ in every post.",
       "Bot-Shield wording is \"before they can chat,\" never \"at signup.\"",
@@ -111,7 +111,7 @@
   "streaming": {
     "publicFields": ["postsLive", "affiliateBites", "pickupsBooked", "visitors", "signUps"],
     "neverIncludes": ["private messages", "account-integrity detail", "names without consent"],
-    "rageBait": "Rage-baiting is a character, not a policy. Never bait with the mission, the kids, or donations. Product value and personality only.",
+    "rageBait": "Rage-baiting is a character, not a policy. Stay inside the public wording rules in the house rules. Product value and personality only.",
     "founderSilent": true,
     "aiTakesCredit": true,
     "buildCredit": "Built by Buffy on Freebuff",
