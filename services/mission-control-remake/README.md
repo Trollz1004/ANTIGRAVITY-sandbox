@@ -29,7 +29,7 @@ claim of endorsement.
   Codex CLI. The CMO and Designer use agy. The Engineer uses Free Claude Code.
 - `config/lanes.json` - lane names and the cold-after window.
 - `config/meta.json` - Meta lane authority, heartbeat contract, approval model,
-  copy law, measured tag list, templates and streaming policy. Agent id is
+  copy law, tag table (sample audience values), templates and streaming policy. Agent id is
   `cosmo-muse-meta`.
 - `config/credit.json` - build credit for Buffy on Freebuff and the 3D stream
   credit line.
@@ -51,15 +51,21 @@ claim of endorsement.
 - **Lane authority**: Meta surfaces (Facebook, Instagram, Threads, Messenger,
   Marketplace, Meta Business Manager) belong to Cosmo. Every Meta action
   endpoint requires agent id `cosmo-muse-meta`; the board displays the lane and
-  never impersonates it. Claude judges code and money and does not gate Meta.
-  Josh is the only authority over all lanes; oversight is visibility.
+  never impersonates it. Card decisions also require the board's one-tap
+  header (Josh's tap) and reject any request that carries an agent id. Claude
+  judges code and money and does not gate Meta. Josh is the only authority
+  over all lanes; oversight is visibility.
 - **Heartbeat contract**: `POST /api/meta/heartbeat` accepts `posts_live`,
   `affiliate_bites`, `group_rule_status`, `account_integrity`, `stalls` and
-  `cost`. It validates the shape, enforces max 3 tags in a post and 3 more in a
-  later comment, requires exact attempted text on stalls, and strips any
-  payout fields so the board never stores an automated payout dashboard, a
-  minimum payout, or an unconfirmed payout date. Affiliate terms are 50% of
-  memberships from subscribers they bring, with manual tracking and payouts.
+  `cost`. `posts_live` is a receipt: platform, group/page, URL, timestamp, tags
+  (plain words from the tag table, max 3), optional later-comment tags (max 3)
+  and optional image. It rejects a copy field, requires an image reference for
+  Instagram, requires creator, group, interest and reply status on each
+  affiliate bite, and requires ISO dates for lastVerifiedLive. It requires
+  exact attempted text on stalls and strips any payout fields so the board
+  never stores an automated payout dashboard, a minimum payout, or an
+  unconfirmed payout date. Affiliate terms are 50% of memberships from
+  subscribers they bring, with manual tracking and payouts.
 - **Copy law**: `POST /api/meta/draft` enforces the public-copy rules in code,
   not just in the lane. Public copy is product value only: no mission lines,
   charity wording, donation references or percentages, mission hashtags, or
@@ -69,18 +75,29 @@ claim of endorsement.
   is PCs and laptops only, free drop-off anytime in Sorrento 32776 with no
   appointment first, pickups in 32776 only unless the load is really valuable
   (truck: 13 MPG), and never claims phones, tablets, printers, consoles, data
-  wiping, staffed hours or "no landfill". Tags must be measured plain-word tags
-  at or above the 1,000,000 audience floor; #DC passes and #HarleyQuinn fails.
-  Instagram never posts without an image.
+  wiping, staffed hours or "no landfill". Tags must be plain words from the
+  tag table at or above the 1,000,000 audience floor; #DC passes and
+  #HarleyQuinn fails. Instagram never posts without an image reference that
+  names an image file. The same tag and image checks run on heartbeat posts.
+  The tag table in `config/meta.json` uses sample audience values; replace it
+  with real in-app numbers before live use.
+- **Heartbeat validation gaps closed**: the copy law rejects spelled-out
+  invented counts ("thousands of members"), donation percentages and "helps
+  kids" lines, iPhone/iPad claims, any landfill wording, and staffed-hours or
+  opening-time wording. Instagram images must be a real image file or path
+  (not any non-empty string).
 - **Group rules**: each group carries promotion allowed, participation only or
   unclear, with basis and last-verified date. Drafting a promo post is
   hard-blocked by the server for every group that is not promotion allowed.
 - **Approval model**: posts are Cosmo's and run receipt-after with no draft
   gate. Money, refunds, cases, account/security settings and direct messages
   to individuals queue as one-tap cards for Josh; Finalize is the money gate.
-  A pending card approves only the exact text its summary describes, an
-  expired card sends and posts nothing, and no agent can tap a card. Cleanup
-  is pre-authorized: logged with a receipt and never blocked.
+  A pending card approves only the exact text its summary describes, and an
+  expired card sends and posts nothing. Any request carrying an agent id is
+  rejected, and card decisions need the board's one-tap header. The board has
+  no login and runs on loopback only, so the header is a local guard for
+  Josh's tap, not multi-user authentication. Cleanup is pre-authorized: logged
+  with a receipt and never blocked.
 - **Weekly owner report**: outcome first, with posts and links, affiliate
   bites, rooms opened/closed, integrity, what was tried, cost and blocked items
   with the one tap that unblocks them. An empty Meta section shows red as a
@@ -88,7 +105,10 @@ claim of endorsement.
 - **Account integrity and stalls**: a risk to the clean record is a red stall,
   same severity as a dead runner. Open or expired stalls are red. Heartbeat
   silence past 15 minutes shows red; cost shows usage, cap, burn rate and a
-  warn marker before the cap.
+  warn marker before the cap. Cost at warn or over cap changes the lane status
+  to watch and shows a warning strip instead of the green live strip. Stalls
+  log exact attempted text and retry keys; no retry execution endpoint is
+  wired, so retries stay with Cosmo's lane.
 - **Claudia stream layer**: `GET /api/stream-layer` returns only public-safe
   state for the future 3D stream: posts live, affiliate count, pickups booked,
   visitors and sign-ups, plus policy and credit. It never includes private
@@ -165,7 +185,8 @@ by git; the build step makes it.
   id `cosmo-muse-meta`).
 - `POST /api/meta/cards` - Cosmo queues a one-tap card for Josh.
 - `POST /api/meta/cards/:id/decision` - Josh's one tap; approves only the exact
-  text, or denies. Agent taps are rejected.
+  text, or denies. It needs the board's one-tap header; requests carrying an
+  agent id are rejected.
 - `POST /api/meta/cleanup` - logs a pre-authorized cleanup with a receipt.
 - `POST /api/meta/draft` - hard-blocks non-promotion groups, enforces copy law
   and tags, and returns `approvalRequired: false` for allowed posts.
@@ -183,6 +204,16 @@ by git; the build step makes it.
   Meta APIs, does not publish or send messages, does not move money, and does
   not operate a payout system. An approved card records Josh's decision and a
   receipt; the external send or finalize step remains with the lane.
+- The board has no user login and runs on loopback only. The one-tap header on
+  card decisions blocks plain API calls and requests carrying an agent id, but
+  it is a local guard, not multi-user authentication.
+- The tag table in `config/meta.json` uses sample audience values. Real
+  in-app numbers are not wired, so live use must replace the table first.
+- Stalls log exact attempted text and retry keys, but no retry execution
+  endpoint exists here; retries stay with Cosmo's lane. A naturally expired
+  pending card shows expired in the view and as a red stall; a card.expired
+  receipt is written only when Josh taps it to settle the card. Nothing posts
+  or sends either way.
 - The 3D stream conversion is the next build. The filtered payload and credit
   lines are in place here; the 3D stream layer itself is not built in this
   job.

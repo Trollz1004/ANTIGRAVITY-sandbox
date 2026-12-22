@@ -2306,6 +2306,13 @@ a.stat:hover {
   color: #b6ecc9;
   flex-shrink: 0;
 }
+.meta-watch-strip {
+  border-color: rgba(255, 196, 61, 0.4);
+  background: rgba(255, 196, 61, 0.07);
+}
+.meta-watch-strip .icon {
+  color: var(--amber);
+}
 .meta-stat-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

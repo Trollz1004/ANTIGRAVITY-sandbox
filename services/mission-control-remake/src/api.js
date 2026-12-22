@@ -24,13 +24,12 @@ export const api = {
     request("/api/settings/identity", { method: "PUT", body: JSON.stringify(identity) }),
   heartbeat: (agentId) =>
     request("/api/heartbeat", { method: "POST", body: JSON.stringify({ agentId }) }),
-  meta: () => request("/api/meta"),
-  streamLayer: () => request("/api/stream-layer"),
   checkMetaDraft: (payload) =>
     request("/api/meta/draft", { method: "POST", body: JSON.stringify(payload) }),
   decideMetaCard: (cardId, payload) =>
     request(`/api/meta/cards/${encodeURIComponent(cardId)}/decision`, {
       method: "POST",
+      headers: { "X-MC-Tap": "josh" },
       body: JSON.stringify(payload),
     }),
 };

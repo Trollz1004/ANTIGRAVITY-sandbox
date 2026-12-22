@@ -14,35 +14,49 @@ see Limits.
 
 - **Meta lane for Cosmo (Muse)**: new `config/meta.json`, `server/meta.mjs`,
   `src/MetaView.jsx` and a new Meta screen. Agent id is `cosmo-muse-meta`.
-  Every Meta action endpoint requires that id; card decisions are Josh's one
-  tap only and reject any agent id. Every action carries a trace and a
+  Every Meta action endpoint requires that id. Card decisions require the
+  board's one-tap header (Josh's tap) and reject any request that carries an
+  agent id, including `cosmo-muse-meta`. Every action carries a trace and a
   receipt link. The board displays the lane and never impersonates it.
 - **Heartbeat contract**: `POST /api/meta/heartbeat` ingests `posts_live`,
   `affiliate_bites`, `group_rule_status`, `account_integrity`, `stalls` and
-  `cost`. It enforces max 3 tags in a post and 3 more in a later comment,
-  requires exact attempted text on stalls, and strips payout fields. Affiliate
-  terms are 50% of memberships from subscribers they bring; tracking and
-  payouts are manual, with no automated payout dashboard, minimum payout or
-  unconfirmed payout date stored or rendered.
+  `cost`. `posts_live` posts are receipts: tags are validated as plain words
+  from the tag table (max 3 in post, 3 more in a later comment), a copy field
+  is rejected, and Instagram needs an image reference that names an image
+  file. Affiliate bites need creator, group, interest and reply status; group
+  rule dates must be ISO dates; stalls need exact attempted text; payout
+  fields are stripped. Affiliate terms are 50% of memberships from subscribers
+  they bring; tracking and payouts are manual, with no automated payout
+  dashboard, minimum payout or unconfirmed payout date stored or rendered.
 - **Copy law in code**: `POST /api/meta/draft` enforces product-value-only
   public copy (no mission, charity, donation or Shriners wording),
   YouAndINotAI rules (adults 18+, Bot-Shield "before they can chat" not "at
   signup", "I built" founder voice, no invented counts or testimonials),
   OnlineRecycle rules (PCs and laptops only, free drop-off anytime in Sorrento
   32776 with no appointment first, pickup limits with 13 MPG and valuable-load
-  exception, no forbidden claims), measured plain-word tags at or above the
-  1,000,000 floor (#DC passes, #HarleyQuinn fails), and image-required
-  Instagram. Groups that are participation only or unclear are hard-blocked
-  by the server before copy is checked.
+  exception, no forbidden claims), plain-word tags from the tag table at or
+  above the 1,000,000 floor (#DC passes, #HarleyQuinn fails), and an image
+  reference that names an image file for Instagram. Hardened checks reject
+  spelled-out invented counts ("thousands of members"), donation percentages
+  and "helps kids" lines, iPhone/iPad claims, all landfill wording, and
+  staffed-hours or opening-time wording. Groups that are participation only or
+  unclear are hard-blocked by the server before copy is checked. The tag table
+  audience numbers in `config/meta.json` are sample values; a live source of
+  in-app numbers is not wired.
 - **Approval model**: posts use receipt-after with no draft gate. Money,
   refunds, cases, account/security settings and direct messages queue as
   one-tap cards for Josh, outcome first. A pending card approves only its
-  exact text; an expired card sends and posts nothing; no agent can tap a
-  card. Cleanup is pre-authorized and logged with a receipt, never blocked.
+  exact text; an expired card sends and posts nothing; a request carrying any
+  agent id is rejected and a decision needs the board's one-tap header. The
+  board runs on loopback with no login, so that header is a local guard, not
+  multi-user authentication. Cleanup is pre-authorized and logged with a
+  receipt, never blocked.
 - **Integrity, stalls, cost, report**: account-integrity risk is a red stall,
   same severity as a dead runner; empty weekly Meta section and silent lane
   are red stalls; cost shows usage, cap, burn rate and an 80% warn marker
-  before the cap. The weekly report shows outcome first, then posts and links,
+  before the cap. Cost at warn or over cap changes lane status to watch and
+  shows a warning strip instead of the green live strip. The weekly report
+  shows outcome first, then posts and links,
   affiliate bites, rooms, integrity, what was tried, cost and blocked items
   with the one tap that unblocks them.
 - **Claudia stream layer**: `GET /api/stream-layer` returns only public-safe
@@ -184,17 +198,20 @@ changed.
 - `npm test`: 35 tests pass (API, identity validation, heartbeat and fix ticket
   idempotence, lanes, fleet sanitization including free-text address with port
   and IPv6, broken-map degradation, stream filtering and live task events,
-  wheel import, team cards, Meta authority, heartbeat contract, copy law,
-  group-rule hard block, approval cards, cleanup log, stream layer redaction,
-  credit, NOTICE, README, stylesheet rules, repo rule scan for hosts,
-  addresses, ports, and user paths).
+  wheel import, team cards, Meta authority, heartbeat contract including tag,
+  Instagram, affiliate field and ISO date checks, copy-law bypass probes,
+  group-rule hard block, approval cards with tap-header and agent-id guards,
+  cleanup log, cost watch state, stream layer redaction, credit, NOTICE,
+  README, stylesheet rules, repo rule scan for hosts, addresses, ports, and
+  user paths).
 - `npm run build`: Vite production build passes.
 - Browser click-through at desktop and phone widths: task drawer, heartbeat fix
   ticket (MC-114) and its drawer, new task modal (MC-115), the Claude name
-  block on Settings, Meta card approval by exact text with receipt,
-  hard-block on a participation-only group, small-tag rejection,
-  template pass with `approvalRequired: false`, and the phone More sheet
-  reaching Meta with credit present.
+  block on Settings, Meta card approval by exact text with receipt (the UI
+  sends the one-tap header), hard-block on a participation-only group shown
+  once without a duplicate error line, small-tag rejection, template pass
+  with `approvalRequired: false`, and the phone More sheet reaching Meta with
+  credit present.
 - All nine routes at 1440 × 900 and 390 × 844: no horizontal overflow, zero
   console or page errors on load, correct page title and brand, footer
   tribute and "Built by Buffy on Freebuff" credit present, Meta lane heading
@@ -224,6 +241,16 @@ changed.
   called; nothing is published, sent, refunded or paid from this board. A card
   approval records Josh's decision with a receipt; the external step stays
   with the lane.
+- The board has no user login and runs on loopback only. The one-tap header on
+  card decisions blocks plain API calls and requests carrying an agent id,
+  but it is a local guard, not multi-user authentication.
+- The tag table in `config/meta.json` uses sample audience values. Real
+  in-app numbers are not wired, so live use must replace the table first.
+- Stalls log exact attempted text and retry keys, but no retry execution
+  endpoint exists here; retries stay with Cosmo's lane. A naturally expired
+  pending card shows expired in the view and as a red stall; a card.expired
+  receipt is written only when Josh taps it to settle the card. Nothing posts
+  or sends either way.
 - The 3D stream layer is the next build. The filtered public-safe payload,
   policy and Buffy/Freebuff credit lines are wired here; the 3D conversion
   itself is not built or verified in this job.

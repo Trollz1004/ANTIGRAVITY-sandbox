@@ -58,10 +58,10 @@ export async function getJson(base, route) {
   return { status: res.status, body: await res.json() };
 }
 
-export async function sendJson(base, method, route, body) {
+export async function sendJson(base, method, route, body, headers = {}) {
   const res = await fetch(base + route, {
     method,
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...headers },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   return { status: res.status, body: await res.json() };

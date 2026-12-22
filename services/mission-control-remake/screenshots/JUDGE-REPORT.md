@@ -41,7 +41,7 @@ service running on loopback with sample data.
 | `desktop/heartbeat-after-fix.png` | Heartbeat after one click on Create fix ticket. | Message reads "Fix ticket MC-114 opened for run run-92c1b4." The fix ticket list now shows MC-114 assigned to the Engineer. |
 | `desktop/fix-ticket-drawer.png` | Drawer for MC-114, "Fix stalled run: Legal research (run-92c1b4)". | Shows fix banner, Engineer assignee, lane, critical priority, source heartbeat, both agent ids, and a description with run id, error lines, and closing proof, plus its trace. |
 | `desktop/meta.png` | Meta lane first screen: policy, authority, red stalls, stats and the start of "Needs Josh's tap". | Shows agent id `cosmo-muse-meta`, Cosmo (Muse), heartbeat live, posts mode "Receipt after · no draft gate", the surfaces chips, Claude-does-not-gate-Meta rule, Josh as only authority, and the red stall banner (approval card timeout and connector error). Sidebar Meta badge 2 and credit are visible. |
-| `desktop/meta-full.png` | Whole Meta lane screen. | Covers every hook: three pending one-tap cards (refund, direct message, account security) with outcome first, exact text blocks and Approve/Deny buttons; three posts live with tags (max 3 + 3), copy, URLs, receipts, agent id and traces; affiliate bites with 50% manual terms and no payout dashboard, minimum payout or payout date; clean account integrity; six group rules with hard-block states; stalls with exact attempted text; cost bar with 34% usage, burn rate and 80% warn marker; cleanup log; copy law tiles and draft check; weekly report with outcome, links, rooms, blocked items and one-tap unblocks; Claudia public-safe preview with required Buffy/Freebuff credit lines; and receipts and traces for every Meta action. No text overlap or clipped controls. |
+| `desktop/meta-full.png` | Whole Meta lane screen. | Covers every hook: three pending one-tap cards (refund, direct message, account security) with outcome first, exact text blocks and Approve/Deny buttons; three posts live with tags (max 3 + 3), copy, URLs, receipts, agent id and traces; affiliate bites with 50% manual terms and no payout dashboard, minimum payout or payout date; clean account integrity; six group rules with hard-block states; stalls with exact attempted text; cost bar with 34% usage, burn rate and 80% warn marker; cleanup log; copy law tiles (tag-table floor noted as sample config values) and draft check; weekly report with outcome, links, rooms, blocked items and one-tap unblocks; Claudia public-safe preview with required Buffy/Freebuff credit lines; and receipts and traces for every Meta action. No text overlap or clipped controls. |
 | `desktop/lanes.png` | Lane usage cards. | Warm and cold counts (4 warm, 2 cold), runs in 14 days, tasks touched, last used date, owners, and cold dates for Free Claude Code and Gemini CLI. |
 | `desktop/stream.png` | Stream feed with counts and filter chips. | Shows 12 kept, 4 filtered out of 16; filters include the Meta filter; event rows show time, agent, task, lane, and summary. No secret or private text is present. |
 | `desktop/settings.png` | Identity setting and read-only policy. | Product name and company line are in one form with one Save identity button. Run policy lists signed-in apps only, 1 concurrent run, 40 turns, bypass off, execution paused. Soak clock and licence note are visible. |
@@ -85,9 +85,11 @@ service running on loopback with sample data.
   Board" and the stored identity is unchanged (the browser logs the expected
   400 response for that failed save). Meta: one tap on "Approve exact text for
   send" approves card-102, removes it from the pending queue, and shows a
-  receipt with agent id and trace; choosing Sorrento Neighbors returns the
-  server's hard block ("participation only"); tag `#HarleyQuinn` returns the
-  small-tag copy-law error (expected 422); Reset template then passes with
+  receipt with agent id and trace (the UI sends the board's one-tap header; a
+  plain API call or one carrying an agent id is rejected with 403); choosing
+  Sorrento Neighbors returns the server's hard block ("participation only")
+  once, with no duplicate error line; tag `#HarleyQuinn` returns the small-tag
+  copy-law error (expected 422); Reset template then passes with
   "no draft gate" and `approvalRequired: false`. Phone More sheet lists Meta
   and the credit and navigates to the Meta screen.
 - **Contrast**: measured against the card surface `#131619` (and near-black
@@ -95,12 +97,14 @@ service running on loopback with sample data.
   yellow `#FFD21E` 12.5 to 1, ink on yellow 13.6 to 1, status text colors
   10.5 to 1 or better. Red appears as dots and borders, not body text.
 - **Automated tests**: 35 tests pass; production build passes. Meta tests cover
-  lane authority and agent-id gates, card-tap agent rejection, heartbeat shape
-  and tag limits, forbidden affiliate payout fields, copy-law defects for both
-  products, group-rule hard blocks, exact-text and expiry card rules, cleanup
-  logging, cost warning, integrity and silent-lane red stalls, empty weekly
-  report red, stream-layer allowlist and private-marker exclusion, and
-  Buffy/Freebuff credit in the API, UI and docs.
+  lane authority and agent-id gates, card tap-header and agent-id rejection,
+  heartbeat shape, tag-table and Instagram checks, required affiliate fields,
+  ISO rule dates, copy-law bypass probes (spelled-out counts, donation
+  percentages, iPhones, landfill and staffed-hours wording), group-rule hard
+  blocks, exact-text and expiry card rules, cleanup logging, cost warn/over
+  lane status, integrity and silent-lane red stalls, empty weekly report red,
+  stream-layer allowlist and private-marker exclusion, and Buffy/Freebuff
+  credit in the API, UI and docs.
 - **Server redaction and stream**: `GET /api/fleet` against the house map
   returned 3 nodes, 31 services, 21 running, with no address, port, host, URL,
   or connection-detail text. `GET /api/stream` on the fresh seed returns 12
@@ -123,6 +127,15 @@ service running on loopback with sample data.
   API was called; no post, comment or direct message was published or sent,
   and no refund, payout or card charge happened. Approving a card records
   Josh's decision and a receipt only.
+- The board has no user login and runs on loopback only. The one-tap header on
+  card decisions blocks plain API calls and requests carrying an agent id, but
+  it is a local guard, not multi-user authentication.
+- The tag table audience numbers are sample values in `config/meta.json`; real
+  in-app numbers are not wired. Stalls log exact attempted text and retry
+  keys, but no retry execution endpoint exists here. A naturally expired
+  pending card shows expired in the view and as a red stall; a card.expired
+  receipt is written only when Josh taps it to settle the card, and nothing
+  posts or sends either way.
 - The 3D stream conversion is not built or verified here. The filtered
   public-safe payload, policy and Buffy/Freebuff credit lines are verified as
   API and on-screen preview only.

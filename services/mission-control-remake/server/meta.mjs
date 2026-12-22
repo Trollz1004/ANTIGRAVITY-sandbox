@@ -517,7 +517,12 @@ export function metaView(rawMeta = {}, config = {}, now = Date.now()) {
   }
   if (cost.level !== "ok") warnings.push(cost.warning);
 
-  const status = redStalls.length > 0 ? "critical" : heartbeatLevel === "warn" ? "warn" : "ok";
+  const status =
+    redStalls.length > 0
+      ? "critical"
+      : heartbeatLevel === "warn" || cost.level === "warn" || cost.level === "over"
+        ? "warn"
+        : "ok";
   const streaming = config.streaming ?? {};
 
   return {
@@ -593,6 +598,16 @@ function audienceLabel(value) {
   return Number(value).toLocaleString("en-US");
 }
 
+const EXTERNAL_IMAGE = new RegExp("^https?:" + "//" + "\\S+$", "i");
+const IMAGE_FILE = /\.(?:png|jpe?g|webp|gif|avif)(?:[?#]\S*)?$/i;
+
+export function isValidImageRef(value) {
+  const s = String(value ?? "").trim();
+  if (!s || /\s/.test(s)) return false;
+  if (EXTERNAL_IMAGE.test(s)) return IMAGE_FILE.test(s);
+  return IMAGE_FILE.test(s);
+}
+
 export function validateMetaTags(tags, commentTags, config = {}) {
   const errors = [];
   const rules = config.tagRules ?? {};
@@ -665,7 +680,11 @@ export function validateMetaCopy(payload = {}, config = {}) {
   }
   if (
     /\b(mission|missions|charity|charities|charitable|donation|donations|donate|donating|non-?profit)\b/i.test(text) ||
-    /#\w*(?:mission|charity|donat)\w*/i.test(text)
+    /#\w*(?:mission|charity|donat)\w*/i.test(text) ||
+    /\b\d+(?:\.\d+)?\s*%\s*(?:of|from|goes\s+to|to)\b/i.test(text) ||
+    /\b(?:helps?|helping|supports?|supporting|funds?|funding|gives?\s+back)\s+(?:the\s+)?(?:kids?|children|charity|charities|mission|donations?|non-?profits?|families)\b/i.test(
+      text,
+    )
   ) {
     errors.push(
       "Public copy is product value only: no mission lines, charity wording, donation references or percentages, or mission hashtags.",
@@ -676,6 +695,13 @@ export function validateMetaCopy(payload = {}, config = {}) {
   }
   if (
     /\b\d[\d,.]*\+?\s+(?:\w+\s+){0,2}(?:users?|members?|subscribers?|customers?|sign-?ups?|reviews?|testimonials?|followers?|locals?|singles?)\b/i.test(
+      text,
+    )
+  ) {
+    errors.push("Never invent user counts or testimonials.");
+  }
+  if (
+    /\b(?:hundreds?|thousands?|millions?|tens\s+of\s+thousands?)\s+(?:\w+\s+){0,2}(?:users?|members?|subscribers?|customers?|sign-?ups?|reviews?|testimonials?|followers?|locals?|singles?)\b/i.test(
       text,
     )
   ) {
@@ -708,7 +734,7 @@ export function validateMetaCopy(payload = {}, config = {}) {
     ) {
       errors.push("OnlineRecycle copy must say PCs and laptops only.");
     }
-    const badDevice = text.match(/\b(phones?|smartphones?|tablets?|printers?|consoles?|game\s+consoles?)\b/i);
+    const badDevice = text.match(/\b(iphones?|ipads?|phones?|smartphones?|tablets?|printers?|consoles?|game\s+consoles?)\b/i);
     if (badDevice) {
       errors.push(`OnlineRecycle takes PCs and laptops only; never claim ${badDevice[0]}.`);
     }
@@ -719,10 +745,10 @@ export function validateMetaCopy(payload = {}, config = {}) {
     ) {
       errors.push("Never claim data wiping.");
     }
-    if (/\b(?:staffed|open|office|business)\s+hours?\b/i.test(text)) {
+    if (/\bstaffed\b|\bhours?\b|\bopen\s+(?:daily|every\s*day|\d)|\b\d{1,2}\s*(?:to|-)\s*\d{1,2}\b/i.test(text)) {
       errors.push("Never claim staffed hours.");
     }
-    if (/\b(?:no|zero|never\s+to)\s+landfill\b|\blandfill[\s-]?free\b/i.test(text)) {
+    if (/\blandfill\b/i.test(text)) {
       errors.push('Never claim "no landfill."');
     }
     if (
@@ -755,8 +781,8 @@ export function validateMetaCopy(payload = {}, config = {}) {
   }
 
   errors.push(...validateMetaTags(tags, commentTags, config));
-  if (platform === "Instagram" && !image) {
-    errors.push("Instagram never posts without an image.");
+  if (platform === "Instagram" && !isValidImageRef(image)) {
+    errors.push("Instagram never posts without an image. Use an image file or path that ends in an image extension.");
   }
   return [...new Set(errors)];
 }
@@ -802,6 +828,21 @@ export function applyMetaHeartbeat(state, body = {}, config = {}, now = Date.now
         error: `posts_live comment tags exceed 3 in a later comment (got ${commentTags.length}).`,
       };
     }
+    if (Object.prototype.hasOwnProperty.call(item, "copy")) {
+      return {
+        status: 422,
+        error:
+          "posts_live is a receipt contract: send platform, group/page, URL, timestamp, tags, optional commentTags and image. Public copy is checked by /api/meta/draft.",
+      };
+    }
+    const tagErrors = validateMetaTags(item.tags, commentTags, config);
+    if (tagErrors.length) return { status: 422, error: tagErrors[0] };
+    if (String(item.platform) === "Instagram" && !isValidImageRef(item.image)) {
+      return {
+        status: 422,
+        error: "Instagram never posts without an image. Use an image file or path that ends in an image extension.",
+      };
+    }
     const id = String(item.id ?? `post-${meta.counters.nextPostNumber++}`);
     posts.push({
       id,
@@ -812,7 +853,7 @@ export function applyMetaHeartbeat(state, body = {}, config = {}, now = Date.now
       tags: item.tags.map(String),
       commentTags: commentTags.map(String),
       image: String(item.image ?? ""),
-      copy: String(item.copy ?? ""),
+      copy: "",
       receiptLink: String(item.receiptLink ?? `/receipts/meta/posts/${id}`),
       traceId: String(item.traceId ?? `meta-trace-${id}`),
       agentId: META_AGENT_ID,
@@ -822,7 +863,12 @@ export function applyMetaHeartbeat(state, body = {}, config = {}, now = Date.now
   if (!Array.isArray(body.affiliate_bites)) return { status: 422, error: "affiliate_bites must be an array." };
   const affiliateBites = [];
   for (const [index, item] of body.affiliate_bites.entries()) {
-    if (!item || typeof item !== "object" || !item.creator || !item.group) {
+    const validItem = item && typeof item === "object";
+    const creator = validItem ? String(item.creator ?? "").trim() : "";
+    const group = validItem ? String(item.group ?? "").trim() : "";
+    const interest = validItem ? String(item.interest ?? "").trim() : "";
+    const replyStatus = validItem ? String(item.replyStatus ?? "").trim() : "";
+    if (!validItem || !creator || !group || !interest || !replyStatus) {
       return {
         status: 422,
         error: `affiliate_bites[${index}] needs creator, group, interest level, and reply status.`,
@@ -831,10 +877,10 @@ export function applyMetaHeartbeat(state, body = {}, config = {}, now = Date.now
     // Explicit allowlist: automated payout dashboards, minimum payouts, and unconfirmed payout dates never enter the board.
     affiliateBites.push({
       id: String(item.id ?? `bite-${String(index + 1).padStart(2, "0")}`),
-      creator: String(item.creator),
-      group: String(item.group),
-      interest: String(item.interest ?? ""),
-      replyStatus: String(item.replyStatus ?? ""),
+      creator,
+      group,
+      interest,
+      replyStatus,
       at: toIso(item.at ?? item.timestamp ?? now, now),
     });
   }
@@ -854,12 +900,21 @@ export function applyMetaHeartbeat(state, body = {}, config = {}, now = Date.now
     if (!item.basis || !item.lastVerifiedLive) {
       return { status: 422, error: `Group ${item.group} needs a rule basis and lastVerifiedLive date.` };
     }
+    const verified = String(item.lastVerifiedLive);
+    if (
+      !/^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/.test(
+        verified,
+      ) ||
+      Number.isNaN(Date.parse(verified))
+    ) {
+      return { status: 422, error: `Group ${item.group} needs lastVerifiedLive as an ISO date (YYYY-MM-DD).` };
+    }
     groups.push({
       group: String(item.group),
       platform: String(item.platform ?? "Facebook"),
       status: item.status,
       basis: String(item.basis),
-      lastVerifiedLive: String(item.lastVerifiedLive),
+      lastVerifiedLive: verified,
     });
   }
 

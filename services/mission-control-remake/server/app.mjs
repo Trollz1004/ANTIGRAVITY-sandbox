@@ -249,6 +249,11 @@ export function createApp({ store, config, distDir, fleetMapPath = null, now = (
 
         const cardDecision = pathname.match(/^\/api\/meta\/cards\/([^/]+)\/decision$/);
         if (req.method === "POST" && cardDecision) {
+          if (req.headers["x-mc-tap"] !== "josh") {
+            return sendJson(res, 403, {
+              error: "Card decisions are Josh's one tap in the board. The board tap header is required.",
+            });
+          }
           const body = await readBody(req);
           let result;
           store.mutate((s) => {

@@ -271,11 +271,14 @@ function DraftCheck({ meta }) {
     }
   }
 
-  const errors = Array.isArray(result?.data?.errors)
-    ? result.data.errors
-    : result?.data?.error
-      ? [result.data.error]
-      : [];
+  const blocked = result?.status === 409 && result.data?.blocked;
+  const errors = blocked
+    ? []
+    : Array.isArray(result?.data?.errors)
+      ? result.data.errors
+      : result?.data?.error
+        ? [result.data.error]
+        : [];
 
   return (
     <div className="meta-draft">
@@ -352,7 +355,7 @@ function DraftCheck({ meta }) {
         </label>
         <div className="form-grid">
           <label className="field">
-            <span>Tags in post · max 3, measured plain words</span>
+            <span>Tags in post · max 3, plain words from the tag table</span>
             <input
               type="text"
               value={form.tags}
@@ -398,12 +401,10 @@ function DraftCheck({ meta }) {
         ) : (
           <div className="meta-result meta-result-block" role="status">
             <strong>
-              {result.status === 409 && result.data.blocked
-                ? "Hard block — promo drafting stopped"
-                : "Blocked by copy law or tag rules"}
+              {blocked ? "Hard block — promo drafting stopped" : "Blocked by copy law or tag rules"}
             </strong>
             <span>
-              {result.status === 409 && result.data.blocked
+              {blocked
                 ? result.data.error
                 : `${errors.length} issue${errors.length === 1 ? "" : "s"} found. Fix the copy or tags and check again.`}
             </span>
@@ -498,6 +499,14 @@ export function MetaView({ data, now, onRefresh }) {
           <a className="btn btn-secondary" href="#/stream">
             Open stream
           </a>
+        </div>
+      ) : meta.status === "warn" ? (
+        <div className="card meta-live-strip meta-watch-strip" role="status">
+          <Icon name="alert" />
+          <span>
+            Meta lane watch: heartbeat {heartbeatLabel}.{" "}
+            {meta.warnings?.length ? meta.warnings.join(" ") : "Check warnings before the next action."}
+          </span>
         </div>
       ) : (
         <div className="card meta-live-strip">
@@ -752,7 +761,7 @@ export function MetaView({ data, now, onRefresh }) {
             aria-label="Meta lane usage against cap"
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-valuenow={meta.cost.percent}
+            aria-valuenow={Math.min(100, Math.max(0, meta.cost.percent))}
           >
             <span
               className={classNames("meta-cost-fill", `tone-${meta.cost.level}`)}
@@ -836,8 +845,9 @@ export function MetaView({ data, now, onRefresh }) {
             <h3>Tagging</h3>
             <p>{meta.copyLaw.tagging}</p>
             <p className="meta-muted meta-tiny">
-              Measured list floor {Number(meta.tagRules.minAudience ?? 0).toLocaleString("en-US")} audience. Max{" "}
-              {meta.tagRules.maxPost} tags in post, {meta.tagRules.maxComment} more in a later comment.
+              Tag table floor {Number(meta.tagRules.minAudience ?? 0).toLocaleString("en-US")} audience (sample values in
+              config/meta.json; wire real in-app numbers before live use). Max {meta.tagRules.maxPost} tags in post,{" "}
+              {meta.tagRules.maxComment} more in a later comment.
             </p>
           </article>
           <article className="meta-law">

@@ -6,6 +6,7 @@ import { validateMetaCopy, metaView, buildMetaState } from "../server/meta.mjs";
 const config = loadConfig();
 const cfg = config.meta;
 const seed = config.seed;
+const TAP = { "X-MC-Tap": "josh" };
 
 function youAndI(overrides = {}) {
   const template = cfg.templates.youandinotai;
@@ -352,6 +353,68 @@ test("heartbeat ingestion validates the contract and strips forbidden affiliate 
   assert.equal(badGroup.status, 422);
   assert.match(badGroup.body.error, /promotion_allowed/);
 
+  const smallTag = await sendJson(
+    s.base,
+    "POST",
+    "/api/meta/heartbeat",
+    heartbeat({ posts_live: [{ ...heartbeat().posts_live[0], tags: ["#HarleyQuinn"] }] }),
+  );
+  assert.equal(smallTag.status, 422);
+  assert.match(smallTag.body.error, /below the 1,000,000 floor/);
+
+  const badTagFormat = await sendJson(
+    s.base,
+    "POST",
+    "/api/meta/heartbeat",
+    heartbeat({ posts_live: [{ ...heartbeat().posts_live[0], tags: ["not a tag"] }] }),
+  );
+  assert.equal(badTagFormat.status, 422);
+  assert.match(badTagFormat.body.error, /one plain word/);
+
+  const instaNoImage = await sendJson(
+    s.base,
+    "POST",
+    "/api/meta/heartbeat",
+    heartbeat({
+      posts_live: [
+        { ...heartbeat().posts_live[0], platform: "Instagram", target: "@youandinotai", image: "" },
+      ],
+    }),
+  );
+  assert.equal(instaNoImage.status, 422);
+  assert.match(instaNoImage.body.error, /Instagram never posts without an image/);
+
+  const copyBypass = await sendJson(
+    s.base,
+    "POST",
+    "/api/meta/heartbeat",
+    heartbeat({
+      posts_live: [{ ...heartbeat().posts_live[0], copy: "Every donation supports the mission." }],
+    }),
+  );
+  assert.equal(copyBypass.status, 422);
+  assert.match(copyBypass.body.error, /receipt contract/);
+
+  const badBite = await sendJson(
+    s.base,
+    "POST",
+    "/api/meta/heartbeat",
+    heartbeat({ affiliate_bites: [{ ...heartbeat().affiliate_bites[0], interest: "" }] }),
+  );
+  assert.equal(badBite.status, 422);
+  assert.match(badBite.body.error, /interest/);
+
+  const badVerified = await sendJson(
+    s.base,
+    "POST",
+    "/api/meta/heartbeat",
+    heartbeat({
+      group_rule_status: [{ ...heartbeat().group_rule_status[0], lastVerifiedLive: "yesterday" }],
+    }),
+  );
+  assert.equal(badVerified.status, 422);
+  assert.match(badVerified.body.error, /lastVerifiedLive/);
+
   const ok = await sendJson(s.base, "POST", "/api/meta/heartbeat", heartbeat());
   assert.equal(ok.status, 200);
   assert.equal(ok.body.agentId, "cosmo-muse-meta");
@@ -379,6 +442,29 @@ test("heartbeat ingestion validates the contract and strips forbidden affiliate 
   assert.equal(ok.body.cleanups.length, 1, "heartbeat preserves cleanups");
   assert.equal(ok.body.weeklyReport.red, false);
   assert.equal(ok.body.counts.postsLive, 1);
+
+  const instaOk = await sendJson(
+    s.base,
+    "POST",
+    "/api/meta/heartbeat",
+    heartbeat({
+      posts_live: [
+        {
+          platform: "Instagram",
+          target: "@youandinotai",
+          url: "/posts/meta/post-301",
+          timestamp: "2026-12-22T11:05:00.000Z",
+          tags: ["#dating"],
+          commentTags: [],
+          image: "/receipts/meta/media/post-301.png",
+        },
+      ],
+    }),
+  );
+  assert.equal(instaOk.status, 200);
+  assert.equal(instaOk.body.postsLive[0].platform, "Instagram");
+  assert.equal(instaOk.body.postsLive[0].image, "/receipts/meta/media/post-301.png");
+  assert.equal(instaOk.body.postsLive[0].copy, "");
 });
 
 test("account integrity risk, cost warnings and a silent lane become red stalls", async (t) => {
@@ -389,6 +475,18 @@ test("account integrity risk, cost warnings and a silent lane become red stalls"
   const before = await getJson(s.base, "/api/meta");
   assert.equal(before.body.heartbeat.level, "ok");
   assert.equal(before.body.accountIntegrity.risk, false);
+
+  const warnOnly = await sendJson(
+    s.base,
+    "POST",
+    "/api/meta/heartbeat",
+    heartbeat({ stalls: [], cost: { used: 16.5, cap: 20, burnPerDay: 0.5, warnAtPercent: 80, unit: "USD" } }),
+  );
+  assert.equal(warnOnly.status, 200);
+  assert.equal(warnOnly.body.redStallCount, 0);
+  assert.equal(warnOnly.body.status, "warn");
+  assert.equal(warnOnly.body.cost.level, "warn");
+  assert.ok(warnOnly.body.warnings.some((warning) => /warn before the cap/i.test(warning)));
 
   const risk = await sendJson(
     s.base,
@@ -413,12 +511,16 @@ test("account integrity risk, cost warnings and a silent lane become red stalls"
     "POST",
     "/api/meta/heartbeat",
     heartbeat({
+      stalls: [],
       account_integrity: { spamAdds: 0, flags: 0, appeals: 0, cleanRecord: "clean" },
       cost: { used: 21, cap: 20, burnPerDay: 0.5, unit: "USD" },
     }),
   );
   assert.equal(over.body.cost.level, "over");
   assert.equal(over.body.cost.percent, 105);
+  assert.equal(over.body.redStallCount, 0);
+  assert.equal(over.body.status, "warn", "cost over cap is not shown as green live");
+  assert.ok(over.body.warnings.some((warning) => /cap/i.test(warning)));
 
   clock.t += 16 * 60_000;
   const silent = await getJson(s.base, "/api/meta");
@@ -467,30 +569,65 @@ test("pending card approves only exact text; denial, expiry and finalize rules h
   const card = meta.pendingCards.find((item) => item.id === "card-101");
   assert.ok(card);
 
-  const agentTap = await sendJson(s.base, "POST", "/api/meta/cards/card-101/decision", {
-    agentId: "claude-code",
+  const noTap = await sendJson(s.base, "POST", "/api/meta/cards/card-101/decision", {
     decision: "approve",
     text: card.exactText,
   });
+  assert.equal(noTap.status, 403);
+  assert.match(noTap.body.error, /tap header/);
+  const afterNoTap = await getJson(s.base, "/api/meta");
+  assert.equal(afterNoTap.body.pendingCards.some((item) => item.id === "card-101"), true);
+
+  const agentTap = await sendJson(
+    s.base,
+    "POST",
+    "/api/meta/cards/card-101/decision",
+    {
+      agentId: "claude-code",
+      decision: "approve",
+      text: card.exactText,
+    },
+    TAP,
+  );
   assert.equal(agentTap.status, 403);
   assert.match(agentTap.body.error, /Josh's one tap/);
+  const cosmosTap = await sendJson(
+    s.base,
+    "POST",
+    "/api/meta/cards/card-101/decision",
+    { agentId: "cosmo-muse-meta", decision: "approve", text: card.exactText },
+    TAP,
+  );
+  assert.equal(cosmosTap.status, 403);
   const afterAgentTap = await getJson(s.base, "/api/meta");
   assert.equal(afterAgentTap.body.pendingCards.some((item) => item.id === "card-101"), true);
 
-  const wrongText = await sendJson(s.base, "POST", "/api/meta/cards/card-101/decision", {
-    decision: "approve",
-    text: "Refund 1.00 USD to member #2048 instead.",
-  });
+  const wrongText = await sendJson(
+    s.base,
+    "POST",
+    "/api/meta/cards/card-101/decision",
+    {
+      decision: "approve",
+      text: "Refund 1.00 USD to member #2048 instead.",
+    },
+    TAP,
+  );
   assert.equal(wrongText.status, 409);
   assert.match(wrongText.body.error, /exact text/);
   assert.equal(wrongText.body.card.status, "pending");
   const afterWrong = await getJson(s.base, "/api/meta");
   assert.equal(afterWrong.body.pendingCards.some((item) => item.id === "card-101"), true);
 
-  const approved = await sendJson(s.base, "POST", "/api/meta/cards/card-101/decision", {
-    decision: "approve",
-    text: card.exactText,
-  });
+  const approved = await sendJson(
+    s.base,
+    "POST",
+    "/api/meta/cards/card-101/decision",
+    {
+      decision: "approve",
+      text: card.exactText,
+    },
+    TAP,
+  );
   assert.equal(approved.status, 200);
   assert.equal(approved.body.card.status, "approved");
   assert.equal(approved.body.card.decidedBy, "josh");
@@ -499,10 +636,16 @@ test("pending card approves only exact text; denial, expiry and finalize rules h
   assert.ok(approved.body.receipt.traceId);
   assert.match(approved.body.receipt.summary, /exact logged text/);
 
-  const again = await sendJson(s.base, "POST", "/api/meta/cards/card-101/decision", {
-    decision: "approve",
-    text: card.exactText,
-  });
+  const again = await sendJson(
+    s.base,
+    "POST",
+    "/api/meta/cards/card-101/decision",
+    {
+      decision: "approve",
+      text: card.exactText,
+    },
+    TAP,
+  );
   assert.equal(again.status, 409);
   assert.match(again.body.error, /already approved/);
 
@@ -522,9 +665,15 @@ test("pending card approves only exact text; denial, expiry and finalize rules h
   assert.equal(dm.status, 201);
   assert.equal(dm.body.card.pending, true);
   assert.equal(dm.body.receipt.agentId, "cosmo-muse-meta");
-  const denied = await sendJson(s.base, "POST", `/api/meta/cards/${dm.body.card.id}/decision`, {
-    decision: "deny",
-  });
+  const denied = await sendJson(
+    s.base,
+    "POST",
+    `/api/meta/cards/${dm.body.card.id}/decision`,
+    {
+      decision: "deny",
+    },
+    TAP,
+  );
   assert.equal(denied.status, 200);
   assert.equal(denied.body.card.status, "denied");
   assert.match(denied.body.receipt.action, /card\.direct_message\.denied/);
@@ -538,10 +687,16 @@ test("pending card approves only exact text; denial, expiry and finalize rules h
     expiresInMin: 25,
   });
   assert.equal(money.status, 201);
-  const moneyApproved = await sendJson(s.base, "POST", `/api/meta/cards/${money.body.card.id}/decision`, {
-    decision: "approve",
-    text: "Top up the Meta usage cap by 10.00 USD.",
-  });
+  const moneyApproved = await sendJson(
+    s.base,
+    "POST",
+    `/api/meta/cards/${money.body.card.id}/decision`,
+    {
+      decision: "approve",
+      text: "Top up the Meta usage cap by 10.00 USD.",
+    },
+    TAP,
+  );
   assert.equal(moneyApproved.status, 200);
   assert.match(moneyApproved.body.receipt.summary, /Finalize is the money gate/);
 
@@ -554,10 +709,16 @@ test("pending card approves only exact text; denial, expiry and finalize rules h
     expiresInMin: 0,
   });
   assert.equal(expiring.status, 201);
-  const expired = await sendJson(s.base, "POST", `/api/meta/cards/${expiring.body.card.id}/decision`, {
-    decision: "approve",
-    text: "Refund 5.00 USD to member #9001.",
-  });
+  const expired = await sendJson(
+    s.base,
+    "POST",
+    `/api/meta/cards/${expiring.body.card.id}/decision`,
+    {
+      decision: "approve",
+      text: "Refund 5.00 USD to member #9001.",
+    },
+    TAP,
+  );
   assert.equal(expired.status, 409);
   assert.match(expired.body.error, /Card expired\. Nothing was sent or posted\./);
   assert.equal(expired.body.card.status, "expired");
@@ -629,6 +790,9 @@ test("copy law blocks every public-copy defect and template rule", async (t) => 
 
   const cases = [
     [youAndI({ image: "" }), /Instagram never posts without an image/],
+    [youAndI({ image: "x" }), /Instagram never posts without an image/],
+    [youAndI({ text: `${base} Thousands of happy members trust us.` }), /user counts/i],
+    [youAndI({ text: `${base} 10% of every sale helps kids.` }), /product value only/i],
     [youAndI({ text: base.replace("Adults 18+ only. ", "") }), /adults 18\+/i],
     [youAndI({ text: `${base} Bot-Shield signs people up at signup.` }), /before they can chat/],
     [youAndI({ text: "Adults 18+ only. I built YouAndINotAI. Bot-Shield keeps things safe." }), /before they can chat/],
@@ -653,9 +817,13 @@ test("copy law blocks every public-copy defect and template rule", async (t) => 
   const recycleBase = cfg.templates.onlinerecycle.text;
   const recycleCases = [
     [onlineRecycle({ text: `${recycleBase} We also take phones and tablets.` }), /PCs and laptops only/],
+    [onlineRecycle({ text: `${recycleBase} We also take iPhones.` }), /PCs and laptops only/],
     [onlineRecycle({ text: `${recycleBase} Data wiping included.` }), /data wiping/i],
     [onlineRecycle({ text: `${recycleBase} Staffed hours are 9 to 5.` }), /staffed hours/i],
+    [onlineRecycle({ text: `${recycleBase} We are staffed 9 to 5.` }), /staffed hours/i],
+    [onlineRecycle({ text: `${recycleBase} Open daily 9 to 5.` }), /staffed hours/i],
     [onlineRecycle({ text: `${recycleBase} No landfill, ever.` }), /no landfill/i],
+    [onlineRecycle({ text: `${recycleBase} We never send anything to the landfill.` }), /no landfill/i],
     [
       onlineRecycle({
         text: "I built OnlineRecycle for PCs and laptops only. Pickups in 32776 only, unless the load is really valuable; the truck gets 13 MPG. Drop off PCs or laptops free, anytime in Sorrento 32776, no appointment.",
