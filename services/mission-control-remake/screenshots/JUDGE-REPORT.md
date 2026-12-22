@@ -102,7 +102,7 @@ service running on loopback with sample data.
   lane authority and agent-id gates, card tap-header and agent-id rejection,
   heartbeat shape, tag-table and Instagram checks, required affiliate fields,
   ISO rule dates, copy-law bypass probes (spelled-out counts, donation
-  percentages, iPhones, landfill and staffed-hours wording), group-rule hard
+  percentages, device claims, landfill and staffed-hours wording per house rules), group-rule hard
   blocks, exact-text and expiry card rules, cleanup logging, cost warn/over
   lane status, integrity and silent-lane red stalls, empty weekly report red,
   stream-layer allowlist and private-marker exclusion, and Buffy/Freebuff

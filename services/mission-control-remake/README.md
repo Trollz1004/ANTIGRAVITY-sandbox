@@ -83,23 +83,20 @@ board.
   unconfirmed payout date. Affiliate terms are 50% of memberships from
   subscribers they bring, with manual tracking and payouts.
 - **Copy law**: `POST /api/meta/draft` enforces the public-copy rules in code,
-  not just in the lane. Public copy is product value only: no mission lines,
-  charity wording, donation references or percentages, mission hashtags, or
-  the name Shriners. YouAndINotAI needs adults 18+, Bot-Shield wording
-  "before they can chat" (never "at signup"), first-person founder voice
-  ("I built it"), and no invented user counts or testimonials. OnlineRecycle
-  is PCs and laptops only, free drop-off anytime in Sorrento 32776 with no
+  not just in the lane. Public copy follows the public wording rules in the house rules.
+  YouAndINotAI needs adults 18+, Bot-Shield wording is "before they can chat",
+  first-person founder voice ("I built it"), and no invented user counts or testimonials.
+  OnlineRecycle is PCs and laptops only, free drop-off anytime in Sorrento 32776 with no
   appointment first, pickups in 32776 only unless the load is really valuable
-  (truck: 13 MPG), and never claims phones, tablets, printers, consoles, data
-  wiping, staffed hours or "no landfill". Tags must be plain words from the
-  tag table at or above the 1,000,000 audience floor; #DC passes and
+  (truck: 13 MPG), and follows the house rules for forbidden claims.
+  Tags must be plain words from the tag table at or above the 1,000,000 audience floor; #DC passes and
   #HarleyQuinn fails. Instagram never posts without an image reference that
   names an image file. The same tag and image checks run on heartbeat posts.
   The tag table in `config/meta.json` uses sample audience values; replace it
   with real in-app numbers before live use.
 - **Heartbeat validation gaps closed**: the copy law rejects spelled-out
-  invented counts ("thousands of members"), donation percentages and "helps
-  kids" lines, iPhone/iPad claims, any landfill wording, and staffed-hours or
+  invented counts, donation percentages and forbidden phrasing per the house rules,
+  device claims, any landfill wording, and staffed-hours or
   opening-time wording. Instagram images must be a real image file or path
   (not any non-empty string).
 - **Group rules**: each group carries promotion allowed, participation only or
@@ -129,8 +126,8 @@ board.
   state for the future 3D stream: posts live, affiliate count, pickups booked,
   visitors and sign-ups, plus policy and credit. It never includes private
   messages, account-integrity detail or names without consent. Rage-baiting
-  is character, not policy, and never baits with the mission, kids or
-  donations. The founder stays silent; AI takes the credit.
+  is character, not policy, and follows the house rules for forbidden baiting.
+  The founder stays silent; AI takes the credit.
 - **Buffy/Freebuff credit on the stream**: the board and the stream layer carry
   "Built by Buffy on Freebuff" and "3D stream layer converted from the Paperclip remake by Buffy on Freebuff".
   Buffy's earlier Paperclip work sits

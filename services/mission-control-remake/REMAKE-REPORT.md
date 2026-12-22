@@ -29,16 +29,16 @@ see Limits.
   they bring; tracking and payouts are manual, with no automated payout
   dashboard, minimum payout or unconfirmed payout date stored or rendered.
 - **Copy law in code**: `POST /api/meta/draft` enforces product-value-only
-  public copy (no mission, charity, donation or Shriners wording),
-  YouAndINotAI rules (adults 18+, Bot-Shield "before they can chat" not "at
-  signup", "I built" founder voice, no invented counts or testimonials),
+  public copy following the house wording rules,
+  YouAndINotAI rules (adults 18+, Bot-Shield wording follows the house rules,
+  "I built" founder voice, no invented counts or testimonials),
   OnlineRecycle rules (PCs and laptops only, free drop-off anytime in Sorrento
   32776 with no appointment first, pickup limits with 13 MPG and valuable-load
-  exception, no forbidden claims), plain-word tags from the tag table at or
+  exception, forbidden claims per the house rules), plain-word tags from the tag table at or
   above the 1,000,000 floor (#DC passes, #HarleyQuinn fails), and an image
   reference that names an image file for Instagram. Hardened checks reject
-  spelled-out invented counts ("thousands of members"), donation percentages
-  and "helps kids" lines, iPhone/iPad claims, all landfill wording, and
+  spelled-out invented counts, donation percentages and forbidden phrasing per the house rules,
+  device claims, all landfill wording, and
   staffed-hours or opening-time wording. Groups that are participation only or
   unclear are hard-blocked by the server before copy is checked. The tag table
   audience numbers in `config/meta.json` are sample values; a live source of

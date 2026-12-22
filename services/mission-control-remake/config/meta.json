@@ -54,10 +54,10 @@
     }
   },
   "copyLaw": {
-    "public": "Product value only in all public copy. No mission lines, no charity wording, no donation references or percentages, no mission hashtags in sales copy. The name Shriners never appears in public copy until a written partnership exists.",
+    "public": "Public copy follows the public wording rules in the house rules.",
     "youandinotai": [
       "Adults 18+ in every post.",
-      "Bot-Shield wording is \"before they can chat,\" never \"at signup.\"",
+      "Bot-Shield wording follows the house rules.",
       "First-person founder voice (\"I built it\") as FTC disclosure.",
       "Never invent user counts or testimonials."
     ],
@@ -66,7 +66,7 @@
       "Free drop-off anytime in Sorrento 32776, no appointment.",
       "Pickups in 32776 only unless the load is really valuable (truck: 13 MPG).",
       "Drop-off first in every lead-gen surface.",
-      "Never claim phones, tablets, printers, consoles, data wiping, staffed hours, or \"no landfill.\""
+      "Forbidden claims follow the house rules."
     ],
     "tagging": "Huge plain-word tags only, chosen by real in-app numbers. #DC (~110M) beats #HarleyQuinn (~5K). #blonde and #Cooking class tags. Small clever tags are a defect.",
     "accounts": "Original accounts only. No alts, no bots, no spam, no link-dropping in rooms that ban it. Instagram never posts without an image."
