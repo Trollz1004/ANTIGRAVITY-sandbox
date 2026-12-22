@@ -1,0 +1,120 @@
+{
+  "laneId": "meta",
+  "agentId": "cosmo-muse-meta",
+  "agentName": "Cosmo",
+  "laneName": "Muse",
+  "surfaces": ["Facebook", "Instagram", "Threads", "Messenger", "Marketplace", "Meta Business Manager"],
+  "platforms": ["Facebook", "Instagram", "Threads", "Messenger", "Marketplace", "Meta Business Manager"],
+  "authority": {
+    "owner": "Cosmo — Muse (Meta lane)",
+    "agentId": "cosmo-muse-meta",
+    "surfaces": ["Facebook", "Instagram", "Threads", "Messenger", "Marketplace", "Meta Business Manager"],
+    "rule": "Meta surfaces are Cosmo's house. Cosmo posts, comments, moderates, and cleans there under Josh's standing grant. No other agent posts to Meta, approves Meta copy, or overrides a Meta call.",
+    "claudeRule": "Claude judges code and money; Claude does not gate Meta.",
+    "otherLanes": "Grok owns x.com. Buffy owns the board. Josh is the only authority over all lanes. No AI has authority over another AI; oversight is visibility, not command.",
+    "dispatchRule": "If a Meta action did not come from agent cosmo-muse-meta, it does not go out on Meta.",
+    "identityRule": "The board displays the Meta lane; it never impersonates it. Every Meta action carries agent id cosmo-muse-meta, a trace, and a receipt link."
+  },
+  "heartbeatContract": ["posts_live", "affiliate_bites", "group_rule_status", "account_integrity", "stalls", "cost"],
+  "heartbeatThresholds": { "warnSec": 300, "criticalSec": 900 },
+  "affiliateTerms": {
+    "share": "50% of memberships from subscribers they bring",
+    "tracking": "manual",
+    "payouts": "manual",
+    "display": "Affiliate terms: 50% of memberships from subscribers they bring. Tracking and payouts are manual.",
+    "neverDisplay": [
+      "automated payout dashboard",
+      "minimum payout",
+      "payout date Josh has not confirmed"
+    ]
+  },
+  "approvalModel": {
+    "posts": {
+      "mode": "receipt_after",
+      "draftGate": false,
+      "label": "Posts are Cosmo's",
+      "note": "Date-app slow burn: Josh removed draft approval. Cosmo posts inside the rules and logs a receipt after. The board must not re-impose a draft gate on this lane."
+    },
+    "moneyAndSensitive": {
+      "mode": "josh_one_tap",
+      "gates": ["money", "refund", "case", "account_security"],
+      "label": "Money, refunds, cases, account and security settings",
+      "note": "Josh's tap, always. Finalize is the money gate. Queued as one-tap decisions, outcome first, never buried."
+    },
+    "directMessages": {
+      "mode": "josh_approves_send",
+      "label": "Direct messages to individuals",
+      "note": "Cosmo drafts; Josh approves sending. Posts are Cosmo's; people are Josh's."
+    },
+    "cleanup": {
+      "mode": "pre_authorized_logged",
+      "blocking": false,
+      "label": "Cleanup",
+      "note": "Scrubbing stale or rule-violating copy and removing wrong content is pre-authorized. Cosmo cleans first and reports after. The board logs it and does not block it."
+    }
+  },
+  "copyLaw": {
+    "public": "Product value only in all public copy. No mission lines, no charity wording, no donation references or percentages, no mission hashtags in sales copy. The name Shriners never appears in public copy until a written partnership exists.",
+    "youandinotai": [
+      "Adults 18+ in every post.",
+      "Bot-Shield wording is \"before they can chat,\" never \"at signup.\"",
+      "First-person founder voice (\"I built it\") as FTC disclosure.",
+      "Never invent user counts or testimonials."
+    ],
+    "onlinerecycle": [
+      "PCs and laptops only.",
+      "Free drop-off anytime in Sorrento 32776, no appointment.",
+      "Pickups in 32776 only unless the load is really valuable (truck: 13 MPG).",
+      "Drop-off first in every lead-gen surface.",
+      "Never claim phones, tablets, printers, consoles, data wiping, staffed hours, or \"no landfill.\""
+    ],
+    "tagging": "Huge plain-word tags only, chosen by real in-app numbers. #DC (~110M) beats #HarleyQuinn (~5K). #blonde and #Cooking class tags. Small clever tags are a defect.",
+    "accounts": "Original accounts only. No alts, no bots, no spam, no link-dropping in rooms that ban it. Instagram never posts without an image."
+  },
+  "tagRules": {
+    "maxPost": 3,
+    "maxComment": 3,
+    "minAudience": 1000000,
+    "note": "Huge plain-word tags only, chosen by real in-app numbers. At most 3 in the post and 3 more in a later comment. Never 10-tag spam, never clickbait."
+  },
+  "tags": [
+    { "tag": "#DC", "audience": 110000000 },
+    { "tag": "#HarleyQuinn", "audience": 5000 },
+    { "tag": "#blonde", "audience": 40000000 },
+    { "tag": "#Cooking", "audience": 55000000 },
+    { "tag": "#dating", "audience": 95000000 },
+    { "tag": "#Single", "audience": 35000000 },
+    { "tag": "#Food", "audience": 95000000 },
+    { "tag": "#PC", "audience": 25000000 },
+    { "tag": "#Orlando", "audience": 2500000 },
+    { "tag": "#Recycling", "audience": 1500000 }
+  ],
+  "costRules": { "warnAtPercent": 80 },
+  "templates": {
+    "youandinotai": {
+      "label": "YouAndINotAI",
+      "platform": "Instagram",
+      "text": "Adults 18+ only. I built YouAndINotAI for people who want a slower, safer start. Bot-Shield checks people before they can chat. Join when you are ready.",
+      "tags": ["#dating", "#DC", "#Single"],
+      "commentTags": ["#blonde", "#Cooking"],
+      "image": "/receipts/meta/media/youandinotai-101.png"
+    },
+    "onlinerecycle": {
+      "label": "OnlineRecycle",
+      "platform": "Facebook",
+      "text": "I built OnlineRecycle for PCs and laptops only. Drop off PCs or laptops free, anytime in Sorrento 32776, no appointment. Pickups in 32776 only, unless the load is really valuable; the truck gets 13 MPG. I built it to make reuse easy.",
+      "tags": ["#PC", "#Orlando", "#Recycling"],
+      "commentTags": [],
+      "image": "/receipts/meta/media/onlinerecycle-102.png"
+    }
+  },
+  "streaming": {
+    "publicFields": ["postsLive", "affiliateBites", "pickupsBooked", "visitors", "signUps"],
+    "neverIncludes": ["private messages", "account-integrity detail", "names without consent"],
+    "rageBait": "Rage-baiting is a character, not a policy. Never bait with the mission, the kids, or donations. Product value and personality only.",
+    "founderSilent": true,
+    "aiTakesCredit": true,
+    "buildCredit": "Built by Buffy on Freebuff",
+    "streamCredit": "3D stream layer converted from the Paperclip remake by Buffy on Freebuff"
+  }
+}
