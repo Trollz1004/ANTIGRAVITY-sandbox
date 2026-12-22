@@ -1864,49 +1864,7 @@ a.stat:hover {
   color: var(--slate);
 }
 
-/* Floating dock and mobile nav */
-.floating-dock {
-  position: fixed;
-  left: calc(50% + 144px);
-  bottom: 20px;
-  transform: translateX(-50%);
-  z-index: 35;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 9px 16px;
-  border-radius: 999px;
-  border: 1px solid rgba(157, 163, 170, 0.32);
-  background: rgba(10, 11, 13, 0.84);
-  backdrop-filter: blur(14px);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 210, 30, 0.1);
-  font-size: 15px;
-  color: var(--fog);
-  white-space: nowrap;
-}
-.dock-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-}
-.dock-sep {
-  width: 1px;
-  height: 14px;
-  background: rgba(157, 163, 170, 0.3);
-}
-.dock-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--sig);
-  text-decoration: none;
-  font-weight: 600;
-  min-height: 34px;
-  padding-left: 4px;
-}
-.dock-link:hover {
-  text-decoration: underline;
-}
+/* Mobile nav */
 .mobile-nav {
   display: none;
 }
@@ -1941,9 +1899,6 @@ a.stat:hover {
 @media (max-width: 1180px) {
   .charts-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .floating-dock {
-    display: none;
   }
 }
 

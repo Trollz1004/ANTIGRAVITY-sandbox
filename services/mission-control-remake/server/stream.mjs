@@ -55,7 +55,7 @@ export function filterStream(events, tasks, limit = 80) {
   visible.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
   return {
     events: visible.slice(0, limit),
-    visibleCount: Math.min(visible.length, limit),
+    visibleCount: visible.length,
     filteredCount,
     totalCount: (events ?? []).length,
   };

@@ -36,7 +36,7 @@ service running on loopback with sample data.
 | `desktop/settings-blocked-claude.png` | Settings after typing "Claude Board" and saving. | Error reads "The product name cannot include Claude." The saved identity stays Mission Control / Joshua's AI Company. |
 | `desktop/fleet-sample.png` | Fleet screen with a neutral sample map. | Node cards show name, role, harnesses; table shows service, node, status, lane, scope. No address, host, or port column exists. |
 | `desktop/fleet-sample-full.png` | Whole Fleet screen. | All eight sample services and two sample nodes are visible; footnote says addresses are dropped before display. |
-| `desktop/settings.png` (reference: `reference/paperclip-dashboard-desktop.png`) | Paperclip's original dashboard capture. | Kept for side-by-side comparison; not part of the shipped brand. |
+| `reference/paperclip-dashboard-desktop.png` | Paperclip's original dashboard capture. | Kept for side-by-side comparison; not part of the shipped brand. |
 | `reference/paperclip-settings-desktop.png` | Paperclip's settings capture used for the remake score. | Shows the layout that scored 99.98% desktop / 100.00% phone in the remake engine. |
 
 ## Phone pictures
@@ -68,11 +68,14 @@ service running on loopback with sample data.
   ink): body 16.1 to 1, secondary 11.2 to 1, captions `#A6ACB3` 7.9 to 1,
   yellow `#FFD21E` 12.5 to 1, ink on yellow 13.6 to 1, status text colors
   10.5 to 1 or better. Red appears as dots and borders, not body text.
-- **Automated tests**: 21 tests pass; production build passes.
-- **Server redaction**: `GET /api/fleet` against the house map returned 3
-  nodes, 31 services, 21 running, with no address, port, host, URL, or
-  connection-detail text. `GET /api/stream` returned 12 events and reported 4
-  filtered.
+- **Automated tests**: 23 tests pass; production build passes.
+- **Server redaction and stream**: `GET /api/fleet` against the house map
+  returned 3 nodes, 31 services, 21 running, with no address, port, host, URL,
+  or connection-detail text. `GET /api/stream` returned 12 events and reported
+  4 filtered on the fresh seed. Creating a task or trace adds a public event;
+  a secret-bearing trace is filtered before the browser sees it. Bad URLs and
+  bad JSON return 400 instead of failing the server; a broken fleet file
+  degrades only the Fleet panel.
 
 ## What this report does not prove
 
@@ -84,3 +87,6 @@ service running on loopback with sample data.
   key exists in this service.
 - The public deploy gate of the remake skill was skipped on purpose; there is
   no live link.
+- The remake engine score belongs to the Paperclip settings capture. The house
+  rebuild was not re-scored with the remake engine after the rebrand; it was
+  reviewed through the pictures and checks in this report.

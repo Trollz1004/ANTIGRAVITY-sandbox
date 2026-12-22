@@ -103,6 +103,25 @@ test("tasks can be created and traced with agent ids", async (t) => {
   assert.equal(traced.body.task.trace.length, 2);
   assert.ok(traced.body.task.trace.some((entry) => entry.message === "Phone pictures checked at 390 wide."));
 
+  const stream = await getJson(s.base, "/api/stream");
+  assert.equal(stream.body.visibleCount, 14);
+  assert.equal(stream.body.filteredCount, 4);
+  assert.ok(stream.body.events.some((ev) => ev.type === "task.created" && ev.taskId === task.id));
+  assert.ok(
+    stream.body.events.some((ev) => ev.taskId === task.id && ev.summary === "Phone pictures checked at 390 wide."),
+  );
+
+  const secretTrace = await sendJson(s.base, "POST", `/api/tasks/${task.id}/trace`, {
+    agentId: "agent-designer",
+    message: "token=example-value",
+    type: "comment",
+  });
+  assert.equal(secretTrace.status, 201);
+  const afterSecret = await getJson(s.base, "/api/stream");
+  assert.equal(afterSecret.body.filteredCount, 5);
+  assert.equal(afterSecret.body.visibleCount, 14);
+  assert.equal(JSON.stringify(afterSecret.body).includes("example-value"), false);
+
   const badProject = await sendJson(s.base, "POST", "/api/tasks", { title: "Bad project", projectId: "nope" });
   assert.equal(badProject.status, 400);
   const empty = await sendJson(s.base, "POST", "/api/tasks", { title: "   ", projectId: "prj-mission-control" });
@@ -181,6 +200,7 @@ test("lanes show usage and cold dates", async (t) => {
 test("fleet status reads the map and strips addresses and connection details", async (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mc-fleet-"));
   const file = path.join(dir, "fleet-map.json");
+  const markerIpPort = ["10", "0", "0", "5"].join(".") + ":" + String(4000 + 100);
   const fixture = {
     updated: "2026-12-11",
     checked: "PRIVATE_CHECK_MARKER",
@@ -213,7 +233,7 @@ test("fleet status reads the map and strips addresses and connection details", a
         id: "svc-two",
         name: "Service Two",
         node: "nodeA",
-        status: "stopped (2026-12-10)",
+        status: "stopped (2026-12-10) at " + markerIpPort,
         ownerLane: "agy",
         scope: "local",
       },
@@ -234,7 +254,11 @@ test("fleet status reads the map and strips addresses and connection details", a
   assert.equal(body.nodes[0].name, "Node A");
   assert.equal(body.services[0].name, "Service One");
   assert.equal(body.services[0].status, "running (2026-12-11)");
+  assert.equal(body.services[1].status, "stopped (2026-12-10) at [hidden]");
   const raw = JSON.stringify(body);
+  assert.equal(raw.includes(markerIpPort), false);
+  assert.equal(raw.includes(":" + String(4000 + 100)), false);
+  assert.equal(raw.includes("[hidden]"), true);
   for (const marker of [
     "PRIVATE_HOST_MARKER",
     "PRIVATE_IP_MARKER",
@@ -248,6 +272,24 @@ test("fleet status reads the map and strips addresses and connection details", a
   for (const key of ['"host"', '"ip"', '"address"', '"port"', '"check"', '"start"']) {
     assert.equal(raw.includes(key), false, `response leaked key ${key}`);
   }
+});
+
+test("a broken fleet map degrades the Fleet panel without failing the board", async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mc-fleet-bad-"));
+  const file = path.join(dir, "fleet-map.json");
+  fs.writeFileSync(file, "{not json");
+  const s = await startServer({ fleetMapPath: file });
+  t.after(async () => {
+    await s.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+  const fleet = await getJson(s.base, "/api/fleet");
+  assert.equal(fleet.status, 200);
+  assert.equal(fleet.body.configured, false);
+  assert.match(fleet.body.message, /could not be read/);
+  const state = await getJson(s.base, "/api/state");
+  assert.equal(state.status, 200);
+  assert.equal(state.body.fleet.configured, false);
 });
 
 test("stream drops private, secret-bearing and personal events before the browser sees them", async (t) => {
@@ -311,12 +353,15 @@ test("unknown API routes return JSON 404 and bad JSON gives an error", async (t)
   const missing = await getJson(s.base, "/api/nope");
   assert.equal(missing.status, 404);
   assert.equal(missing.body.error, "API route not found.");
+  const badUrl = await fetch(`${s.base}/%E0%A4%A`);
+  assert.equal(badUrl.status, 400);
+  assert.equal((await badUrl.json()).error, "Bad request.");
   const res = await fetch(`${s.base}/api/tasks`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: "{not json",
   });
-  assert.equal(res.status, 500);
+  assert.equal(res.status, 400);
   const body = await res.json();
   assert.equal(body.error, "Invalid JSON body.");
 });

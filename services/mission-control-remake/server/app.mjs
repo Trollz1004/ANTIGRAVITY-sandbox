@@ -44,7 +44,9 @@ function readBody(req) {
     req.on("data", (chunk) => {
       size += chunk.length;
       if (size > 1_000_000) {
-        reject(new Error("Body too large."));
+        const error = new Error("Body too large.");
+        error.status = 413;
+        reject(error);
         req.destroy();
         return;
       }
@@ -55,7 +57,9 @@ function readBody(req) {
       try {
         resolve(JSON.parse(Buffer.concat(chunks).toString("utf8")));
       } catch {
-        reject(new Error("Invalid JSON body."));
+        const error = new Error("Invalid JSON body.");
+        error.status = 400;
+        reject(error);
       }
     });
     req.on("error", reject);
@@ -97,12 +101,12 @@ export function createApp({ store, config, distDir, fleetMapPath = null, now = (
   return async function handler(req, res) {
     const rawUrl = req.url ?? "/";
     const [rawPath, rawQuery = ""] = rawUrl.split("?");
-    const pathname = decodeURIComponent(rawPath);
-    const query = new URLSearchParams(rawQuery);
     const time = now();
-    const state = store.get();
 
     try {
+      const pathname = decodeURIComponent(rawPath);
+      const query = new URLSearchParams(rawQuery);
+      const state = store.get();
       if (pathname.startsWith("/api/")) {
         if (req.method === "GET" && pathname === "/api/health") {
           const soak = soakReport(state, time);
@@ -269,6 +273,16 @@ export function createApp({ store, config, distDir, fleetMapPath = null, now = (
               ],
             };
             s.tasks.unshift(ticket);
+            s.events.unshift({
+              id: `evt-${id}-created`,
+              at: ts,
+              taskId: id,
+              agentId: assigneeId,
+              lane,
+              type: "task.created",
+              summary: `Ticket ${id} created on the board for ${dept?.name ?? assigneeId}.`,
+            });
+            s.events = s.events.slice(0, 500);
           });
           return sendJson(res, 201, { task: taskView(ticket) });
         }
@@ -291,16 +305,28 @@ export function createApp({ store, config, distDir, fleetMapPath = null, now = (
           const agentId = String(body.agentId ?? task.assigneeId);
           if (!state.agents.some((a) => a.id === agentId)) return sendJson(res, 400, { error: "Agent not found." });
           const ts = new Date(time).toISOString();
+          const traceType = String(body.type ?? "comment").slice(0, 24);
           store.mutate((s) => {
             const target = s.tasks.find((t) => t.id === traceMatch[1]);
+            const lane = String(body.lane ?? target.lane);
             target.trace.push({
               at: ts,
               agentId,
-              lane: String(body.lane ?? target.lane),
-              type: String(body.type ?? "comment").slice(0, 32),
+              lane,
+              type: traceType,
               message,
             });
             target.updatedAt = ts;
+            s.events.unshift({
+              id: `evt-${target.id}-trace-${target.trace.length}`,
+              at: ts,
+              taskId: target.id,
+              agentId,
+              lane,
+              type: `task.${traceType}`,
+              summary: message.slice(0, 280),
+            });
+            s.events = s.events.slice(0, 500);
           });
           return sendJson(res, 201, { task: taskView(state.tasks.find((t) => t.id === traceMatch[1])) });
         }
@@ -334,7 +360,9 @@ export function createApp({ store, config, distDir, fleetMapPath = null, now = (
       if (req.method === "HEAD") return res.end();
       return fs.createReadStream(file).pipe(res);
     } catch (error) {
-      return sendJson(res, 500, { error: error?.message ?? "Internal error." });
+      const status = error instanceof URIError ? 400 : Number.isInteger(error?.status) ? error.status : 500;
+      const message = error instanceof URIError ? "Bad request." : (error?.message ?? "Internal error.");
+      return sendJson(res, status, { error: message });
     }
   };
 }

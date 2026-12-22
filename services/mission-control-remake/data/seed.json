@@ -14,7 +14,7 @@
     { "id": "agent-cmo", "departmentId": "cmo", "heartbeatAgoSec": 65, "status": "idle", "currentTaskId": "MC-104", "lastRun": { "id": "run-mc-104", "taskId": "MC-104", "lane": "agy", "errors": [] } },
     { "id": "agent-cfo", "departmentId": "cfo", "heartbeatAgoSec": 1325, "status": "running", "currentTaskId": "MC-112", "lastRun": { "id": "run-7f3a9c", "taskId": "MC-112", "lane": "claude-code", "errors": ["waiting for signed-in payment session", "last heartbeat 22 min ago"] } },
     { "id": "agent-designer", "departmentId": "designer", "heartbeatAgoSec": 380, "status": "idle", "currentTaskId": "MC-107", "lastRun": { "id": "run-mc-107", "taskId": "MC-107", "lane": "agy", "errors": [] } },
-    { "id": "agent-engineer", "departmentId": "engineer", "heartbeatAgoSec": 50, "status": "idle", "currentTaskId": "MC-103", "lastRun": { "id": "run-mc-103", "taskId": "MC-103", "lane": "freebuff", "errors": [] } },
+    { "id": "agent-engineer", "departmentId": "engineer", "heartbeatAgoSec": 50, "status": "idle", "currentTaskId": null, "lastRun": { "id": "run-mc-90", "taskId": null, "lane": "free-claude-code", "errors": [] } },
     { "id": "agent-crm-support", "departmentId": "crm-support", "heartbeatAgoSec": 210, "status": "idle", "currentTaskId": null, "lastRun": { "id": "run-mc-100", "taskId": null, "lane": "claude-code", "errors": [] } },
     { "id": "agent-leadgen", "departmentId": "leadgen", "heartbeatAgoSec": 730, "status": "idle", "currentTaskId": null, "lastRun": { "id": "run-mc-99", "taskId": null, "lane": "agy", "errors": [] } },
     { "id": "agent-compliance-security", "departmentId": "compliance-security", "heartbeatAgoSec": 180, "status": "idle", "currentTaskId": "MC-111", "lastRun": { "id": "run-mc-111", "taskId": "MC-111", "lane": "claude-code", "errors": [] } },
@@ -41,11 +41,11 @@
     },
     {
       "id": "MC-103", "projectId": "prj-mission-control", "title": "Heartbeat stalls and one-click fix ticket", "description": "Flag a silent agent at five minutes, mark it critical at fifteen, and open a fix ticket for the engineer.",
-      "status": "in_progress", "priority": "high", "assigneeId": "agent-engineer", "agentIds": ["agent-engineer", "agent-cto"], "lane": "freebuff", "source": "wheel", "wheelTicket": "job-9", "private": false, "createdAgoMin": 240, "updatedAgoMin": 2,
+      "status": "in_progress", "priority": "high", "assigneeId": "agent-cto", "agentIds": ["agent-cto", "agent-engineer"], "lane": "codex", "source": "wheel", "wheelTicket": "job-9", "private": false, "createdAgoMin": 240, "updatedAgoMin": 2,
       "trace": [
-        { "agoMin": 240, "agentId": "agent-engineer", "lane": "freebuff", "type": "created", "runId": "run-mc-103", "message": "Ticket picked from the wheel inbox." },
-        { "agoMin": 45, "agentId": "agent-engineer", "lane": "freebuff", "type": "run", "runId": "run-mc-103", "message": "Stall check running against the sample heartbeat records." },
-        { "agoMin": 2, "agentId": "agent-engineer", "lane": "freebuff", "type": "comment", "runId": "run-mc-103", "message": "Stall thresholds wired. Fix ticket carries the run id, error lines and closing proof." }
+        { "agoMin": 240, "agentId": "agent-cto", "lane": "codex", "type": "created", "runId": "run-mc-103", "message": "Ticket picked from the wheel inbox." },
+        { "agoMin": 45, "agentId": "agent-cto", "lane": "codex", "type": "run", "runId": "run-mc-103", "message": "Stall check running against the sample heartbeat records." },
+        { "agoMin": 2, "agentId": "agent-cto", "lane": "codex", "type": "comment", "runId": "run-mc-103", "message": "Stall thresholds wired. Fix ticket carries the run id, error lines and closing proof." }
       ]
     },
     {
@@ -65,10 +65,10 @@
     },
     {
       "id": "MC-106", "projectId": "prj-mission-control", "title": "Stream feed with secret filter", "description": "Show task events and drop anything secret or private before it leaves the server.",
-      "status": "done", "priority": "high", "assigneeId": "agent-engineer", "agentIds": ["agent-engineer"], "lane": "freebuff", "source": "wheel", "wheelTicket": "job-12", "private": false, "createdAgoMin": 150, "updatedAgoMin": 34,
+      "status": "done", "priority": "high", "assigneeId": "agent-cto", "agentIds": ["agent-cto"], "lane": "codex", "source": "wheel", "wheelTicket": "job-12", "private": false, "createdAgoMin": 150, "updatedAgoMin": 34,
       "trace": [
-        { "agoMin": 150, "agentId": "agent-engineer", "lane": "freebuff", "type": "created", "runId": "run-mc-106", "message": "Ticket picked from the wheel inbox." },
-        { "agoMin": 34, "agentId": "agent-engineer", "lane": "freebuff", "type": "proof", "runId": "run-mc-106", "message": "Private, secret-bearing and personal events dropped; tests cover each pattern." }
+        { "agoMin": 150, "agentId": "agent-cto", "lane": "codex", "type": "created", "runId": "run-mc-106", "message": "Ticket picked from the wheel inbox." },
+        { "agoMin": 34, "agentId": "agent-cto", "lane": "codex", "type": "proof", "runId": "run-mc-106", "message": "Private, secret-bearing and personal events dropped; tests cover each pattern." }
       ]
     },
     {
@@ -136,12 +136,12 @@
     "gemini-cli": { "seedRuns14d": 0, "lastUsedAgoDays": 38 }
   },
   "events": [
-    { "id": "evt-01", "agoMin": 2, "taskId": "MC-103", "agentId": "agent-engineer", "lane": "freebuff", "type": "task.comment", "summary": "Stall thresholds wired: flag at five minutes, critical at fifteen." },
+    { "id": "evt-01", "agoMin": 2, "taskId": "MC-103", "agentId": "agent-cto", "lane": "codex", "type": "task.comment", "summary": "Stall thresholds wired: flag at five minutes, critical at fifteen." },
     { "id": "evt-02", "agoMin": 6, "taskId": "MC-101", "agentId": "agent-ceo", "lane": "claude-code", "type": "task.comment", "summary": "Desktop and motion score passed on the reference board." },
     { "id": "evt-03", "agoMin": 12, "taskId": "MC-101", "agentId": "agent-ceo", "lane": "claude-code", "type": "task.status", "summary": "MC-101 moved to In progress." },
     { "id": "evt-04", "agoMin": 18, "taskId": "MC-109", "agentId": "agent-cto", "lane": "codex", "type": "task.comment", "summary": "Proof folder ready for the draft pull request." },
     { "id": "evt-05", "agoMin": 25, "taskId": "MC-105", "agentId": "agent-cto", "lane": "codex", "type": "task.created", "summary": "Ticket MC-105 picked from the wheel inbox." },
-    { "id": "evt-06", "agoMin": 34, "taskId": "MC-106", "agentId": "agent-engineer", "lane": "freebuff", "type": "task.proof", "summary": "Private and secret-bearing events dropped before the feed. Tests cover each pattern." },
+    { "id": "evt-06", "agoMin": 34, "taskId": "MC-106", "agentId": "agent-cto", "lane": "codex", "type": "task.proof", "summary": "Private and secret-bearing events dropped before the feed. Tests cover each pattern." },
     { "id": "evt-07", "agoMin": 45, "taskId": "MC-107", "agentId": "agent-designer", "lane": "agy", "type": "task.proof", "summary": "Text contrast checked: body 16.1 to 1, captions 7.9 to 1." },
     { "id": "evt-08", "agoMin": 61, "taskId": "MC-102", "agentId": "agent-cto", "lane": "codex", "type": "task.comment", "summary": "Ten department cards checked against the PR 21 files." },
     { "id": "evt-09", "agoMin": 80, "taskId": "MC-108", "agentId": "agent-ceo", "lane": "claude-code", "type": "task.status", "summary": "Soak clock started. The old wheel keeps the queue." },

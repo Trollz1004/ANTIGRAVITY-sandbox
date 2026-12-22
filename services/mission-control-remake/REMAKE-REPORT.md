@@ -1,10 +1,14 @@
 # Remake report: Mission Control
 
 Outcome: Paperclip's board was captured, scored, and rebuilt as Mission Control
-for Joshua's AI Company. Every layout gate in the remake score passed. The last
-gate, a public deploy, was skipped on purpose as Josh asked, so this board runs
-on this PC only. The old wheel keeps the queue until this board holds a full
-day.
+for Joshua's AI Company. Every layout gate in the remake score passed on the
+Paperclip reference capture. The house rebuild then passed the local checks
+below. The last gate, a public deploy, was skipped on purpose as Josh asked, so
+this board runs on this PC only. The old wheel keeps the queue until this board
+holds a full day.
+
+The remake engine was not re-run against the house rebuild after the rebrand;
+see Limits.
 
 ## Remake skill result
 
@@ -48,12 +52,13 @@ How to read that result:
 
 Paperclip was cloned to `%USERPROFILE%\antigravity\paperclip` and started on
 this PC only, with local sample data and no outside AI keys. Before any agent
-could run, the board was set to:
+could run, both Paperclip agents (Claude and the default General agent) were set
+to:
 
-- Permission bypass off.
+- Permission bypass off, approval and sandbox bypass off.
 - One concurrent run.
 - 40 turns per run.
-- Agent paused (no run started).
+- Paused (no run started).
 
 The old wheel and its queue were not touched.
 
@@ -87,8 +92,10 @@ changed.
 
 ## Team wiring from pull request 21
 
-- One company with three projects. Ten department heads, each read from its
-  PR 21 card copied under `team/`.
+- One company with three projects. Ten department heads wired from the PR 21
+  cards copied under `team/`. The board records live in `config/team.json`;
+  tests check that all ten cards and soul files exist and that the key card
+  rules match (surfaces, models, lanes, run policy).
 - CEO: Claude on Claude Code headless, signed in; Sonnet hourly; Opus 5.5 to
   judge and merge.
 - CTO: Codex CLI. CMO and Designer: agy. Engineer: Free Claude Code.
@@ -116,17 +123,20 @@ changed.
    status text reach the browser. Addresses and ports are dropped and free
    text is scrubbed. Against the local copy of the house map it showed 3
    nodes, 31 services, 21 running, with no address or port leak.
-5. **Stream**: task event feed. Private flags, private visibility, private
+5. **Stream**: task event feed. Creating a task or adding a trace appends an
+   event, and fix tickets do too. Private flags, private visibility, private
    lanes, secret shapes (tokens, keys, passwords, bearer lines, private keys,
    hook query keys), email addresses, phone numbers, and private markers are
-   dropped on the server. Seed data keeps 12 of 16 events and drops 4.
+   dropped on the server before the browser sees them. Seed data keeps 12 of
+   16 events and drops 4.
 
 ## Checks run
 
-- `npm test`: 21 tests pass (API, identity validation, heartbeat and fix ticket
-  idempotence, lanes, fleet sanitization, stream filtering, wheel import, team
-  cards, NOTICE, README, stylesheet rules, repo rule scan for hosts, addresses,
-  ports, and user paths).
+- `npm test`: 23 tests pass (API, identity validation, heartbeat and fix ticket
+  idempotence, lanes, fleet sanitization including free-text address with port
+  and IPv6, broken-map degradation, stream filtering and live task events,
+  wheel import, team cards, NOTICE, README, stylesheet rules, repo rule scan
+  for hosts, addresses, ports, and user paths).
 - `npm run build`: Vite production build passes.
 - Browser click-through at desktop and phone widths: task drawer, heartbeat fix
   ticket (MC-114) and its drawer, new task modal (MC-115), and the Claude name
@@ -138,6 +148,11 @@ changed.
 
 - No public deploy (ship skipped on purpose). No live URL.
 - No agent run, no paid job, no system or security setting change.
+- The remake engine score (99.98% desktop, 100.00% phone, 99.98% motion) was
+  taken on the Paperclip settings capture, not re-run against the house
+  rebuild after the rebrand. The house rebuild was reviewed through the local
+  screenshot and judge pass, not through the remake engine. A remake-engine
+  re-score of a rebranded swap copy is still open.
 - The soak clock starts fresh on this run and has not reached 24 hours yet, so
   the old wheel stays the live queue.
 - The Fleet pictures in `screenshots/` use a neutral sample map so private

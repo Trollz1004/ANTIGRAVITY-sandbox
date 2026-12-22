@@ -848,7 +848,14 @@ function HeartbeatView({ data, now, onOpenTask, onRefresh }) {
         ) : (
           <div className="task-list">
             {fixTickets.map((t) => (
-              <TaskRow key={t.id} task={t} project={{ name: "Mission Control" }} agent={{ name: "Engineer" }} now={now} onOpen={onOpenTask} />
+              <TaskRow
+                key={t.id}
+                task={t}
+                project={{ name: data.company.projects.find((p) => p.id === t.projectId)?.name ?? t.projectId }}
+                agent={{ name: data.agents.find((a) => a.id === t.assigneeId)?.name ?? t.assigneeId }}
+                now={now}
+                onOpen={onOpenTask}
+              />
             ))}
           </div>
         )}
@@ -1130,7 +1137,10 @@ function SettingsView({ data, onSaved }) {
               type="text"
               value={productName}
               maxLength={60}
-              onChange={(e) => setProductName(e.target.value)}
+              onChange={(e) => {
+                setProductName(e.target.value);
+                if (message) setMessage(null);
+              }}
               required
             />
           </label>
@@ -1140,7 +1150,10 @@ function SettingsView({ data, onSaved }) {
               type="text"
               value={companyLine}
               maxLength={80}
-              onChange={(e) => setCompanyLine(e.target.value)}
+              onChange={(e) => {
+                setCompanyLine(e.target.value);
+                if (message) setMessage(null);
+              }}
               required
             />
           </label>
@@ -1446,7 +1459,7 @@ function NewTaskModal({ data, onClose, onCreated }) {
   );
 }
 
-function MoreSheet({ data, onClose }) {
+function MoreSheet({ onClose }) {
   const links = NAV.filter((item) => ["lanes", "fleet", "stream", "settings"].includes(item.id));
   return (
     <div className="modal-layer" role="dialog" aria-modal="true" aria-label="More sections">
@@ -1463,9 +1476,6 @@ function MoreSheet({ data, onClose }) {
             <a key={item.id} href={`#/${item.id}`} className="sheet-link" onClick={onClose}>
               <Icon name={item.icon} />
               <span>{item.label}</span>
-              {item.id === "heartbeat" && data.heartbeat.counts.critical > 0 ? (
-                <span className="nav-badge danger">{data.heartbeat.counts.critical}</span>
-              ) : null}
             </a>
           ))}
         </nav>
@@ -1606,7 +1616,7 @@ export default function App() {
       <MobileNav route={route} data={data} onMore={() => setMoreOpen(true)} />
       {selectedTask ? <TaskDrawer task={selectedTask} data={data} now={now} onClose={() => setSelectedTaskId(null)} /> : null}
       {newTaskOpen ? <NewTaskModal data={data} onClose={() => setNewTaskOpen(false)} onCreated={handleCreated} /> : null}
-      {moreOpen ? <MoreSheet data={data} onClose={() => setMoreOpen(false)} /> : null}
+      {moreOpen ? <MoreSheet onClose={() => setMoreOpen(false)} /> : null}
     </div>
   );
 }

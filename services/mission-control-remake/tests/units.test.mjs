@@ -67,6 +67,14 @@ test("fleet text sanitizer removes address shapes but keeps normal text", () => 
   assert.equal(sanitizeText(`Service at ${ip} is up`).includes(ip), false);
   assert.equal(sanitizeText(`See ${url}`).includes("example.invalid"), false);
   assert.equal(sanitizeText(`Connect ${hostPort}`).includes("example.invalid"), false);
+  const ipPort = ip + ":" + String(4000 + 100);
+  const ipPortText = sanitizeText(`Service at ${ipPort} is up`);
+  assert.equal(ipPortText.includes(ip), false);
+  assert.equal(ipPortText.includes(":" + String(4000 + 100)), false);
+  const v6 = ["fe80", "", "1"].join(":");
+  const v6Text = sanitizeText(`Listener [${v6}]:${String(4000 + 100)} and ${v6}`);
+  assert.equal(v6Text.includes("fe80"), false);
+  assert.equal(v6Text.includes(String(4000 + 100)), false);
   assert.equal(sanitizeText("Running since 2026-12-11"), "Running since 2026-12-11");
   assert.equal(sanitizeText("Checked 06:10"), "Checked 06:10");
 
@@ -81,4 +89,18 @@ test("fleet text sanitizer removes address shapes but keeps normal text", () => 
   assert.equal(raw.includes("PRIVATE_HOST_MARKER"), false);
   assert.equal(raw.includes("PRIVATE_PORT_MARKER"), false);
   assert.equal(summary.counts.running, 1);
+});
+
+test("stream visible count is not capped at the page size", () => {
+  const events = Array.from({ length: 85 }, (_, i) => ({
+    id: `e-${i}`,
+    at: new Date(Date.UTC(2026, 11, 22, 0, 0, i)).toISOString(),
+    lane: "codex",
+    summary: `Public event ${i}`,
+  }));
+  const result = filterStream(events, []);
+  assert.equal(result.visibleCount, 85);
+  assert.equal(result.events.length, 80);
+  assert.equal(result.filteredCount, 0);
+  assert.equal(result.totalCount, 85);
 });

@@ -15,8 +15,8 @@ screen).
 - `src/` - React interface built with Vite. It holds the carbon-fibre ground,
   signal yellow accent, house heart mark, inline icons and the eight screens
   (Dashboard, Tasks, Team, Heartbeat, Lanes, Fleet, Stream, Settings).
-- `config/team.json` - the ten department heads, wired from the PR 21 cards
-  also copied under `team/`. One company with projects. The CEO is Claude on
+- `config/team.json` - the ten department-head records, wired from the PR 21
+  cards copied under `team/`. One company with projects. The CEO is Claude on
   Claude Code headless, Sonnet hourly, with judging on Opus 5.5. The CTO uses
   Codex CLI. The CMO and Designer use agy. The Engineer uses Free Claude Code.
 - `config/lanes.json` - lane names and the cold-after window.

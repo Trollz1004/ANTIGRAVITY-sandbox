@@ -34,8 +34,8 @@ Parts of this service:
   written for Joshua's AI Company.
 - Team cards under team/, copied from ANTIGRAVITY-sandbox pull request 21
   (docs/mission-control/team, by the Claude Opus 5.5 lane). Same repository
-  licence. The board reads these cards as the source of the ten department
-  heads.
+  licence. The board's ten department-head records in config/team.json follow
+  these cards, and the cards stay beside them as source text.
 - The you&i heart mark, drawn after the house heart mark ruled 2026-12-20
   (docs/house/HEART-MARK.md in dream-online). The mark beats once every 1.8
   seconds and holds still under reduced motion.
