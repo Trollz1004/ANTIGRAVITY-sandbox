@@ -333,7 +333,7 @@ export function buildClaudiaStream(metaState = {}, config = {}) {
       neverIncludes: stringList(streaming.neverIncludes ?? ["private messages", "account-integrity detail", "names without consent"]),
       rageBait: String(
         streaming.rageBait ??
-          "Rage-baiting is a character, not a policy. Never bait with the mission, the kids, or donations. Product value and personality only.",
+          "Rage-baiting is a character, not a policy. Never bait with forbidden topics per house rules. Product value and personality only.",
       ),
       founderSilent: true,
       aiTakesCredit: true,

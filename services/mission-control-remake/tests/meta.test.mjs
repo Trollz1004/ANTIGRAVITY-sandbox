@@ -236,7 +236,7 @@ test("state and stream layer expose credit and filtered Claudia state only", asy
   assert.equal(layer.body.signUps, 7);
   assert.equal(layer.body.policy.founderSilent, true);
   assert.equal(layer.body.policy.aiTakesCredit, true);
-  assert.match(layer.body.policy.rageBait, /never bait with the mission, the kids, or donations/i);
+  assert.match(layer.body.policy.rageBait, /forbidden topics per house rules/i);
   assert.match(layer.body.policy.rageBait, /Product value and personality only/);
   assert.deepEqual(layer.body.policy.neverIncludes, [
     "private messages",

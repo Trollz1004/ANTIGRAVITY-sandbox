@@ -990,7 +990,7 @@ export function MetaView({ data, now, onRefresh }) {
             </ul>
             <h3>Claudia character policy</h3>
             <p>
-              Rage-baiting is a character, not a policy. She never baits with the mission, the kids, or donations.
+              Rage-baiting is a character, not a policy. She never baits with forbidden topics per house rules.
               Product value and personality only. The founder stays silent; AI takes the credit.
             </p>
           </div>

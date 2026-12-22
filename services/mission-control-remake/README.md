@@ -95,8 +95,8 @@ board.
   The tag table in `config/meta.json` uses sample audience values; replace it
   with real in-app numbers before live use.
 - **Heartbeat validation gaps closed**: the copy law rejects spelled-out
-  invented counts, donation percentages and forbidden phrasing per the house rules,
-  device claims, any landfill wording, and staffed-hours or
+  invented counts and forbidden phrasing per the house rules,
+  device claims, all landfill wording, and staffed-hours or
   opening-time wording. Instagram images must be a real image file or path
   (not any non-empty string).
 - **Group rules**: each group carries promotion allowed, participation only or

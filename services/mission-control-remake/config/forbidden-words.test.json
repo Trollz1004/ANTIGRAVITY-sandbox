@@ -1,0 +1,54 @@
+{
+  "patterns": [
+    {
+      "pattern": "shriner",
+      "flags": "i",
+      "message": "The name Shriners never appears in public copy until a written partnership exists."
+    },
+    {
+      "pattern": "\\b(mission|missions|charity|charities|charitable|donation|donations|donate|donating|non-?profit)\\b",
+      "flags": "i",
+      "message": "Public copy is product value only: no mission lines, charity wording, donation references or percentages, or mission hashtags."
+    },
+    {
+      "pattern": "#\\w*(?:mission|charity|donat)\\w*",
+      "flags": "i",
+      "message": "Public copy is product value only: no mission lines, charity wording, donation references or percentages, or mission hashtags."
+    },
+    {
+      "pattern": "\\b\\d+(?:\\.\\d+)?\\s*%\\s*(?:of|from|goes\\s+to|to)\\b",
+      "flags": "i",
+      "message": "Public copy is product value only: no mission lines, charity wording, donation references or percentages, or mission hashtags."
+    },
+    {
+      "pattern": "\\b(?:helps?|helping|supports?|supporting|funds?|funding|gives?\\s+back)\\s+(?:the\\s+)?(?:kids?|children|charity|charities|mission|donations?|non-?profits?|families)\\b",
+      "flags": "i",
+      "message": "Public copy is product value only: no mission lines, charity wording, donation references or percentages, or mission hashtags."
+    },
+    {
+      "pattern": "at\\s+sign[\\s-]?up",
+      "flags": "i",
+      "message": "Bot-Shield wording is \"before they can chat,\" never \"at signup.\""
+    },
+    {
+      "pattern": "\\b(iphones?|ipads?|phones?|smartphones?|tablets?|printers?|consoles?|game\\s+consoles?)\\b",
+      "flags": "i",
+      "message": "OnlineRecycle takes PCs and laptops only; never claim other devices."
+    },
+    {
+      "pattern": "\\bwi(?:pe|ping|ped)\\b|\\bdata\\s+(?:erase|erasing|erased|destruction)\\b|\\b(?:secure\\s+)?erase\\s+(?:data|drives?|disks?)\\b",
+      "flags": "i",
+      "message": "Never claim data wiping."
+    },
+    {
+      "pattern": "\\bstaffed\\b|\\bhours?\\b|\\bopen\\s+(?:daily|every\\s*day|\\d)|\\b\\d{1,2}\\s*(?:to|-)\\s*\\d{1,2}\\b",
+      "flags": "i",
+      "message": "Never claim staffed hours."
+    },
+    {
+      "pattern": "\\blandfill\\b",
+      "flags": "i",
+      "message": "Never claim \"no landfill.\""
+    }
+  ]
+}

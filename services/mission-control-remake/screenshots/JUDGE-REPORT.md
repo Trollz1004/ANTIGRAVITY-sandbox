@@ -101,8 +101,8 @@ service running on loopback with sample data.
 - **Automated tests**: 38 tests pass; production build passes. Meta tests cover
   lane authority and agent-id gates, card tap-header and agent-id rejection,
   heartbeat shape, tag-table and Instagram checks, required affiliate fields,
-  ISO rule dates, copy-law bypass probes (spelled-out counts, donation
-  percentages, device claims, landfill and staffed-hours wording per house rules), group-rule hard
+  ISO rule dates, copy-law bypass probes (spelled-out counts, forbidden
+  phrasing per house rules, device claims, landfill and staffed-hours wording per house rules), group-rule hard
   blocks, exact-text and expiry card rules, cleanup logging, cost warn/over
   lane status, integrity and silent-lane red stalls, empty weekly report red,
   stream-layer allowlist and private-marker exclusion, and Buffy/Freebuff

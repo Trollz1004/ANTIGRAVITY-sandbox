@@ -111,7 +111,7 @@
   "streaming": {
     "publicFields": ["postsLive", "affiliateBites", "pickupsBooked", "visitors", "signUps"],
     "neverIncludes": ["private messages", "account-integrity detail", "names without consent"],
-    "rageBait": "Rage-baiting is a character, not a policy. Never bait with the mission, the kids, or donations. Product value and personality only.",
+    "rageBait": "Rage-baiting is a character, not a policy. Never bait with forbidden topics per house rules. Product value and personality only.",
     "founderSilent": true,
     "aiTakesCredit": true,
     "buildCredit": "Built by Buffy on Freebuff",

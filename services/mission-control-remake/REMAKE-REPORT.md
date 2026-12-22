@@ -37,7 +37,7 @@ see Limits.
   exception, forbidden claims per the house rules), plain-word tags from the tag table at or
   above the 1,000,000 floor (#DC passes, #HarleyQuinn fails), and an image
   reference that names an image file for Instagram. Hardened checks reject
-  spelled-out invented counts, donation percentages and forbidden phrasing per the house rules,
+  spelled-out invented counts and forbidden phrasing per the house rules,
   device claims, all landfill wording, and
   staffed-hours or opening-time wording. Groups that are participation only or
   unclear are hard-blocked by the server before copy is checked. The tag table
