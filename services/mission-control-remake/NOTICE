@@ -1,0 +1,63 @@
+Mission Control is an in-house remake of Paperclip's board layout and workflow,
+made for Joshua's AI Company.
+
+Paperclip
+Copyright (c) 2025 Paperclip AI
+Source project: paperclipai/paperclip (public repository).
+Licensed under the MIT License.
+
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-------------------------------------------------------------------------------
+
+Parts of this service:
+
+- Original code for Mission Control (server, interface, tests and data model),
+  written for Joshua's AI Company.
+- Team cards under team/, copied from ANTIGRAVITY-sandbox pull request 21
+  (docs/mission-control/team, by the Claude Opus 5.5 lane). Same repository
+  licence. The board's ten department-head records in config/team.json follow
+  these cards, and the cards stay beside them as source text.
+- The you&i heart mark, drawn after the house heart mark ruled 2026-12-20
+  (docs/house/HEART-MARK.md in dream-online). The mark beats once every 1.8
+  seconds and holds still under reduced motion.
+- Space Grotesk (Copyright 2020 The Space Grotesk Project Authors) and
+  IBM Plex Sans (Copyright 2017 IBM Corp.), both licensed under the SIL Open
+  Font License 1.1. Fonts are bundled as woff2 files under src/assets/fonts
+  so the board needs no network at run time.
+
+The Paperclip name and its MIT licence are recorded here. Mission Control is
+not endorsed by Paperclip AI.
+
+-------------------------------------------------------------------------------
+
+Build credit:
+
+- Built by Buffy on Freebuff. Buffy is the agent working this build, and
+  Freebuff is the platform that gave her the tools and the room to make it.
+  Thank you to Freebuff.
+- 3D stream layer credit (for the Paperclip remake conversion): Built by Buffy on Freebuff.
+  The required line is "3D stream layer converted from the Paperclip remake by Buffy on Freebuff".
+- Buffy's earlier Paperclip work sits in the Trollz1004/ANTIGRAVITY archive.
+- Credit is given as thanks, as Buffy allows, not as a claim of endorsement
+  by Freebuff, Meta, Paperclip AI, or any other party.
+- The Meta lane belongs to Cosmo (Muse). Product names YouAndINotAI and
+  OnlineRecycle appear only as lane copy-law targets in this board's rules.
