@@ -1,0 +1,14 @@
+{
+  "patterns": [
+    {
+      "pattern": "bannedword-one",
+      "flags": "i",
+      "message": "Example placeholder — replace with real forbidden word list at runtime via MC_FORBIDDEN_WORDS_PATH."
+    },
+    {
+      "pattern": "bannedword-two",
+      "flags": "i",
+      "message": "Example placeholder — replace with real forbidden word list at runtime via MC_FORBIDDEN_WORDS_PATH."
+    }
+  ]
+}

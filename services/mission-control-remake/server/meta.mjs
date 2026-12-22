@@ -14,6 +14,31 @@ const HEARTBEAT_WARN_SEC = 300;
 const HEARTBEAT_CRITICAL_SEC = 900;
 const DEFAULT_WARN_PERCENT = 80;
 
+import { readFileSync } from "node:fs";
+
+/** Load the forbidden word list from an external file at runtime. */
+function loadForbiddenWords() {
+  const path = process.env.MC_FORBIDDEN_WORDS_PATH;
+  if (!path) {
+    throw new Error("MC_FORBIDDEN_WORDS_PATH environment variable is not set. The copy validator requires a path to the forbidden word list file.");
+  }
+  try {
+    const content = readFileSync(path, "utf8");
+    return JSON.parse(content);
+  } catch (error) {
+    throw new Error(`Failed to load forbidden word list from ${path}: ${error.message}`);
+  }
+}
+
+/** Get forbidden word patterns, cached after first load. */
+let forbiddenWordsCache = null;
+function getForbiddenWords() {
+  if (!forbiddenWordsCache) {
+    forbiddenWordsCache = loadForbiddenWords();
+  }
+  return forbiddenWordsCache;
+}
+
 const iso = (ms) => new Date(ms).toISOString();
 const parseTime = (value) => {
   if (typeof value === "number" && Number.isFinite(value)) return value;
@@ -675,20 +700,15 @@ export function validateMetaCopy(payload = {}, config = {}) {
   if (!text) errors.push("Public copy is required.");
   if (text.length > 2200) errors.push("Public copy must be 2200 characters or fewer.");
 
-  if (/shriner/i.test(text)) {
-    errors.push("The name Shriners never appears in public copy until a written partnership exists.");
-  }
-  if (
-    /\b(mission|missions|charity|charities|charitable|donation|donations|donate|donating|non-?profit)\b/i.test(text) ||
-    /#\w*(?:mission|charity|donat)\w*/i.test(text) ||
-    /\b\d+(?:\.\d+)?\s*%\s*(?:of|from|goes\s+to|to)\b/i.test(text) ||
-    /\b(?:helps?|helping|supports?|supporting|funds?|funding|gives?\s+back)\s+(?:the\s+)?(?:kids?|children|charity|charities|mission|donations?|non-?profits?|families)\b/i.test(
-      text,
-    )
-  ) {
-    errors.push(
-      "Public copy is product value only: no mission lines, charity wording, donation references or percentages, or mission hashtags.",
-    );
+  // Load forbidden words from external file at runtime
+  const forbidden = getForbiddenWords();
+
+  // Check for forbidden words/patterns from external list
+  for (const entry of forbidden.patterns ?? []) {
+    const regex = new RegExp(entry.pattern, entry.flags || "i");
+    if (regex.test(text)) {
+      errors.push(entry.message);
+    }
   }
   if (!/\bI built\b/i.test(text)) {
     errors.push('Use first-person founder voice ("I built it") as FTC disclosure.');

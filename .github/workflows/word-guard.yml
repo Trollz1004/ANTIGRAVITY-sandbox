@@ -1,0 +1,31 @@
+name: Word Guard
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'services/mission-control-remake/**'
+
+jobs:
+  word-guard:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/mission-control-remake
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: services/mission-control-remake/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run word guard tests
+        run: npm test
+        env:
+          MC_FORBIDDEN_WORDS_PATH: ${{ github.workspace }}/services/mission-control-remake/config/forbidden-words.example.json
