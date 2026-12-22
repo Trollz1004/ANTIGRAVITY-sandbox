@@ -112,6 +112,35 @@ test("team wiring comes from ten PR 21 cards with the right lanes and limits", (
   assert.equal(team.pipeline.length, 6);
 });
 
+test("Buffy is a direct employee agent who reports only to Josh", () => {
+  const team = JSON.parse(fs.readFileSync(path.join(root, "config", "team.json"), "utf8"));
+  const direct = team.directAgents ?? [];
+  assert.equal(direct.length, 1);
+  const buffy = direct[0];
+  assert.equal(buffy.id, "buffy");
+  assert.equal(buffy.name, "Buffy");
+  assert.equal(buffy.role, "build_agent");
+  assert.equal(buffy.reportsTo, "josh");
+  assert.equal(buffy.lane, "freebuff");
+  assert.equal(team.departments.some((d) => d.id === "buffy"), false, "Buffy is not one of the ten CEO departments");
+  assert.ok(fs.existsSync(path.join(root, buffy.card)), "missing Buffy heartbeat card");
+  assert.ok(fs.existsSync(path.join(root, buffy.soul)), "missing Buffy soul card");
+  const soul = fs.readFileSync(path.join(root, buffy.soul), "utf8");
+  assert.match(soul, /report only to Josh/i);
+  assert.match(soul, /separate from the CEO/i);
+  const seed = JSON.parse(fs.readFileSync(path.join(root, "data", "seed.json"), "utf8"));
+  const agent = seed.agents.find((a) => a.id === "agent-buffy");
+  assert.ok(agent, "missing Buffy seed agent");
+  assert.equal(agent.departmentId, "buffy");
+  assert.ok(agent.heartbeatAgoSec <= 300, "Buffy seed heartbeat is fresh");
+  const app = fs.readFileSync(path.join(root, "src", "App.jsx"), "utf8");
+  assert.match(app, /Direct to Josh/);
+  assert.match(app, /report only to Josh/i);
+  const readme = fs.readFileSync(path.join(root, "README.md"), "utf8");
+  assert.match(readme, /Direct to Josh/);
+  assert.match(readme, /reports only to Josh/i);
+});
+
 test("no hostnames, addresses or fixed ports in committed source, data or docs", () => {
   const rules = [
     { name: "loopback IPv4", re: new RegExp("\\b" + ["127", "0", "0", "1"].join("\\.") + "\\b") },

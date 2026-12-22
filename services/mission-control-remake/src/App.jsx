@@ -658,11 +658,13 @@ function TasksView({ data, now, onOpenTask }) {
 
 function TeamView({ data, now }) {
   const { execution, pipeline, departments } = data.team;
-  const nameById = new Map(departments.map((d) => [d.id, d.name]));
+  const directAgents = data.team.directAgents ?? [];
+  const nameById = new Map([...departments, ...directAgents].map((d) => [d.id, d.name]));
   const ceo = departments.find((d) => d.reportsTo === null);
   const others = departments.filter((d) => d.reportsTo !== null).sort((a, b) => a.order - b.order);
+  const reportsToLabel = (id) => (!id || id === "josh" ? "Josh, the only human authority" : nameById.get(id) ?? id);
   const renderCard = (dept, wide = false) => (
-    <article className={classNames("card dept-card", wide && "dept-ceo")} key={dept.id}>
+    <article className={classNames("card dept-card", wide && "dept-ceo", dept.reportsTo === "josh" && "dept-direct")} key={dept.id}>
       <div className="dept-head">
         <AgentBadge name={dept.name} />
         <div className="dept-title">
@@ -692,7 +694,7 @@ function TeamView({ data, now }) {
         </div>
         <div>
           <dt>Reports to</dt>
-          <dd>{dept.reportsTo ? nameById.get(dept.reportsTo) ?? dept.reportsTo : "Josh, the only human authority"}</dd>
+          <dd>{reportsToLabel(dept.reportsTo)}</dd>
         </div>
       </dl>
       <div className="dept-foot">
@@ -709,7 +711,10 @@ function TeamView({ data, now }) {
           <Icon name="shield" />
           <div>
             <h2 className="section-label">Team wiring</h2>
-            <p>{data.team.structure} Every head comes from its PR 21 card.</p>
+            <p>
+              {data.team.structure} Every head comes from its PR 21 card. Buffy is a direct employee agent, not one of
+              the ten heads.
+            </p>
           </div>
         </div>
         <ul className="policy-chips">
@@ -725,6 +730,19 @@ function TeamView({ data, now }) {
           starts no agent process.
         </p>
       </div>
+
+      {directAgents.length ? (
+        <section className="team-direct-section" aria-labelledby="direct-label">
+          <h2 className="section-label" id="direct-label">
+            Direct to Josh
+          </h2>
+          <p className="panel-note team-direct-note">
+            Employee agents who report only to Josh. They work outside the CEO's ten departments and the six-step
+            pipeline.
+          </p>
+          <div className="team-grid team-direct">{directAgents.map((dept) => renderCard(dept))}</div>
+        </section>
+      ) : null}
 
       <section aria-labelledby="org-label">
         <h2 className="section-label" id="org-label">

@@ -1233,9 +1233,16 @@ a.stat:hover {
   flex-direction: column;
   gap: 12px;
 }
-.dept-card.dept-ceo {
+.dept-card.dept-ceo,
+.dept-card.dept-direct {
   border-color: rgba(255, 210, 30, 0.34);
   box-shadow: 0 0 0 1px rgba(255, 210, 30, 0.16), 0 14px 34px rgba(0, 0, 0, 0.28);
+}
+.team-direct-section {
+  margin-top: 6px;
+}
+.team-direct-note {
+  margin: 0 0 12px;
 }
 .dept-head {
   display: flex;

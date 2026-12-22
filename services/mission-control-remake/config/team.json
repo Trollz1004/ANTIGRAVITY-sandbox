@@ -17,6 +17,24 @@
     { "step": 5, "owner": "Compliance and security", "text": "Red team, then blue team, in isolation." },
     { "step": 6, "owner": "CEO", "text": "Merge on Opus 5.5, then delete the merged branch only." }
   ],
+  "directAgents": [
+    {
+      "id": "buffy",
+      "name": "Buffy",
+      "role": "build_agent",
+      "title": "Employee agent on Freebuff · reports only to Josh",
+      "reportsTo": "josh",
+      "adapter": "freebuff",
+      "engine": "hosted",
+      "surface": "Freebuff",
+      "model": "Buffy (Freebuff build agent)",
+      "wakes": "When Josh asks",
+      "lane": "freebuff",
+      "card": "team/buffy/HEARTBEAT.md",
+      "soul": "team/buffy/SOUL.md",
+      "summary": "Builds and checks Mission Control and the future 3D stream layer. Reports only to Josh. Separate from the CEO's departments and pipeline."
+    }
+  ],
   "departments": [
     {
       "id": "ceo",

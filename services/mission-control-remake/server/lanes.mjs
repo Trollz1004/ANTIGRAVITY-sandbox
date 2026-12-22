@@ -24,7 +24,9 @@ export function laneReport(state, now) {
     const lastUsedAt = lastMs ? new Date(lastMs).toISOString() : null;
     const daysSince = lastMs ? Math.max(0, Math.floor((now - lastMs) / DAY_MS)) : null;
     const isCold = lastMs === 0 || lastMs < cutoff || runs14d === 0;
-    const owners = state.team.departments.filter((d) => d.lane === lane.id).map((d) => d.name);
+    const owners = [...state.team.departments, ...(state.team.directAgents ?? [])]
+      .filter((d) => d.lane === lane.id)
+      .map((d) => d.name);
     return {
       id: lane.id,
       label: lane.label,

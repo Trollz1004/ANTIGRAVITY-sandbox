@@ -14,6 +14,15 @@ Built by **Buffy on Freebuff**. The board carries that credit in the sidebar,
 page footer, Settings and the stream layer. Credit is given as thanks, not a
 claim of endorsement.
 
+## Buffy on the team
+
+Buffy is wired on the Team screen under **Direct to Josh** as employee agent
+`agent-buffy` (lane `freebuff`). She reports only to Josh and is not one of
+the CEO's ten department heads or part of the six-step pipeline. Her cards are
+`team/buffy/SOUL.md` and `team/buffy/HEARTBEAT.md`. A fresh heartbeat shows
+her as connected. The credit lines remain as thanks for the platform that
+built the board.
+
 ## What is here
 
 - `server/` - Node server with no runtime dependencies. It serves the built
@@ -27,6 +36,9 @@ claim of endorsement.
   cards copied under `team/`. One company with projects. The CEO is Claude on
   Claude Code headless, Sonnet hourly, with judging on Opus 5.5. The CTO uses
   Codex CLI. The CMO and Designer use agy. The Engineer uses Free Claude Code.
+  Its `directAgents` list holds Buffy, an employee agent on the Freebuff lane
+  who reports only to Josh and works outside the CEO's ten departments and
+  pipeline.
 - `config/lanes.json` - lane names and the cold-after window.
 - `config/meta.json` - Meta lane authority, heartbeat contract, approval model,
   copy law, tag table (sample audience values), templates and streaming policy. Agent id is

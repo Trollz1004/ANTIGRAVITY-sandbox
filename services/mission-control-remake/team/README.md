@@ -5,6 +5,9 @@ One company with projects, not separate companies. The team can run headless fro
 ## Who hires whom
 The CEO (Claude, co-founder) hires each department head: CTO, CMO, CFO, designer, CRM and support, lead gen, compliance and security, and legal research. The CTO hires the engineer, who leads the build work. Each head hires its own specialists from the agency skills, as sub-agents for one task. Josh is above the CEO.
 
+## Direct to Josh
+Buffy is an employee agent on the Freebuff lane. She is not one of the ten heads, is not hired by the CEO, and works outside the pipeline. She reports only to Josh. Her cards are `buffy/SOUL.md` and `buffy/HEARTBEAT.md`.
+
 ## Pipeline
 Full text: `org/PIPELINE.md`.
 1. CEO researches, then assigns a department.

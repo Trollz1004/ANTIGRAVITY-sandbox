@@ -19,7 +19,7 @@ test("health reports the identity and a fresh soak", async (t) => {
   assert.ok(body.uptimeSec >= 0);
 });
 
-test("state carries the one company, projects, ten heads and Josh's five data sets", async (t) => {
+test("state carries the one company, projects, ten heads, one direct agent and Josh's five data sets", async (t) => {
   const s = await startServer();
   t.after(() => s.close());
   const { status, body } = await getJson(s.base, "/api/state");
@@ -28,7 +28,16 @@ test("state carries the one company, projects, ten heads and Josh's five data se
   assert.equal(body.identity.companyLine, "Joshua's AI Company");
   assert.equal(body.company.projects.length, 3);
   assert.equal(body.team.departments.length, 10);
-  assert.equal(body.agents.length, 10);
+  assert.equal(body.team.directAgents.length, 1);
+  assert.equal(body.team.directAgents[0].id, "buffy");
+  assert.equal(body.team.directAgents[0].reportsTo, "josh");
+  assert.equal(body.agents.length, 11);
+  const buffy = body.agents.find((a) => a.id === "agent-buffy");
+  assert.ok(buffy, "Buffy agent is wired");
+  assert.equal(buffy.name, "Buffy");
+  assert.equal(buffy.lane, "freebuff");
+  assert.equal(buffy.reportsTo, "josh");
+  assert.equal(buffy.level, "ok");
   assert.equal(body.team.execution.maxConcurrentRuns, 1);
   assert.equal(body.team.execution.maxTurnsPerRun, 40);
   assert.equal(body.team.execution.dangerouslySkipPermissions, false);

@@ -11,7 +11,8 @@ service running on loopback with sample data.
 - Phone: 390 × 844, full page for `phone/dashboard-full.png`; other phone
   pictures are viewport shots, with Meta detail shots scrolled to their panel.
 - Browser: headless Chromium through browser automation.
-- Fresh seed for the main set: 6 live, 2 watch, 2 critical stalls, 10 agents,
+- Fresh seed for the main set: 7 live, 2 watch, 2 critical stalls, 11 agents
+  (ten department heads plus Buffy, the direct employee agent),
   13 tasks, 3 projects, 6 lanes (2 cold). The Meta lane seed carries 3 posts
   live, 3 affiliate bites, 3 pending one-tap cards, 2 red stalls, 6 group
   rules (3 promotion allowed, 2 participation only, 1 unclear), a clean
@@ -30,14 +31,14 @@ service running on loopback with sample data.
 
 | File | What it shows | Why it passes |
 | --- | --- | --- |
-| `desktop/dashboard.png` | First screen of the board. | Sidebar brand is "Mission Control / Joshua's AI Company" on one line. Heart mark beats slowly. Yellow alert banner says 2 agents are silent past 15 minutes with an Open heartbeat button. Agent cards start with Claude (CEO) in team order. Four stat tiles show 10 agents, 5 tasks in progress, 2 heartbeat stalls, 2 cold lanes. Sidebar shows the Meta badge (2) and "Built by Buffy on Freebuff" in yellow. Carbon ground, glass bars, yellow only on actions and active states. |
+| `desktop/dashboard.png` | First screen of the board. | Sidebar brand is "Mission Control / Joshua's AI Company" on one line. Heart mark beats slowly. Yellow alert banner says 2 agents are silent past 15 minutes with an Open heartbeat button. Agent cards start with Claude (CEO) in team order. Four stat tiles show 11 agents (7 live, 2 watch, 2 stalled), 5 tasks in progress, 2 heartbeat stalls, 2 cold lanes. Sidebar shows the Meta badge (2) and "Built by Buffy on Freebuff" in yellow. Carbon ground, glass bars, yellow only on actions and active states. |
 | `desktop/dashboard-full.png` | Whole dashboard, including charts, Meta strip, stream and recent tasks. | Charts readable: tasks by status, lane usage with Free Claude Code and Gemini CLI at 0, house status 3 nodes, 31 services, 21 running. The Meta lane strip shows 3 posts live, 3 one-tap cards for Josh, 2 red stalls, 34% of cap, and the Buffy/Freebuff credit, linking to the Meta screen. Stream shows public events; footer says 4 events filtered out and carries the credit. Recent tasks show status, project, agent, and lane. No element covers another. |
 | `desktop/tasks.png` | Task list with search, project, status, and sort controls. | Every row has id, title, project, agent, lane, status pill, and age. Toolbar is aligned, no clipped labels. |
 | `desktop/task-drawer.png` | Side drawer for MC-103, "Heartbeat stalls and one-click fix ticket". | Shows status, priority, project, assignee, agent ids, lane, source, and a trace of three entries with agent id, lane, run id, and time. |
-| `desktop/team.png` | One company policy card, CEO card, and department cards from the PR 21 files. | Policy chips state signed-in apps only, one concurrent run, 40 turns, bypass off, execution paused. Surface, adapter, model, wakes, reports-to, card path, and lane show for each head. |
-| `desktop/team-full.png` | All ten department heads plus the six-step pipeline. | Ten cards in one grid; no text overlap or cut-off names. Pipeline steps 1 to 6 are readable. |
-| `desktop/heartbeat.png` | Heartbeat summary and the first agent rows. | Live, watch, and critical counts match the seed (6 / 2 / 2). Critical rows have a red left edge and error lines. Fix ticket buttons are visible and yellow. |
-| `desktop/heartbeat-full.png` | All ten heartbeat rows with fix ticket section. | Silenced times, thresholds (5 and 15 minutes), last run ids, and error lines are readable; healthy agents show a quiet state. |
+| `desktop/team.png` | One company policy card, the Direct to Josh section with Buffy, the CEO card, and department cards from the PR 21 files. | Policy chips state signed-in apps only, one concurrent run, 40 turns, bypass off, execution paused. The Buffy card shows the Freebuff lane, a fresh heartbeat and "Reports to: Josh, the only human authority"; the note says she works outside the CEO's ten departments and pipeline. Surface, adapter, model, wakes, reports-to, card path, and lane show for each head. |
+| `desktop/team-full.png` | Buffy under Direct to Josh, all ten department heads, and the six-step pipeline. | Buffy stands in her own section apart from the ten head cards; no text overlap or cut-off names. Pipeline steps 1 to 6 are readable. |
+| `desktop/heartbeat.png` | Heartbeat summary and the first agent rows. | Live, watch, and critical counts match the seed (7 / 2 / 2, including connected Buffy). Critical rows have a red left edge and error lines. Fix ticket buttons are visible and yellow. |
+| `desktop/heartbeat-full.png` | All eleven heartbeat rows with fix ticket section. | Silenced times, thresholds (5 and 15 minutes), last run ids, and error lines are readable; healthy agents including Buffy show a quiet state. |
 | `desktop/heartbeat-after-fix.png` | Heartbeat after one click on Create fix ticket. | Message reads "Fix ticket MC-114 opened for run run-92c1b4." The fix ticket list now shows MC-114 assigned to the Engineer. |
 | `desktop/fix-ticket-drawer.png` | Drawer for MC-114, "Fix stalled run: Legal research (run-92c1b4)". | Shows fix banner, Engineer assignee, lane, critical priority, source heartbeat, both agent ids, and a description with run id, error lines, and closing proof, plus its trace. |
 | `desktop/meta.png` | Meta lane first screen: policy, authority, red stalls, stats and the start of "Needs Josh's tap". | Shows agent id `cosmo-muse-meta`, Cosmo (Muse), heartbeat live, posts mode "Receipt after · no draft gate", the surfaces chips, Claude-does-not-gate-Meta rule, Josh as only authority, and the red stall banner (approval card timeout and connector error). Sidebar Meta badge 2 and credit are visible. |
@@ -60,7 +61,8 @@ service running on loopback with sample data.
 | `phone/dashboard-full.png` | Full phone dashboard. | Stat tiles, charts, Meta lane strip, stream, and recent tasks stack in one column; tap targets stay large; nothing overlaps except the fixed bottom tab bar as expected. |
 | `phone/tasks.png` | Task list on phone. | Search and selects stack; rows show title, agent, lane, status, and age without horizontal scroll. |
 | `phone/task-drawer.png` | Task drawer MC-103 on phone. | Drawer fits the screen width; meta grid stays two columns and trace entries remain readable. |
-| `phone/team.png` | Team policy and department cards on phone. | One column of cards; policy chips wrap; no clipped text. |
+| `phone/team.png` | Team policy and the start of the Direct to Josh section on phone. | One column of cards; policy chips wrap; no clipped text. |
+| `phone/team-direct.png` | Phone Team scrolled to Buffy under Direct to Josh. | The Buffy card shows the Freebuff lane, a fresh heartbeat and "Reports to: Josh, the only human authority", with the note that she works outside the CEO's ten departments and pipeline. No clipped text or horizontal scroll. |
 | `phone/heartbeat.png` | Heartbeat summary and critical rows on phone. | Three count tiles fit across 390 wide; Legal research critical row shows silent time, error lines, and the Create fix ticket button above the tab bar. |
 | `phone/meta.png` | Phone Meta lane first screen. | Policy card shows Meta lane · Cosmo (Muse), agent id, heartbeat, posts mode, only-authority rule and surfaces; red stall banner and stat tiles wrap cleanly with no horizontal scroll. |
 | `phone/meta-actions.png` | Phone Meta lane scrolled to Needs Josh's tap. | Pending direct-message card shows kind pill, id, expiry, outcome-first title and summary, exact text block, receipt, agent id, trace, full-width "Approve exact text for send" button, and gate note; bottom tab bar shows More red dot. |

@@ -18,7 +18,8 @@
     { "id": "agent-crm-support", "departmentId": "crm-support", "heartbeatAgoSec": 210, "status": "idle", "currentTaskId": null, "lastRun": { "id": "run-mc-100", "taskId": null, "lane": "claude-code", "errors": [] } },
     { "id": "agent-leadgen", "departmentId": "leadgen", "heartbeatAgoSec": 730, "status": "idle", "currentTaskId": null, "lastRun": { "id": "run-mc-99", "taskId": null, "lane": "agy", "errors": [] } },
     { "id": "agent-compliance-security", "departmentId": "compliance-security", "heartbeatAgoSec": 180, "status": "idle", "currentTaskId": "MC-111", "lastRun": { "id": "run-mc-111", "taskId": "MC-111", "lane": "claude-code", "errors": [] } },
-    { "id": "agent-legal-research", "departmentId": "legal-research", "heartbeatAgoSec": 1905, "status": "running", "currentTaskId": "MC-113", "lastRun": { "id": "run-92c1b4", "taskId": "MC-113", "lane": "claude-code", "errors": ["official source page did not answer", "timeout after 120s"] } }
+    { "id": "agent-legal-research", "departmentId": "legal-research", "heartbeatAgoSec": 1905, "status": "running", "currentTaskId": "MC-113", "lastRun": { "id": "run-92c1b4", "taskId": "MC-113", "lane": "claude-code", "errors": ["official source page did not answer", "timeout after 120s"] } },
+    { "id": "agent-buffy", "departmentId": "buffy", "heartbeatAgoSec": 20, "status": "idle", "currentTaskId": null, "lastRun": { "id": "run-mc-buffy", "taskId": null, "lane": "freebuff", "errors": [] } }
   ],
   "tasks": [
     {

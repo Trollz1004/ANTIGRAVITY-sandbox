@@ -72,6 +72,12 @@ see Limits.
   room to build this board; credit is thanks, not an endorsement claim.
   Buffy's earlier Paperclip work sits in the Trollz1004/ANTIGRAVITY archive
   (checked against the archive search results).
+- **Buffy as an employee agent**: `config/team.json` carries a `directAgents`
+  list with Buffy (`agent-buffy`, lane `freebuff`). She reports only to Josh
+  and is separate from the CEO's ten departments and six-step pipeline. Her
+  cards are `team/buffy/SOUL.md` and `team/buffy/HEARTBEAT.md`; the seed gives
+  her a fresh heartbeat so the board shows her connected. The Team screen
+  shows her in a **Direct to Josh** section above the CEO org.
 
 ## Remake skill result
 
@@ -159,6 +165,10 @@ changed.
   cards copied under `team/`. The board records live in `config/team.json`;
   tests check that all ten cards and soul files exist and that the key card
   rules match (surfaces, models, lanes, run policy).
+- Buffy is a direct employee agent on the Freebuff lane. She reports only to
+  Josh and works outside the CEO's ten departments and pipeline. Tests check
+  her reporting line, lane, cards, fresh seed heartbeat and the Direct to Josh
+  section.
 - CEO: Claude on Claude Code headless, signed in; Sonnet hourly; Opus 5.5 to
   judge and merge.
 - CTO: Codex CLI. CMO and Designer: agy. Engineer: Free Claude Code.

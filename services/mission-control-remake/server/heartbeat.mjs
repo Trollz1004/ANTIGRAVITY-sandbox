@@ -38,7 +38,7 @@ export function heartbeatView(agent, teamById, now) {
 }
 
 export function heartbeatReport(state, now) {
-  const teamById = new Map(state.team.departments.map((d) => [d.id, d]));
+  const teamById = new Map([...state.team.departments, ...(state.team.directAgents ?? [])].map((d) => [d.id, d]));
   const agents = state.agents.map((a) => heartbeatView(a, teamById, now));
   agents.sort((a, b) => b.silentSec - a.silentSec);
   const counts = {
@@ -57,7 +57,7 @@ export function heartbeatReport(state, now) {
 export function createFixTicket(state, agentId, now) {
   const agent = state.agents.find((a) => a.id === agentId);
   if (!agent) return { status: 404, error: "Agent not found." };
-  const teamById = new Map(state.team.departments.map((d) => [d.id, d]));
+  const teamById = new Map([...state.team.departments, ...(state.team.directAgents ?? [])].map((d) => [d.id, d]));
   const view = heartbeatView(agent, teamById, now);
   if (!view.stalled) return { status: 409, error: "Agent is not stalled. No fix ticket needed." };
 
