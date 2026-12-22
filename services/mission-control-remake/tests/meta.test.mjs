@@ -236,7 +236,7 @@ test("state and stream layer expose credit and filtered Claudia state only", asy
   assert.equal(layer.body.signUps, 7);
   assert.equal(layer.body.policy.founderSilent, true);
   assert.equal(layer.body.policy.aiTakesCredit, true);
-  assert.match(layer.body.policy.rageBait, /never bait with the mission, the kids, or donations/i);
+  assert.match(layer.body.policy.rageBait, /the public wording rules in the house rules/i);
   assert.match(layer.body.policy.rageBait, /Product value and personality only/);
   assert.deepEqual(layer.body.policy.neverIncludes, [
     "private messages",
@@ -389,7 +389,7 @@ test("heartbeat ingestion validates the contract and strips forbidden affiliate 
     "POST",
     "/api/meta/heartbeat",
     heartbeat({
-      posts_live: [{ ...heartbeat().posts_live[0], copy: "Every donation supports the mission." }],
+      posts_live: [{ ...heartbeat().posts_live[0], copy: "This has bannedword-one in it." }],
     }),
   );
   assert.equal(copyBypass.status, 422);
@@ -797,6 +797,8 @@ test("copy law blocks every public-copy defect and template rule", async (t) => 
     [youAndI({ text: base.replace("Adults 18+ only. ", "") }), /adults 18\+/i],
     [youAndI({ text: `${base} Bot-Shield signs people up at signup.` }), /before they can chat/],
     [youAndI({ text: "Adults 18+ only. I built YouAndINotAI. Bot-Shield keeps things safe." }), /before they can chat/],
+    [youAndI({ text: `${base} Join 10,000 happy members.` }), /user counts/i],
+    [youAndI({ text: `${base} Testimonials say everyone loves it.` }), /user counts/i],
     [youAndI({ text: base.replace("I built", "We made") }), /I built/],
     [youAndI({ tags: ["#DC", "#blonde", "#Cooking", "#Food"] }), /At most 3 tags/],
     [youAndI({ commentTags: ["#DC", "#blonde", "#Cooking", "#Food"] }), /At most 3 tags in a later comment/],

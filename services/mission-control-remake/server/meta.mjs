@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 export const META_AGENT_ID = "cosmo-muse-meta";
 export const META_REQUIRED_HEARTBEAT = [
   "posts_live",
@@ -13,8 +15,6 @@ export const META_CARD_KINDS = ["money", "refund", "case", "account_security", "
 const HEARTBEAT_WARN_SEC = 300;
 const HEARTBEAT_CRITICAL_SEC = 900;
 const DEFAULT_WARN_PERCENT = 80;
-
-import { readFileSync } from "node:fs";
 
 /** Load the forbidden word list from an external file at runtime. */
 function loadForbiddenWords() {
@@ -333,7 +333,7 @@ export function buildClaudiaStream(metaState = {}, config = {}) {
       neverIncludes: stringList(streaming.neverIncludes ?? ["private messages", "account-integrity detail", "names without consent"]),
       rageBait: String(
         streaming.rageBait ??
-          "Rage-baiting is a character, not a policy. Never bait with the mission, the kids, or donations. Product value and personality only.",
+          "Rage-baiting is a character, not a policy. Stay inside the public wording rules in the house rules. Product value and personality only.",
       ),
       founderSilent: true,
       aiTakesCredit: true,
