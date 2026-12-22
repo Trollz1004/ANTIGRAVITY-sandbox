@@ -1,4 +1,5 @@
 import { nextTaskId } from "./store.mjs";
+import { teamMembers, isDirectAgent } from "../shared/team.mjs";
 
 export const HEARTBEAT_WARN_SEC = 300;
 export const HEARTBEAT_CRITICAL_SEC = 900;
@@ -38,7 +39,7 @@ export function heartbeatView(agent, teamById, now) {
 }
 
 export function heartbeatReport(state, now) {
-  const teamById = new Map([...state.team.departments, ...(state.team.directAgents ?? [])].map((d) => [d.id, d]));
+  const teamById = new Map(teamMembers(state.team).map((d) => [d.id, d]));
   const agents = state.agents.map((a) => heartbeatView(a, teamById, now));
   agents.sort((a, b) => b.silentSec - a.silentSec);
   const counts = {
@@ -57,9 +58,12 @@ export function heartbeatReport(state, now) {
 export function createFixTicket(state, agentId, now) {
   const agent = state.agents.find((a) => a.id === agentId);
   if (!agent) return { status: 404, error: "Agent not found." };
-  const teamById = new Map([...state.team.departments, ...(state.team.directAgents ?? [])].map((d) => [d.id, d]));
+  const teamById = new Map(teamMembers(state.team).map((d) => [d.id, d]));
   const view = heartbeatView(agent, teamById, now);
   if (!view.stalled) return { status: 409, error: "Agent is not stalled. No fix ticket needed." };
+  if (isDirectAgent(view)) {
+    return { status: 409, error: "Direct agent reports only to Josh. No fix ticket goes to the CEO's Engineer." };
+  }
 
   const runId = agent.lastRun?.id ?? `run-${agent.id}`;
   const existing = state.tasks.find(

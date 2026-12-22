@@ -189,6 +189,57 @@ test("heartbeat flags stalls and one click opens one fix ticket per run", async 
   assert.equal(after.body.counts.critical, 1);
 });
 
+test("Buffy is a direct agent, takes a board task on the freebuff lane, and stays off the CEO pipeline", async (t) => {
+  const s = await startServer();
+  t.after(() => s.close());
+  const team = await getJson(s.base, "/api/team");
+  assert.equal(team.status, 200);
+  assert.equal(team.body.departments.length, 10);
+  assert.equal(team.body.departments.some((d) => d.id === "buffy"), false);
+  assert.equal(team.body.directAgents.length, 1);
+  assert.equal(team.body.directAgents[0].id, "buffy");
+  assert.equal(team.body.directAgents[0].reportsTo, "josh");
+  assert.equal(team.body.directAgents[0].lane, "freebuff");
+  assert.equal(team.body.directAgents[0].heartbeat.level, "ok");
+
+  const created = await sendJson(s.base, "POST", "/api/tasks", {
+    title: "Check the Buffy assignment path",
+    projectId: "prj-mission-control",
+    assigneeId: "agent-buffy",
+  });
+  assert.equal(created.status, 201);
+  assert.equal(created.body.task.assigneeId, "agent-buffy");
+  assert.equal(created.body.task.lane, "freebuff");
+  assert.deepEqual(created.body.task.agentIds, ["agent-buffy"]);
+
+  const lanes = await getJson(s.base, "/api/lanes");
+  const freebuff = lanes.body.lanes.find((lane) => lane.id === "freebuff");
+  assert.ok(freebuff.owners.includes("Buffy"));
+});
+
+test("a stalled direct agent stays with Josh and gets no auto fix ticket", async (t) => {
+  let clock = Date.now();
+  const s = await startServer({ now: () => clock });
+  t.after(() => s.close());
+  clock += 16 * 60 * 1000;
+  const hb = await getJson(s.base, "/api/heartbeat");
+  const buffy = hb.body.agents.find((a) => a.id === "agent-buffy");
+  assert.equal(buffy.level, "critical");
+  assert.equal(buffy.reportsTo, "josh");
+  const before = (await getJson(s.base, "/api/tasks")).body.tasks.length;
+
+  const fix = await sendJson(s.base, "POST", "/api/heartbeat/fix", { agentId: "agent-buffy" });
+  assert.equal(fix.status, 409);
+  assert.match(fix.body.error, /reports only to Josh/i);
+  const after = await getJson(s.base, "/api/tasks");
+  assert.equal(after.body.tasks.length, before);
+
+  const beat = await sendJson(s.base, "POST", "/api/heartbeat", { agentId: "agent-buffy" });
+  assert.equal(beat.status, 200);
+  const fresh = await getJson(s.base, "/api/heartbeat");
+  assert.equal(fresh.body.agents.find((a) => a.id === "agent-buffy").level, "ok");
+});
+
 test("lanes show usage and cold dates", async (t) => {
   const s = await startServer();
   t.after(() => s.close());

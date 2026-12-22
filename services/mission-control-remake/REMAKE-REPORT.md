@@ -76,8 +76,13 @@ see Limits.
   list with Buffy (`agent-buffy`, lane `freebuff`). She reports only to Josh
   and is separate from the CEO's ten departments and six-step pipeline. Her
   cards are `team/buffy/SOUL.md` and `team/buffy/HEARTBEAT.md`; the seed gives
-  her a fresh heartbeat so the board shows her connected. The Team screen
-  shows her in a **Direct to Josh** section above the CEO org.
+  her a fresh heartbeat so the board shows her connected at first start, and
+  it ages like every seed heartbeat until she posts `POST /api/heartbeat`
+  with `agentId: "agent-buffy"`. The Team screen shows her in a **Direct to
+  Josh** section above the CEO org. The New task assignee list includes her,
+  tasks assigned to `agent-buffy` land on the `freebuff` lane, and a stalled
+  direct agent gets no auto fix ticket to the CEO's Engineer (the board keeps
+  her stall with Josh).
 
 ## Remake skill result
 
@@ -167,8 +172,10 @@ changed.
   rules match (surfaces, models, lanes, run policy).
 - Buffy is a direct employee agent on the Freebuff lane. She reports only to
   Josh and works outside the CEO's ten departments and pipeline. Tests check
-  her reporting line, lane, cards, fresh seed heartbeat and the Direct to Josh
-  section.
+  her reporting line, lane, cards, fresh seed heartbeat, the Direct to Josh
+  section, her place in the New task assignee list, a board task assigned to
+  `agent-buffy` landing on the `freebuff` lane, and that a stalled direct
+  agent opens no auto fix ticket.
 - CEO: Claude on Claude Code headless, signed in; Sonnet hourly; Opus 5.5 to
   judge and merge.
 - CTO: Codex CLI. CMO and Designer: agy. Engineer: Free Claude Code.
@@ -187,7 +194,8 @@ changed.
 2. **Heartbeat**: live, watch (5 minutes), and critical stalls (15 minutes).
    Critical stalls are red rows. One click opens a fix ticket for the Engineer
    with the run id, error lines, and closing proof. A repeat click returns the
-   same open ticket; a healthy agent gets no ticket.
+   same open ticket; a healthy agent gets no ticket. Direct agents are exempt:
+   a Buffy stall stays with Josh and opens no ticket.
 3. **Lanes**: runs in 14 days, tasks touched, last-used date, and a cold flag
    after 14 days. Seed data shows two cold lanes: Free Claude Code (21 days)
    and Gemini CLI (38 days).
@@ -205,8 +213,8 @@ changed.
 
 ## Checks run
 
-- `npm test`: 35 tests pass (API, identity validation, heartbeat and fix ticket
-  idempotence, lanes, fleet sanitization including free-text address with port
+- `npm test`: 38 tests pass (API, identity validation, heartbeat and fix ticket
+  idempotence, direct-agent assignment and stall routing, lanes, fleet sanitization including free-text address with port
   and IPv6, broken-map degradation, stream filtering and live task events,
   wheel import, team cards, Meta authority, heartbeat contract including tag,
   Instagram, affiliate field and ISO date checks, copy-law bypass probes,
