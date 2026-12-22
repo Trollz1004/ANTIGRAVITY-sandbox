@@ -52,6 +52,37 @@ test("README explains the board, the run policy and the old wheel", () => {
   assert.match(readme, /one concurrent run/i);
   assert.match(readme, /forty turns|40 turns/i);
   assert.match(readme, /old wheel/i);
+  assert.match(readme, /cosmo-muse-meta/);
+  assert.match(readme, /before they can chat/);
+  assert.match(readme, /13 MPG/);
+});
+
+test("Buffy and Freebuff credit is wired on the board, stream layer and docs", () => {
+  const credit = JSON.parse(fs.readFileSync(path.join(root, "config", "credit.json"), "utf8"));
+  assert.equal(credit.agent, "Buffy");
+  assert.equal(credit.platform, "Freebuff");
+  assert.equal(credit.line, "Built by Buffy on Freebuff");
+  assert.equal(credit.streamLine, "3D stream layer converted from the Paperclip remake by Buffy on Freebuff");
+  assert.match(credit.thanks, /Freebuff/);
+  const metaCfg = JSON.parse(fs.readFileSync(path.join(root, "config", "meta.json"), "utf8"));
+  assert.equal(metaCfg.agentId, "cosmo-muse-meta");
+  assert.equal(metaCfg.streaming.buildCredit, credit.line);
+  assert.equal(metaCfg.streaming.streamCredit, credit.streamLine);
+  const app = fs.readFileSync(path.join(root, "src", "App.jsx"), "utf8");
+  assert.match(app, /Built by Buffy on Freebuff/);
+  assert.match(app, /data\.credit\?\.line/);
+  const metaView = fs.readFileSync(path.join(root, "src", "MetaView.jsx"), "utf8");
+  assert.match(metaView, /Credit on the board and the 3D stream layer/);
+  assert.match(metaView, /stream\.streamCredit/);
+  assert.match(metaView, /Built by Buffy on Freebuff/);
+  const readme = fs.readFileSync(path.join(root, "README.md"), "utf8");
+  assert.match(readme, /Built by \*\*Buffy on Freebuff\*\*|Built by Buffy on Freebuff/);
+  assert.match(readme, /3D stream layer converted from the Paperclip remake by Buffy on Freebuff/);
+  assert.match(readme, /Trollz1004\/ANTIGRAVITY/);
+  const notice = fs.readFileSync(path.join(root, "NOTICE"), "utf8");
+  assert.match(notice, /Built by Buffy on Freebuff/);
+  assert.match(notice, /3D stream layer converted from the Paperclip remake by Buffy on Freebuff/);
+  assert.match(notice, /not as a claim of endorsement/);
 });
 
 test("team wiring comes from ten PR 21 cards with the right lanes and limits", () => {

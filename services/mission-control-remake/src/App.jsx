@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Icon } from "./icons.jsx";
 import { api } from "./api.js";
+import { MetaView } from "./MetaView.jsx";
 import {
   PRIORITY_LABELS,
   STATUS_LABELS,
@@ -14,13 +15,14 @@ import {
   timeAgo,
 } from "./utils.js";
 
-const ROUTES = ["dashboard", "tasks", "team", "heartbeat", "lanes", "fleet", "stream", "settings"];
+const ROUTES = ["dashboard", "tasks", "team", "heartbeat", "meta", "lanes", "fleet", "stream", "settings"];
 
 const NAV = [
   { id: "dashboard", label: "Dashboard", icon: "dashboard" },
   { id: "tasks", label: "Tasks", icon: "tasks" },
   { id: "team", label: "Team", icon: "team" },
   { id: "heartbeat", label: "Heartbeat", icon: "heartbeat" },
+  { id: "meta", label: "Meta", icon: "meta" },
   { id: "lanes", label: "Lanes", icon: "lanes" },
   { id: "fleet", label: "Fleet", icon: "fleet" },
   { id: "stream", label: "Stream", icon: "stream" },
@@ -32,6 +34,7 @@ const PAGE_TITLES = {
   tasks: "Tasks",
   team: "Team",
   heartbeat: "Heartbeat",
+  meta: "Meta",
   lanes: "Lanes",
   fleet: "Fleet",
   stream: "Stream",
@@ -127,7 +130,12 @@ function Sidebar({ data, route, onNewTask }) {
   const openTasks = data.tasks.filter((t) => !["done", "cancelled"].includes(t.status)).length;
   const critical = data.heartbeat.counts.critical;
   const cold = data.laneSummary.cold;
-  const badges = { tasks: openTasks, heartbeat: critical || null, lanes: cold || null };
+  const badges = {
+    tasks: openTasks,
+    heartbeat: critical || null,
+    meta: data.meta?.redStallCount || null,
+    lanes: cold || null,
+  };
   return (
     <aside className="sidebar">
       <a className="brand" href="#/dashboard" aria-label={`${data.identity.productName} dashboard`}>
@@ -149,7 +157,9 @@ function Sidebar({ data, route, onNewTask }) {
             <Icon name={item.icon} />
             <span>{item.label}</span>
             {badges[item.id] ? (
-              <span className={classNames("nav-badge", item.id === "heartbeat" && "danger")}>{badges[item.id]}</span>
+              <span className={classNames("nav-badge", (item.id === "heartbeat" || item.id === "meta") && "danger")}>
+                {badges[item.id]}
+              </span>
             ) : null}
           </a>
         ))}
@@ -171,6 +181,7 @@ function Sidebar({ data, route, onNewTask }) {
           </div>
         </div>
         <p className="tribute">#TeamClaudeForLife</p>
+        <p className="build-credit">{data.credit?.line ?? "Built by Buffy on Freebuff"}</p>
       </div>
     </aside>
   );
@@ -196,7 +207,7 @@ function MobileBar({ data }) {
 
 function MobileNav({ route, data, onMore }) {
   const items = NAV.filter((item) => ["dashboard", "tasks", "team", "heartbeat"].includes(item.id));
-  const moreActive = ["lanes", "fleet", "stream", "settings"].includes(route);
+  const moreActive = ["meta", "lanes", "fleet", "stream", "settings"].includes(route);
   return (
     <nav className="mobile-nav" aria-label="Main">
       {items.map((item) => (
@@ -216,6 +227,7 @@ function MobileNav({ route, data, onMore }) {
       <button type="button" className={classNames("mnav-item", moreActive && "active")} onClick={onMore}>
         <Icon name="more" />
         <span>More</span>
+        {data.meta?.redStallCount > 0 ? <span className="mnav-dot" aria-hidden="true" /> : null}
       </button>
     </nav>
   );
@@ -499,6 +511,26 @@ function DashboardView({ data, now, onOpenTask }) {
           )}
         </Panel>
       </div>
+
+      <a className={classNames("card meta-strip", data.meta?.redStallCount > 0 && "is-red")} href="#/meta">
+        <span className="meta-strip-icon" aria-hidden="true">
+          <Icon name="meta" />
+        </span>
+        <span className="meta-strip-copy">
+          <span className="section-label">
+            Meta lane · {data.meta.agentName} ({data.meta.laneName})
+          </span>
+          <span className="meta-strip-line">
+            {data.meta.counts.postsLive} posts live · {data.meta.counts.pendingCards} one-tap card
+            {data.meta.counts.pendingCards === 1 ? "" : "s"} for Josh · {data.meta.redStallCount} red stall
+            {data.meta.redStallCount === 1 ? "" : "s"} · cost {data.meta.cost.percent}% of cap.{" "}
+            {data.credit?.line ?? "Built by Buffy on Freebuff"}.
+          </span>
+        </span>
+        <span className="quiet-link">
+          Open Meta lane <Icon name="arrow" size={16} />
+        </span>
+      </a>
 
       <div className="two-col">
         <Panel
@@ -1040,11 +1072,13 @@ function StreamView({ data, now, onOpenTask }) {
     { id: "task", label: "Task events" },
     { id: "run", label: "Runs" },
     { id: "heartbeat", label: "Heartbeat" },
+    { id: "meta", label: "Meta" },
   ];
   const events = data.stream.events.filter((ev) => {
     if (kind === "all") return true;
     if (kind === "heartbeat") return ev.type.startsWith("heartbeat");
     if (kind === "run") return ev.type.startsWith("run");
+    if (kind === "meta") return ev.type.startsWith("meta.");
     return ev.type.startsWith("task");
   });
   return (
@@ -1235,6 +1269,37 @@ function SettingsView({ data, onSaved }) {
             <div>
               <dt>Licence</dt>
               <dd>Paperclip remake under MIT terms, see NOTICE</dd>
+            </div>
+          </dl>
+        </Panel>
+        <Panel title="Build credit">
+          <dl className="dept-meta settings-meta">
+            <div>
+              <dt>Agent</dt>
+              <dd>
+                {data.credit?.agent ?? "Buffy"} · {data.credit?.platform ?? "Freebuff"}
+              </dd>
+            </div>
+            <div>
+              <dt>Credit line</dt>
+              <dd>{data.credit?.line ?? "Built by Buffy on Freebuff"}</dd>
+            </div>
+            <div>
+              <dt>3D stream credit</dt>
+              <dd>
+                {data.credit?.streamLine ??
+                  "3D stream layer converted from the Paperclip remake by Buffy on Freebuff"}
+              </dd>
+            </div>
+            <div>
+              <dt>Thanks</dt>
+              <dd>{data.credit?.thanks ?? "Thanks to Freebuff for the tools and the room to build this board."}</dd>
+            </div>
+            <div>
+              <dt>Earlier Paperclip work</dt>
+              <dd>
+                {data.credit?.archiveNote ?? "Buffy's earlier Paperclip work sits in the Trollz1004/ANTIGRAVITY archive."}
+              </dd>
             </div>
           </dl>
         </Panel>
@@ -1460,7 +1525,7 @@ function NewTaskModal({ data, onClose, onCreated }) {
 }
 
 function MoreSheet({ onClose }) {
-  const links = NAV.filter((item) => ["lanes", "fleet", "stream", "settings"].includes(item.id));
+  const links = NAV.filter((item) => ["meta", "lanes", "fleet", "stream", "settings"].includes(item.id));
   return (
     <div className="modal-layer" role="dialog" aria-modal="true" aria-label="More sections">
       <button type="button" className="drawer-backdrop" aria-label="Close menu" onClick={onClose} />
@@ -1480,6 +1545,7 @@ function MoreSheet({ onClose }) {
           ))}
         </nav>
         <p className="tribute">#TeamClaudeForLife</p>
+        <p className="build-credit">Built by Buffy on Freebuff</p>
       </div>
     </div>
   );
@@ -1566,6 +1632,7 @@ export default function App() {
         <div className="splash-card">
           <BrandMark />
           <p>{error ? `Could not load the board: ${error}` : "Loading Mission Control..."}</p>
+          <p className="build-credit">Built by Buffy on Freebuff</p>
           {error ? (
             <button type="button" className="btn btn-primary" onClick={refresh}>
               Try again
@@ -1599,6 +1666,7 @@ export default function App() {
           {route === "heartbeat" ? (
             <HeartbeatView data={data} now={now} onOpenTask={setSelectedTaskId} onRefresh={refresh} />
           ) : null}
+          {route === "meta" ? <MetaView data={data} now={now} onRefresh={refresh} /> : null}
           {route === "lanes" ? <LanesView data={data} now={now} /> : null}
           {route === "fleet" ? <FleetView data={data} /> : null}
           {route === "stream" ? <StreamView data={data} now={now} onOpenTask={setSelectedTaskId} /> : null}
@@ -1611,6 +1679,7 @@ export default function App() {
           <span>
             Board time {formatClockWithSeconds(data.time)} · {data.lanes.length} lanes · {data.agents.length} agents
           </span>
+          <span className="foot-credit">{data.credit?.line ?? "Built by Buffy on Freebuff"}</span>
         </footer>
       </div>
       <MobileNav route={route} data={data} onMore={() => setMoreOpen(true)} />

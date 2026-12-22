@@ -18,6 +18,8 @@ const configDir = path.join(root, "config");
 const identityDefault = readJson(path.join(configDir, "identity.json"));
 const team = readJson(path.join(configDir, "team.json"));
 const lanes = readJson(path.join(configDir, "lanes.json"));
+const meta = readJson(path.join(configDir, "meta.json"));
+const credit = readJson(path.join(configDir, "credit.json"));
 const seed = readJson(path.join(root, "data", "seed.json"));
 
 const dataDir = process.env.MC_DATA_DIR
@@ -33,7 +35,7 @@ if (process.env.WHEEL_INBOX_DIR) {
 
 const handler = createApp({
   store,
-  config: { identityDefault, team, lanes },
+  config: { identityDefault, team, lanes, meta, credit },
   distDir: path.join(root, "dist"),
   fleetMapPath: process.env.FLEET_MAP_PATH ? path.resolve(process.env.FLEET_MAP_PATH) : null,
 });

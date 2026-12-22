@@ -14,6 +14,8 @@ export function loadConfig() {
     identity: JSON.parse(fs.readFileSync(path.join(configDir, "identity.json"), "utf8")),
     team: JSON.parse(fs.readFileSync(path.join(configDir, "team.json"), "utf8")),
     lanes: JSON.parse(fs.readFileSync(path.join(configDir, "lanes.json"), "utf8")),
+    meta: JSON.parse(fs.readFileSync(path.join(configDir, "meta.json"), "utf8")),
+    credit: JSON.parse(fs.readFileSync(path.join(configDir, "credit.json"), "utf8")),
     seed: JSON.parse(fs.readFileSync(path.join(root, "data", "seed.json"), "utf8")),
   };
 }

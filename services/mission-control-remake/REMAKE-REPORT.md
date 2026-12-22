@@ -10,6 +10,55 @@ holds a full day.
 The remake engine was not re-run against the house rebuild after the rebrand;
 see Limits.
 
+## What changed after the first delivery: Meta lane and Buffy credit
+
+- **Meta lane for Cosmo (Muse)**: new `config/meta.json`, `server/meta.mjs`,
+  `src/MetaView.jsx` and a new Meta screen. Agent id is `cosmo-muse-meta`.
+  Every Meta action endpoint requires that id; card decisions are Josh's one
+  tap only and reject any agent id. Every action carries a trace and a
+  receipt link. The board displays the lane and never impersonates it.
+- **Heartbeat contract**: `POST /api/meta/heartbeat` ingests `posts_live`,
+  `affiliate_bites`, `group_rule_status`, `account_integrity`, `stalls` and
+  `cost`. It enforces max 3 tags in a post and 3 more in a later comment,
+  requires exact attempted text on stalls, and strips payout fields. Affiliate
+  terms are 50% of memberships from subscribers they bring; tracking and
+  payouts are manual, with no automated payout dashboard, minimum payout or
+  unconfirmed payout date stored or rendered.
+- **Copy law in code**: `POST /api/meta/draft` enforces product-value-only
+  public copy (no mission, charity, donation or Shriners wording),
+  YouAndINotAI rules (adults 18+, Bot-Shield "before they can chat" not "at
+  signup", "I built" founder voice, no invented counts or testimonials),
+  OnlineRecycle rules (PCs and laptops only, free drop-off anytime in Sorrento
+  32776 with no appointment first, pickup limits with 13 MPG and valuable-load
+  exception, no forbidden claims), measured plain-word tags at or above the
+  1,000,000 floor (#DC passes, #HarleyQuinn fails), and image-required
+  Instagram. Groups that are participation only or unclear are hard-blocked
+  by the server before copy is checked.
+- **Approval model**: posts use receipt-after with no draft gate. Money,
+  refunds, cases, account/security settings and direct messages queue as
+  one-tap cards for Josh, outcome first. A pending card approves only its
+  exact text; an expired card sends and posts nothing; no agent can tap a
+  card. Cleanup is pre-authorized and logged with a receipt, never blocked.
+- **Integrity, stalls, cost, report**: account-integrity risk is a red stall,
+  same severity as a dead runner; empty weekly Meta section and silent lane
+  are red stalls; cost shows usage, cap, burn rate and an 80% warn marker
+  before the cap. The weekly report shows outcome first, then posts and links,
+  affiliate bites, rooms, integrity, what was tried, cost and blocked items
+  with the one tap that unblocks them.
+- **Claudia stream layer**: `GET /api/stream-layer` returns only public-safe
+  counts (posts live, affiliate count, pickups booked, visitors, sign-ups),
+  policy and credit. Private messages, account-integrity detail and names
+  without consent never enter it. Rage-baiting is character, never policy;
+  the founder stays silent and AI takes the credit.
+- **Buffy / Freebuff credit**: `config/credit.json` and `GET /api/state` carry
+  "Built by Buffy on Freebuff" and "3D stream layer converted from the
+  Paperclip remake by Buffy on Freebuff". The credit shows in the sidebar,
+  page footer, Settings build-credit panel, dashboard Meta strip, Meta lane
+  and Claudia stream layer preview. Thanks to Freebuff for the tools and the
+  room to build this board; credit is thanks, not an endorsement claim.
+  Buffy's earlier Paperclip work sits in the Trollz1004/ANTIGRAVITY archive
+  (checked against the archive search results).
+
 ## Remake skill result
 
 Run against the Paperclip settings screen of the local Paperclip board (the
@@ -132,17 +181,24 @@ changed.
 
 ## Checks run
 
-- `npm test`: 23 tests pass (API, identity validation, heartbeat and fix ticket
+- `npm test`: 35 tests pass (API, identity validation, heartbeat and fix ticket
   idempotence, lanes, fleet sanitization including free-text address with port
   and IPv6, broken-map degradation, stream filtering and live task events,
-  wheel import, team cards, NOTICE, README, stylesheet rules, repo rule scan
-  for hosts, addresses, ports, and user paths).
+  wheel import, team cards, Meta authority, heartbeat contract, copy law,
+  group-rule hard block, approval cards, cleanup log, stream layer redaction,
+  credit, NOTICE, README, stylesheet rules, repo rule scan for hosts,
+  addresses, ports, and user paths).
 - `npm run build`: Vite production build passes.
 - Browser click-through at desktop and phone widths: task drawer, heartbeat fix
-  ticket (MC-114) and its drawer, new task modal (MC-115), and the Claude name
-  block on Settings.
-- All eight routes at 1440 × 900 and 390 × 844: no horizontal overflow, zero
-  console or page errors, correct page title and brand, footer tribute present.
+  ticket (MC-114) and its drawer, new task modal (MC-115), the Claude name
+  block on Settings, Meta card approval by exact text with receipt,
+  hard-block on a participation-only group, small-tag rejection,
+  template pass with `approvalRequired: false`, and the phone More sheet
+  reaching Meta with credit present.
+- All nine routes at 1440 × 900 and 390 × 844: no horizontal overflow, zero
+  console or page errors on load, correct page title and brand, footer
+  tribute and "Built by Buffy on Freebuff" credit present, Meta lane heading
+  present on the Meta route.
 
 ## What is not done or not verified
 
@@ -164,12 +220,22 @@ changed.
   found in dream-online main. The house look was applied from
   `docs/house/DESIGN-SYSTEM.md`, `HOUSE-MOTION-RULE.md`, and `HEART-MARK.md`,
   with the captured Paperclip screens beside it as reference.
+- The Meta lane is wired to local hooks and sample data. No live Meta API is
+  called; nothing is published, sent, refunded or paid from this board. A card
+  approval records Josh's decision with a receipt; the external step stays
+  with the lane.
+- The 3D stream layer is the next build. The filtered public-safe payload,
+  policy and Buffy/Freebuff credit lines are wired here; the 3D conversion
+  itself is not built or verified in this job.
+- Buffy/Freebuff credit is thanks for the platform that built this board. It
+  is not a claim that Freebuff, Meta, Paperclip AI or any other party endorses
+  this service.
 - This is the building agent's own review, not a human judge's sign-off.
 
 ## Where things are
 
 - `screenshots/desktop/` and `screenshots/phone/`: pictures of every screen,
-  plus click-through proof.
+  plus click-through proof and the Meta lane pictures.
 - `screenshots/reference/`: Paperclip captures used as the reference.
 - `screenshots/JUDGE-REPORT.md`: per-picture notes and checks.
 - `NOTICE`: Paperclip copyright and MIT licence text, font credits, and the

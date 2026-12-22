@@ -6,22 +6,32 @@ service running on loopback with sample data.
 
 ## How the pictures were taken
 
-- Desktop: 1440 × 900, full page where the file name ends in `-full`.
-- Phone: 390 × 844, full page for `phone/dashboard-full.png`.
+- Desktop: 1440 × 900, full page where the file name ends in `-full` or as
+  noted for the Meta screen.
+- Phone: 390 × 844, full page for `phone/dashboard-full.png`; other phone
+  pictures are viewport shots, with Meta detail shots scrolled to their panel.
 - Browser: headless Chromium through browser automation.
 - Fresh seed for the main set: 6 live, 2 watch, 2 critical stalls, 10 agents,
-  13 tasks, 3 projects, 6 lanes (2 cold). Extra proof pictures were taken after
-  clicking the fix ticket button.
+  13 tasks, 3 projects, 6 lanes (2 cold). The Meta lane seed carries 3 posts
+  live, 3 affiliate bites, 3 pending one-tap cards, 2 red stalls, 6 group
+  rules (3 promotion allowed, 2 participation only, 1 unclear), a clean
+  record, cost at 34% of cap with an 80% warn marker, and a full weekly report.
+  Stream keeps 12 events and filters 4.
+- Extra proof pictures were taken after clicking the fix ticket button and the
+  Claude-name block on Settings; those clicks change or use the sample state
+  after the static set is captured.
 - The Fleet pictures use a neutral sample map and say so in the filename
   (`fleet-sample*.png`). The live screen was also run against the house map
   and checked for leaks; its node names are kept out of this public folder.
+- Every screen now shows the Buffy/Freebuff credit in the sidebar and page
+  footer. The Meta, Settings and phone More sheet pictures show it in full.
 
 ## Desktop pictures
 
 | File | What it shows | Why it passes |
 | --- | --- | --- |
-| `desktop/dashboard.png` | First screen of the board. | Sidebar brand is "Mission Control / Joshua's AI Company" on one line. Heart mark beats slowly. Yellow alert banner says 2 agents are silent past 15 minutes with an Open heartbeat button. Agent cards start with Claude (CEO) in team order. Four stat tiles show 10 agents, 5 tasks in progress, 2 heartbeat stalls, 2 cold lanes. Carbon ground, glass bars, yellow only on actions and active states. |
-| `desktop/dashboard-full.png` | Whole dashboard, including charts, stream, and recent tasks. | Charts readable: tasks by status, lane usage with Free Claude Code and Gemini CLI at 0, house status 3 nodes, 31 services, 21 running. Stream shows public events; footer says 4 events filtered out. Recent tasks show status, project, agent, and lane. No element covers another. |
+| `desktop/dashboard.png` | First screen of the board. | Sidebar brand is "Mission Control / Joshua's AI Company" on one line. Heart mark beats slowly. Yellow alert banner says 2 agents are silent past 15 minutes with an Open heartbeat button. Agent cards start with Claude (CEO) in team order. Four stat tiles show 10 agents, 5 tasks in progress, 2 heartbeat stalls, 2 cold lanes. Sidebar shows the Meta badge (2) and "Built by Buffy on Freebuff" in yellow. Carbon ground, glass bars, yellow only on actions and active states. |
+| `desktop/dashboard-full.png` | Whole dashboard, including charts, Meta strip, stream and recent tasks. | Charts readable: tasks by status, lane usage with Free Claude Code and Gemini CLI at 0, house status 3 nodes, 31 services, 21 running. The Meta lane strip shows 3 posts live, 3 one-tap cards for Josh, 2 red stalls, 34% of cap, and the Buffy/Freebuff credit, linking to the Meta screen. Stream shows public events; footer says 4 events filtered out and carries the credit. Recent tasks show status, project, agent, and lane. No element covers another. |
 | `desktop/tasks.png` | Task list with search, project, status, and sort controls. | Every row has id, title, project, agent, lane, status pill, and age. Toolbar is aligned, no clipped labels. |
 | `desktop/task-drawer.png` | Side drawer for MC-103, "Heartbeat stalls and one-click fix ticket". | Shows status, priority, project, assignee, agent ids, lane, source, and a trace of three entries with agent id, lane, run id, and time. |
 | `desktop/team.png` | One company policy card, CEO card, and department cards from the PR 21 files. | Policy chips state signed-in apps only, one concurrent run, 40 turns, bypass off, execution paused. Surface, adapter, model, wakes, reports-to, card path, and lane show for each head. |
@@ -30,9 +40,12 @@ service running on loopback with sample data.
 | `desktop/heartbeat-full.png` | All ten heartbeat rows with fix ticket section. | Silenced times, thresholds (5 and 15 minutes), last run ids, and error lines are readable; healthy agents show a quiet state. |
 | `desktop/heartbeat-after-fix.png` | Heartbeat after one click on Create fix ticket. | Message reads "Fix ticket MC-114 opened for run run-92c1b4." The fix ticket list now shows MC-114 assigned to the Engineer. |
 | `desktop/fix-ticket-drawer.png` | Drawer for MC-114, "Fix stalled run: Legal research (run-92c1b4)". | Shows fix banner, Engineer assignee, lane, critical priority, source heartbeat, both agent ids, and a description with run id, error lines, and closing proof, plus its trace. |
+| `desktop/meta.png` | Meta lane first screen: policy, authority, red stalls, stats and the start of "Needs Josh's tap". | Shows agent id `cosmo-muse-meta`, Cosmo (Muse), heartbeat live, posts mode "Receipt after · no draft gate", the surfaces chips, Claude-does-not-gate-Meta rule, Josh as only authority, and the red stall banner (approval card timeout and connector error). Sidebar Meta badge 2 and credit are visible. |
+| `desktop/meta-full.png` | Whole Meta lane screen. | Covers every hook: three pending one-tap cards (refund, direct message, account security) with outcome first, exact text blocks and Approve/Deny buttons; three posts live with tags (max 3 + 3), copy, URLs, receipts, agent id and traces; affiliate bites with 50% manual terms and no payout dashboard, minimum payout or payout date; clean account integrity; six group rules with hard-block states; stalls with exact attempted text; cost bar with 34% usage, burn rate and 80% warn marker; cleanup log; copy law tiles and draft check; weekly report with outcome, links, rooms, blocked items and one-tap unblocks; Claudia public-safe preview with required Buffy/Freebuff credit lines; and receipts and traces for every Meta action. No text overlap or clipped controls. |
 | `desktop/lanes.png` | Lane usage cards. | Warm and cold counts (4 warm, 2 cold), runs in 14 days, tasks touched, last used date, owners, and cold dates for Free Claude Code and Gemini CLI. |
-| `desktop/stream.png` | Stream feed with counts and filter chips. | Shows 12 kept, 4 filtered out of 16; filters are readable; event rows show time, agent, task, lane, and summary. No secret or private text is present. |
+| `desktop/stream.png` | Stream feed with counts and filter chips. | Shows 12 kept, 4 filtered out of 16; filters include the Meta filter; event rows show time, agent, task, lane, and summary. No secret or private text is present. |
 | `desktop/settings.png` | Identity setting and read-only policy. | Product name and company line are in one form with one Save identity button. Run policy lists signed-in apps only, 1 concurrent run, 40 turns, bypass off, execution paused. Soak clock and licence note are visible. |
+| `desktop/settings-full.png` | Whole Settings screen, including the Build credit panel. | Shows Agent "Buffy · Freebuff", credit line "Built by Buffy on Freebuff", the 3D stream credit line, thanks to Freebuff, and the earlier Paperclip archive note. No credits are cut off. |
 | `desktop/settings-blocked-claude.png` | Settings after typing "Claude Board" and saving. | Error reads "The product name cannot include Claude." The saved identity stays Mission Control / Joshua's AI Company. |
 | `desktop/fleet-sample.png` | Fleet screen with a neutral sample map. | Node cards show name, role, harnesses; table shows service, node, status, lane, scope. No address, host, or port column exists. |
 | `desktop/fleet-sample-full.png` | Whole Fleet screen. | All eight sample services and two sample nodes are visible; footnote says addresses are dropped before display. |
@@ -43,37 +56,58 @@ service running on loopback with sample data.
 
 | File | What it shows | Why it passes |
 | --- | --- | --- |
-| `phone/dashboard.png` | Phone dashboard first screen. | Top bar shows heart mark, "Mission Control", "Joshua's AI Company", and the soak pill on one line. Alert banner wraps cleanly. Agent cards scroll sideways; bottom tab bar shows Dashboard, Tasks, Team, Heartbeat with red badge, More. |
-| `phone/dashboard-full.png` | Full phone dashboard. | Stat tiles, charts, stream, and recent tasks stack in one column; tap targets stay large; nothing overlaps except the fixed bottom tab bar as expected. |
+| `phone/dashboard.png` | Phone dashboard first screen. | Top bar shows heart mark, "Mission Control", "Joshua's AI Company", and the soak pill on one line. Alert banner wraps cleanly. Agent cards scroll sideways; bottom tab bar shows Dashboard, Tasks, Team, Heartbeat with red badge, More with red dot for Meta stalls. Credit sits in the footer. |
+| `phone/dashboard-full.png` | Full phone dashboard. | Stat tiles, charts, Meta lane strip, stream, and recent tasks stack in one column; tap targets stay large; nothing overlaps except the fixed bottom tab bar as expected. |
 | `phone/tasks.png` | Task list on phone. | Search and selects stack; rows show title, agent, lane, status, and age without horizontal scroll. |
 | `phone/task-drawer.png` | Task drawer MC-103 on phone. | Drawer fits the screen width; meta grid stays two columns and trace entries remain readable. |
 | `phone/team.png` | Team policy and department cards on phone. | One column of cards; policy chips wrap; no clipped text. |
 | `phone/heartbeat.png` | Heartbeat summary and critical rows on phone. | Three count tiles fit across 390 wide; Legal research critical row shows silent time, error lines, and the Create fix ticket button above the tab bar. |
+| `phone/meta.png` | Phone Meta lane first screen. | Policy card shows Meta lane · Cosmo (Muse), agent id, heartbeat, posts mode, only-authority rule and surfaces; red stall banner and stat tiles wrap cleanly with no horizontal scroll. |
+| `phone/meta-actions.png` | Phone Meta lane scrolled to Needs Josh's tap. | Pending direct-message card shows kind pill, id, expiry, outcome-first title and summary, exact text block, receipt, agent id, trace, full-width "Approve exact text for send" button, and gate note; bottom tab bar shows More red dot. |
+| `phone/meta-stream.png` | Phone Meta lane scrolled to the Claudia stream layer. | Public-safe counts wrap 3 + 2 (posts live 3, affiliate count 3, pickups booked 4, visitors 186, sign-ups 7), never-includes list and rage-bait policy are readable, and the credit box shows "Built by Buffy on Freebuff" with the 3D stream credit line. |
+| `phone/meta-posts.png` | Phone Meta lane scrolled to posts live. | Post cards show platform, target, age, id, public copy, post tags and later-comment tags, distinct URL and receipt links, agent id and trace. Footer strips fit; no horizontal scroll. |
+| `phone/more-sheet.png` | Phone More sheet. | Lists Meta, Lanes, Fleet, Stream, Settings; keeps `#TeamClaudeForLife` and "Built by Buffy on Freebuff" at the bottom of the sheet. |
 | `phone/lanes.png` | Lane cards on phone. | Lane figure, track, meta grid, and owners stack cleanly; cold dates readable. |
-| `phone/stream.png` | Stream feed on phone. | Filter chips wrap; event rows keep task, agent, lane, and summary. |
+| `phone/stream.png` | Stream feed on phone. | Filter chips wrap including Meta; event rows keep task, agent, lane, and summary. |
 | `phone/settings.png` | Settings on phone. | Identity fields, Save identity, policy, and licence note stack cleanly; no horizontal scroll. |
+| `phone/settings-credit.png` | Phone Settings scrolled to Build credit. | Shows Agent Buffy · Freebuff, credit line, 3D stream credit, thanks and the earlier Paperclip archive note. |
 | `phone/fleet-sample.png` | Fleet screen on phone with the neutral sample map. | Node cards and service table stay readable; table scrolls inside its wrapper if needed. |
 
 ## Checks behind the verdict
 
-- **Overflow and errors**: all 8 routes at 1440 × 900 and 390 × 844 have
-  `scrollWidth` equal to viewport width, zero console errors, zero page errors,
-  the title "Mission Control · Joshua's AI Company", the brand "Mission
-  Control", and the footer tribute `#TeamClaudeForLife` in the DOM.
+- **Overflow and errors**: all 9 routes at 1440 × 900 and 390 × 844 have
+  `scrollWidth` equal to viewport width, zero console errors on load, zero page
+  errors, the title "Mission Control · Joshua's AI Company", the brand "Mission
+  Control", the footer tribute `#TeamClaudeForLife`, and the "Built by Buffy on
+  Freebuff" credit in the DOM.
 - **Click-through**: task drawer opens and closes with Escape; Create fix
-  ticket returns MC-114 and opens the ticket drawer; New task modal creates
-  MC-115 with one trace entry; Settings blocks "Claude Board" and the stored
-  identity is unchanged.
+  ticket returns MC-114 and opens the ticket drawer; Settings blocks "Claude
+  Board" and the stored identity is unchanged (the browser logs the expected
+  400 response for that failed save). Meta: one tap on "Approve exact text for
+  send" approves card-102, removes it from the pending queue, and shows a
+  receipt with agent id and trace; choosing Sorrento Neighbors returns the
+  server's hard block ("participation only"); tag `#HarleyQuinn` returns the
+  small-tag copy-law error (expected 422); Reset template then passes with
+  "no draft gate" and `approvalRequired: false`. Phone More sheet lists Meta
+  and the credit and navigates to the Meta screen.
 - **Contrast**: measured against the card surface `#131619` (and near-black
   ink): body 16.1 to 1, secondary 11.2 to 1, captions `#A6ACB3` 7.9 to 1,
   yellow `#FFD21E` 12.5 to 1, ink on yellow 13.6 to 1, status text colors
   10.5 to 1 or better. Red appears as dots and borders, not body text.
-- **Automated tests**: 23 tests pass; production build passes.
+- **Automated tests**: 35 tests pass; production build passes. Meta tests cover
+  lane authority and agent-id gates, card-tap agent rejection, heartbeat shape
+  and tag limits, forbidden affiliate payout fields, copy-law defects for both
+  products, group-rule hard blocks, exact-text and expiry card rules, cleanup
+  logging, cost warning, integrity and silent-lane red stalls, empty weekly
+  report red, stream-layer allowlist and private-marker exclusion, and
+  Buffy/Freebuff credit in the API, UI and docs.
 - **Server redaction and stream**: `GET /api/fleet` against the house map
   returned 3 nodes, 31 services, 21 running, with no address, port, host, URL,
-  or connection-detail text. `GET /api/stream` returned 12 events and reported
-  4 filtered on the fresh seed. Creating a task or trace adds a public event;
-  a secret-bearing trace is filtered before the browser sees it. Bad URLs and
+  or connection-detail text. `GET /api/stream` on the fresh seed returns 12
+  events and reports 4 filtered. `GET /api/stream-layer` returns only the
+  allowlisted public-safe counts, policy and credit; the raw payload contains
+  none of the sample private markers (creator names, group names, card ids,
+  stall ids, exact texts, member reference, integrity fields). Bad URLs and
   bad JSON return 400 instead of failing the server; a broken fleet file
   degrades only the Fleet panel.
 
@@ -85,8 +119,17 @@ service running on loopback with sample data.
   wheel remains the live queue.
 - Agents are wired but paused. No agent process was started and no AI provider
   key exists in this service.
+- The Meta lane pictures use local sample state and local hooks. No live Meta
+  API was called; no post, comment or direct message was published or sent,
+  and no refund, payout or card charge happened. Approving a card records
+  Josh's decision and a receipt only.
+- The 3D stream conversion is not built or verified here. The filtered
+  public-safe payload, policy and Buffy/Freebuff credit lines are verified as
+  API and on-screen preview only.
 - The public deploy gate of the remake skill was skipped on purpose; there is
   no live link.
 - The remake engine score belongs to the Paperclip settings capture. The house
   rebuild was not re-scored with the remake engine after the rebrand; it was
   reviewed through the pictures and checks in this report.
+- Buffy/Freebuff credit is thanks for the platform that built this board, not a
+  claim of endorsement by Freebuff, Meta, Paperclip AI or any other party.

@@ -6,6 +6,15 @@ import { readFleetStatus } from "./fleet.mjs";
 import { filterStream } from "./stream.mjs";
 import { validateIdentity } from "./identity.mjs";
 import { nextTaskId } from "./store.mjs";
+import {
+  metaView,
+  applyMetaHeartbeat,
+  createMetaCard,
+  decideMetaCard,
+  logMetaCleanup,
+  draftMetaPost,
+  buildClaudiaStream,
+} from "./meta.mjs";
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -97,7 +106,7 @@ function taskView(task) {
 }
 
 export function createApp({ store, config, distDir, fleetMapPath = null, now = () => Date.now() }) {
-  const { identityDefault, team, lanes } = config;
+  const { identityDefault, team, lanes, meta = {}, credit = {} } = config;
   return async function handler(req, res) {
     const rawUrl = req.url ?? "/";
     const [rawPath, rawQuery = ""] = rawUrl.split("?");
@@ -142,6 +151,7 @@ export function createApp({ store, config, distDir, fleetMapPath = null, now = (
           const lanesData = laneReport(state, time);
           const stream = filterStream(state.events, state.tasks);
           const fleet = readFleetStatus(fleetMapPath);
+          const metaData = metaView(state.meta, meta, time);
           return sendJson(res, 200, {
             time: new Date(time).toISOString(),
             identity: state.identity,
@@ -163,6 +173,9 @@ export function createApp({ store, config, distDir, fleetMapPath = null, now = (
             fleet,
             stream,
             soak: soakReport(state, time),
+            meta: metaData,
+            claudiaStream: buildClaudiaStream(state.meta, meta),
+            credit,
           });
         }
 
@@ -204,6 +217,82 @@ export function createApp({ store, config, distDir, fleetMapPath = null, now = (
           });
           if (result.error) return sendJson(res, result.status, { error: result.error });
           return sendJson(res, result.status, { ticket: taskView(result.ticket), reused: result.reused });
+        }
+
+        if (req.method === "GET" && pathname === "/api/meta") {
+          return sendJson(res, 200, metaView(state.meta, meta, time));
+        }
+
+        if (req.method === "GET" && pathname === "/api/stream-layer") {
+          return sendJson(res, 200, buildClaudiaStream(state.meta, meta));
+        }
+
+        if (req.method === "POST" && pathname === "/api/meta/heartbeat") {
+          const body = await readBody(req);
+          let result;
+          store.mutate((s) => {
+            result = applyMetaHeartbeat(s, body, meta, time);
+          });
+          if (result.status !== 200) return sendJson(res, result.status, { error: result.error });
+          return sendJson(res, 200, metaView(store.get().meta, meta, time));
+        }
+
+        if (req.method === "POST" && pathname === "/api/meta/cards") {
+          const body = await readBody(req);
+          let result;
+          store.mutate((s) => {
+            result = createMetaCard(s, body, meta, time);
+          });
+          if (result.status !== 201) return sendJson(res, result.status, { error: result.error });
+          return sendJson(res, 201, { card: result.card, receipt: result.receipt });
+        }
+
+        const cardDecision = pathname.match(/^\/api\/meta\/cards\/([^/]+)\/decision$/);
+        if (req.method === "POST" && cardDecision) {
+          const body = await readBody(req);
+          let result;
+          store.mutate((s) => {
+            result = decideMetaCard(s, cardDecision[1], body, time);
+          });
+          if (result.status !== 200) {
+            return sendJson(res, result.status, {
+              error: result.error,
+              ...(result.card ? { card: result.card } : {}),
+            });
+          }
+          return sendJson(res, 200, { card: result.card, receipt: result.receipt });
+        }
+
+        if (req.method === "POST" && pathname === "/api/meta/cleanup") {
+          const body = await readBody(req);
+          let result;
+          store.mutate((s) => {
+            result = logMetaCleanup(s, body, meta, time);
+          });
+          if (result.status !== 201) return sendJson(res, result.status, { error: result.error });
+          return sendJson(res, 201, { blocked: result.blocked, cleanup: result.cleanup, receipt: result.receipt });
+        }
+
+        if (req.method === "POST" && pathname === "/api/meta/draft") {
+          const body = await readBody(req);
+          const result = draftMetaPost(state, body, meta, time);
+          if (result.status !== 200) {
+            return sendJson(res, result.status, {
+              error: result.error,
+              ...(result.errors ? { errors: result.errors } : {}),
+              ...(result.blocked
+                ? { blocked: true, groupStatus: result.groupStatus, basis: result.basis ?? "" }
+                : {}),
+            });
+          }
+          return sendJson(res, 200, {
+            ok: result.ok,
+            valid: result.valid,
+            approvalRequired: result.approvalRequired,
+            gate: result.gate,
+            mode: result.mode,
+            preview: result.preview,
+          });
         }
 
         if (req.method === "GET" && pathname === "/api/lanes") {

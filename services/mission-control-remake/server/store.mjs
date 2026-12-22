@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { buildMetaState } from "./meta.mjs";
 
 export const DAY_MS = 86_400_000;
 
@@ -48,6 +49,7 @@ export function buildSeedState(seed, { identity, teamConfig, lanesConfig, now })
     tasks,
     events,
     laneUsage,
+    meta: buildMetaState(seed.meta ?? {}, now),
     fixTickets: [],
     nextTaskNumber: tasks.reduce((max, t) => Math.max(max, Number(String(t.id).replace(/\D+/g, "")) || 0), 100) + 1,
   };
@@ -59,6 +61,10 @@ export function createStore({ dataDir, seed, identity, teamConfig, lanesConfig, 
   let state;
   if (fs.existsSync(file)) {
     state = readJson(file);
+    if (!state.meta && seed.meta) {
+      state.meta = buildMetaState(seed.meta, now());
+      writeJsonAtomic(file, state);
+    }
   } else {
     state = buildSeedState(seed, { identity, teamConfig, lanesConfig, now: now() });
     writeJsonAtomic(file, state);

@@ -3,154 +3,1142 @@
   "company": {
     "id": "co-josh",
     "projects": [
-      { "id": "prj-mission-control", "name": "Mission Control", "code": "MC", "description": "The board the wheel runs on.", "status": "active" },
-      { "id": "prj-dream-online", "name": "dream-online", "code": "DRM", "description": "House rules, shared 3D and docs.", "status": "active" },
-      { "id": "prj-antigravity", "name": "ANTIGRAVITY", "code": "ANT", "description": "Platform products and operations.", "status": "active" }
+      {
+        "id": "prj-mission-control",
+        "name": "Mission Control",
+        "code": "MC",
+        "description": "The board the wheel runs on.",
+        "status": "active"
+      },
+      {
+        "id": "prj-dream-online",
+        "name": "dream-online",
+        "code": "DRM",
+        "description": "House rules, shared 3D and docs.",
+        "status": "active"
+      },
+      {
+        "id": "prj-antigravity",
+        "name": "ANTIGRAVITY",
+        "code": "ANT",
+        "description": "Platform products and operations.",
+        "status": "active"
+      }
     ]
   },
   "agents": [
-    { "id": "agent-ceo", "departmentId": "ceo", "heartbeatAgoSec": 95, "status": "idle", "currentTaskId": "MC-101", "lastRun": { "id": "run-mc-101", "taskId": "MC-101", "lane": "claude-code", "errors": [] } },
-    { "id": "agent-cto", "departmentId": "cto", "heartbeatAgoSec": 140, "status": "idle", "currentTaskId": "MC-109", "lastRun": { "id": "run-mc-109", "taskId": "MC-109", "lane": "codex", "errors": [] } },
-    { "id": "agent-cmo", "departmentId": "cmo", "heartbeatAgoSec": 65, "status": "idle", "currentTaskId": "MC-104", "lastRun": { "id": "run-mc-104", "taskId": "MC-104", "lane": "agy", "errors": [] } },
-    { "id": "agent-cfo", "departmentId": "cfo", "heartbeatAgoSec": 1325, "status": "running", "currentTaskId": "MC-112", "lastRun": { "id": "run-7f3a9c", "taskId": "MC-112", "lane": "claude-code", "errors": ["waiting for signed-in payment session", "last heartbeat 22 min ago"] } },
-    { "id": "agent-designer", "departmentId": "designer", "heartbeatAgoSec": 380, "status": "idle", "currentTaskId": "MC-107", "lastRun": { "id": "run-mc-107", "taskId": "MC-107", "lane": "agy", "errors": [] } },
-    { "id": "agent-engineer", "departmentId": "engineer", "heartbeatAgoSec": 50, "status": "idle", "currentTaskId": null, "lastRun": { "id": "run-mc-90", "taskId": null, "lane": "free-claude-code", "errors": [] } },
-    { "id": "agent-crm-support", "departmentId": "crm-support", "heartbeatAgoSec": 210, "status": "idle", "currentTaskId": null, "lastRun": { "id": "run-mc-100", "taskId": null, "lane": "claude-code", "errors": [] } },
-    { "id": "agent-leadgen", "departmentId": "leadgen", "heartbeatAgoSec": 730, "status": "idle", "currentTaskId": null, "lastRun": { "id": "run-mc-99", "taskId": null, "lane": "agy", "errors": [] } },
-    { "id": "agent-compliance-security", "departmentId": "compliance-security", "heartbeatAgoSec": 180, "status": "idle", "currentTaskId": "MC-111", "lastRun": { "id": "run-mc-111", "taskId": "MC-111", "lane": "claude-code", "errors": [] } },
-    { "id": "agent-legal-research", "departmentId": "legal-research", "heartbeatAgoSec": 1905, "status": "running", "currentTaskId": "MC-113", "lastRun": { "id": "run-92c1b4", "taskId": "MC-113", "lane": "claude-code", "errors": ["official source page did not answer", "timeout after 120s"] } }
+    {
+      "id": "agent-ceo",
+      "departmentId": "ceo",
+      "heartbeatAgoSec": 95,
+      "status": "idle",
+      "currentTaskId": "MC-101",
+      "lastRun": {
+        "id": "run-mc-101",
+        "taskId": "MC-101",
+        "lane": "claude-code",
+        "errors": []
+      }
+    },
+    {
+      "id": "agent-cto",
+      "departmentId": "cto",
+      "heartbeatAgoSec": 140,
+      "status": "idle",
+      "currentTaskId": "MC-109",
+      "lastRun": {
+        "id": "run-mc-109",
+        "taskId": "MC-109",
+        "lane": "codex",
+        "errors": []
+      }
+    },
+    {
+      "id": "agent-cmo",
+      "departmentId": "cmo",
+      "heartbeatAgoSec": 65,
+      "status": "idle",
+      "currentTaskId": "MC-104",
+      "lastRun": {
+        "id": "run-mc-104",
+        "taskId": "MC-104",
+        "lane": "agy",
+        "errors": []
+      }
+    },
+    {
+      "id": "agent-cfo",
+      "departmentId": "cfo",
+      "heartbeatAgoSec": 1325,
+      "status": "running",
+      "currentTaskId": "MC-112",
+      "lastRun": {
+        "id": "run-7f3a9c",
+        "taskId": "MC-112",
+        "lane": "claude-code",
+        "errors": [
+          "waiting for signed-in payment session",
+          "last heartbeat 22 min ago"
+        ]
+      }
+    },
+    {
+      "id": "agent-designer",
+      "departmentId": "designer",
+      "heartbeatAgoSec": 380,
+      "status": "idle",
+      "currentTaskId": "MC-107",
+      "lastRun": {
+        "id": "run-mc-107",
+        "taskId": "MC-107",
+        "lane": "agy",
+        "errors": []
+      }
+    },
+    {
+      "id": "agent-engineer",
+      "departmentId": "engineer",
+      "heartbeatAgoSec": 50,
+      "status": "idle",
+      "currentTaskId": null,
+      "lastRun": {
+        "id": "run-mc-90",
+        "taskId": null,
+        "lane": "free-claude-code",
+        "errors": []
+      }
+    },
+    {
+      "id": "agent-crm-support",
+      "departmentId": "crm-support",
+      "heartbeatAgoSec": 210,
+      "status": "idle",
+      "currentTaskId": null,
+      "lastRun": {
+        "id": "run-mc-100",
+        "taskId": null,
+        "lane": "claude-code",
+        "errors": []
+      }
+    },
+    {
+      "id": "agent-leadgen",
+      "departmentId": "leadgen",
+      "heartbeatAgoSec": 730,
+      "status": "idle",
+      "currentTaskId": null,
+      "lastRun": {
+        "id": "run-mc-99",
+        "taskId": null,
+        "lane": "agy",
+        "errors": []
+      }
+    },
+    {
+      "id": "agent-compliance-security",
+      "departmentId": "compliance-security",
+      "heartbeatAgoSec": 180,
+      "status": "idle",
+      "currentTaskId": "MC-111",
+      "lastRun": {
+        "id": "run-mc-111",
+        "taskId": "MC-111",
+        "lane": "claude-code",
+        "errors": []
+      }
+    },
+    {
+      "id": "agent-legal-research",
+      "departmentId": "legal-research",
+      "heartbeatAgoSec": 1905,
+      "status": "running",
+      "currentTaskId": "MC-113",
+      "lastRun": {
+        "id": "run-92c1b4",
+        "taskId": "MC-113",
+        "lane": "claude-code",
+        "errors": [
+          "official source page did not answer",
+          "timeout after 120s"
+        ]
+      }
+    }
   ],
   "tasks": [
     {
-      "id": "MC-101", "projectId": "prj-mission-control", "title": "Remake the Paperclip board", "description": "Capture the reference, score it, then make the board Josh's without losing the layout.",
-      "status": "in_progress", "priority": "high", "assigneeId": "agent-ceo", "agentIds": ["agent-ceo"], "lane": "claude-code", "source": "wheel", "wheelTicket": "job-7", "private": false, "createdAgoMin": 520, "updatedAgoMin": 14,
+      "id": "MC-101",
+      "projectId": "prj-mission-control",
+      "title": "Remake the Paperclip board",
+      "description": "Capture the reference, score it, then make the board Josh's without losing the layout.",
+      "status": "in_progress",
+      "priority": "high",
+      "assigneeId": "agent-ceo",
+      "agentIds": [
+        "agent-ceo"
+      ],
+      "lane": "claude-code",
+      "source": "wheel",
+      "wheelTicket": "job-7",
+      "private": false,
+      "createdAgoMin": 520,
+      "updatedAgoMin": 14,
       "trace": [
-        { "agoMin": 520, "agentId": "agent-ceo", "lane": "claude-code", "type": "created", "runId": "run-mc-101", "message": "Ticket picked from the wheel inbox." },
-        { "agoMin": 180, "agentId": "agent-ceo", "lane": "claude-code", "type": "status", "runId": "run-mc-101", "message": "Reference board captured at desktop and phone widths." },
-        { "agoMin": 32, "agentId": "agent-ceo", "lane": "claude-code", "type": "comment", "runId": "run-mc-101", "message": "Desktop layout and motion score passed. Phone pass is still open." },
-        { "agoMin": 14, "agentId": "agent-ceo", "lane": "claude-code", "type": "comment", "runId": "run-mc-101", "message": "Report, screenshots and NOTICE go in the draft pull request." }
+        {
+          "agoMin": 520,
+          "agentId": "agent-ceo",
+          "lane": "claude-code",
+          "type": "created",
+          "runId": "run-mc-101",
+          "message": "Ticket picked from the wheel inbox."
+        },
+        {
+          "agoMin": 180,
+          "agentId": "agent-ceo",
+          "lane": "claude-code",
+          "type": "status",
+          "runId": "run-mc-101",
+          "message": "Reference board captured at desktop and phone widths."
+        },
+        {
+          "agoMin": 32,
+          "agentId": "agent-ceo",
+          "lane": "claude-code",
+          "type": "comment",
+          "runId": "run-mc-101",
+          "message": "Desktop layout and motion score passed. Phone pass is still open."
+        },
+        {
+          "agoMin": 14,
+          "agentId": "agent-ceo",
+          "lane": "claude-code",
+          "type": "comment",
+          "runId": "run-mc-101",
+          "message": "Report, screenshots and NOTICE go in the draft pull request."
+        }
       ]
     },
     {
-      "id": "MC-102", "projectId": "prj-mission-control", "title": "Wire the ten department heads", "description": "One company with projects. Each head comes from its PR 21 card.",
-      "status": "todo", "priority": "high", "assigneeId": "agent-cto", "agentIds": ["agent-cto", "agent-ceo"], "lane": "codex", "source": "wheel", "wheelTicket": "job-8", "private": false, "createdAgoMin": 310, "updatedAgoMin": 61,
+      "id": "MC-102",
+      "projectId": "prj-mission-control",
+      "title": "Wire the ten department heads",
+      "description": "One company with projects. Each head comes from its PR 21 card.",
+      "status": "todo",
+      "priority": "high",
+      "assigneeId": "agent-cto",
+      "agentIds": [
+        "agent-cto",
+        "agent-ceo"
+      ],
+      "lane": "codex",
+      "source": "wheel",
+      "wheelTicket": "job-8",
+      "private": false,
+      "createdAgoMin": 310,
+      "updatedAgoMin": 61,
       "trace": [
-        { "agoMin": 310, "agentId": "agent-cto", "lane": "codex", "type": "created", "runId": "run-mc-102", "message": "Ten department cards copied into the service." },
-        { "agoMin": 61, "agentId": "agent-cto", "lane": "codex", "type": "comment", "runId": "run-mc-102", "message": "Each agent gets one concurrent run, forty turns per run, and permission bypass off." }
+        {
+          "agoMin": 310,
+          "agentId": "agent-cto",
+          "lane": "codex",
+          "type": "created",
+          "runId": "run-mc-102",
+          "message": "Ten department cards copied into the service."
+        },
+        {
+          "agoMin": 61,
+          "agentId": "agent-cto",
+          "lane": "codex",
+          "type": "comment",
+          "runId": "run-mc-102",
+          "message": "Each agent gets one concurrent run, forty turns per run, and permission bypass off."
+        }
       ]
     },
     {
-      "id": "MC-103", "projectId": "prj-mission-control", "title": "Heartbeat stalls and one-click fix ticket", "description": "Flag a silent agent at five minutes, mark it critical at fifteen, and open a fix ticket for the engineer.",
-      "status": "in_progress", "priority": "high", "assigneeId": "agent-cto", "agentIds": ["agent-cto", "agent-engineer"], "lane": "codex", "source": "wheel", "wheelTicket": "job-9", "private": false, "createdAgoMin": 240, "updatedAgoMin": 2,
+      "id": "MC-103",
+      "projectId": "prj-mission-control",
+      "title": "Heartbeat stalls and one-click fix ticket",
+      "description": "Flag a silent agent at five minutes, mark it critical at fifteen, and open a fix ticket for the engineer.",
+      "status": "in_progress",
+      "priority": "high",
+      "assigneeId": "agent-cto",
+      "agentIds": [
+        "agent-cto",
+        "agent-engineer"
+      ],
+      "lane": "codex",
+      "source": "wheel",
+      "wheelTicket": "job-9",
+      "private": false,
+      "createdAgoMin": 240,
+      "updatedAgoMin": 2,
       "trace": [
-        { "agoMin": 240, "agentId": "agent-cto", "lane": "codex", "type": "created", "runId": "run-mc-103", "message": "Ticket picked from the wheel inbox." },
-        { "agoMin": 45, "agentId": "agent-cto", "lane": "codex", "type": "run", "runId": "run-mc-103", "message": "Stall check running against the sample heartbeat records." },
-        { "agoMin": 2, "agentId": "agent-cto", "lane": "codex", "type": "comment", "runId": "run-mc-103", "message": "Stall thresholds wired. Fix ticket carries the run id, error lines and closing proof." }
+        {
+          "agoMin": 240,
+          "agentId": "agent-cto",
+          "lane": "codex",
+          "type": "created",
+          "runId": "run-mc-103",
+          "message": "Ticket picked from the wheel inbox."
+        },
+        {
+          "agoMin": 45,
+          "agentId": "agent-cto",
+          "lane": "codex",
+          "type": "run",
+          "runId": "run-mc-103",
+          "message": "Stall check running against the sample heartbeat records."
+        },
+        {
+          "agoMin": 2,
+          "agentId": "agent-cto",
+          "lane": "codex",
+          "type": "comment",
+          "runId": "run-mc-103",
+          "message": "Stall thresholds wired. Fix ticket carries the run id, error lines and closing proof."
+        }
       ]
     },
     {
-      "id": "MC-104", "projectId": "prj-mission-control", "title": "Lane usage and cold dates", "description": "Show runs per lane and the last date each lane was used.",
-      "status": "backlog", "priority": "medium", "assigneeId": "agent-cmo", "agentIds": ["agent-cmo"], "lane": "agy", "source": "wheel", "wheelTicket": "job-10", "private": false, "createdAgoMin": 190, "updatedAgoMin": 100,
+      "id": "MC-104",
+      "projectId": "prj-mission-control",
+      "title": "Lane usage and cold dates",
+      "description": "Show runs per lane and the last date each lane was used.",
+      "status": "backlog",
+      "priority": "medium",
+      "assigneeId": "agent-cmo",
+      "agentIds": [
+        "agent-cmo"
+      ],
+      "lane": "agy",
+      "source": "wheel",
+      "wheelTicket": "job-10",
+      "private": false,
+      "createdAgoMin": 190,
+      "updatedAgoMin": 100,
       "trace": [
-        { "agoMin": 190, "agentId": "agent-cmo", "lane": "agy", "type": "created", "runId": "run-mc-104", "message": "Ticket picked from the wheel inbox." }
+        {
+          "agoMin": 190,
+          "agentId": "agent-cmo",
+          "lane": "agy",
+          "type": "created",
+          "runId": "run-mc-104",
+          "message": "Ticket picked from the wheel inbox."
+        }
       ]
     },
     {
-      "id": "MC-105", "projectId": "prj-mission-control", "title": "House status from the fleet map", "description": "Read ops/fleet/fleet-map.json at run time and show node and service status. Never show addresses or ports.",
-      "status": "todo", "priority": "medium", "assigneeId": "agent-cto", "agentIds": ["agent-cto"], "lane": "codex", "source": "wheel", "wheelTicket": "job-11", "private": false, "createdAgoMin": 170, "updatedAgoMin": 25,
+      "id": "MC-105",
+      "projectId": "prj-mission-control",
+      "title": "House status from the fleet map",
+      "description": "Read ops/fleet/fleet-map.json at run time and show node and service status. Never show addresses or ports.",
+      "status": "todo",
+      "priority": "medium",
+      "assigneeId": "agent-cto",
+      "agentIds": [
+        "agent-cto"
+      ],
+      "lane": "codex",
+      "source": "wheel",
+      "wheelTicket": "job-11",
+      "private": false,
+      "createdAgoMin": 170,
+      "updatedAgoMin": 25,
       "trace": [
-        { "agoMin": 170, "agentId": "agent-cto", "lane": "codex", "type": "created", "runId": "run-mc-105", "message": "Ticket picked from the wheel inbox." },
-        { "agoMin": 25, "agentId": "agent-cto", "lane": "codex", "type": "comment", "runId": "run-mc-105", "message": "Address keys are dropped before the browser sees the map." }
+        {
+          "agoMin": 170,
+          "agentId": "agent-cto",
+          "lane": "codex",
+          "type": "created",
+          "runId": "run-mc-105",
+          "message": "Ticket picked from the wheel inbox."
+        },
+        {
+          "agoMin": 25,
+          "agentId": "agent-cto",
+          "lane": "codex",
+          "type": "comment",
+          "runId": "run-mc-105",
+          "message": "Address keys are dropped before the browser sees the map."
+        }
       ]
     },
     {
-      "id": "MC-106", "projectId": "prj-mission-control", "title": "Stream feed with secret filter", "description": "Show task events and drop anything secret or private before it leaves the server.",
-      "status": "done", "priority": "high", "assigneeId": "agent-cto", "agentIds": ["agent-cto"], "lane": "codex", "source": "wheel", "wheelTicket": "job-12", "private": false, "createdAgoMin": 150, "updatedAgoMin": 34,
+      "id": "MC-106",
+      "projectId": "prj-mission-control",
+      "title": "Stream feed with secret filter",
+      "description": "Show task events and drop anything secret or private before it leaves the server.",
+      "status": "done",
+      "priority": "high",
+      "assigneeId": "agent-cto",
+      "agentIds": [
+        "agent-cto"
+      ],
+      "lane": "codex",
+      "source": "wheel",
+      "wheelTicket": "job-12",
+      "private": false,
+      "createdAgoMin": 150,
+      "updatedAgoMin": 34,
       "trace": [
-        { "agoMin": 150, "agentId": "agent-cto", "lane": "codex", "type": "created", "runId": "run-mc-106", "message": "Ticket picked from the wheel inbox." },
-        { "agoMin": 34, "agentId": "agent-cto", "lane": "codex", "type": "proof", "runId": "run-mc-106", "message": "Private, secret-bearing and personal events dropped; tests cover each pattern." }
+        {
+          "agoMin": 150,
+          "agentId": "agent-cto",
+          "lane": "codex",
+          "type": "created",
+          "runId": "run-mc-106",
+          "message": "Ticket picked from the wheel inbox."
+        },
+        {
+          "agoMin": 34,
+          "agentId": "agent-cto",
+          "lane": "codex",
+          "type": "proof",
+          "runId": "run-mc-106",
+          "message": "Private, secret-bearing and personal events dropped; tests cover each pattern."
+        }
       ]
     },
     {
-      "id": "MC-107", "projectId": "prj-mission-control", "title": "Brand pass: yellow on carbon", "description": "Product name Mission Control, company line Joshua's AI Company, yellow accent, new mark.",
-      "status": "done", "priority": "high", "assigneeId": "agent-designer", "agentIds": ["agent-designer"], "lane": "agy", "source": "wheel", "wheelTicket": "job-13", "private": false, "createdAgoMin": 140, "updatedAgoMin": 45,
+      "id": "MC-107",
+      "projectId": "prj-mission-control",
+      "title": "Brand pass: yellow on carbon",
+      "description": "Product name Mission Control, company line Joshua's AI Company, yellow accent, new mark.",
+      "status": "done",
+      "priority": "high",
+      "assigneeId": "agent-designer",
+      "agentIds": [
+        "agent-designer"
+      ],
+      "lane": "agy",
+      "source": "wheel",
+      "wheelTicket": "job-13",
+      "private": false,
+      "createdAgoMin": 140,
+      "updatedAgoMin": 45,
       "trace": [
-        { "agoMin": 140, "agentId": "agent-designer", "lane": "agy", "type": "created", "runId": "run-mc-107", "message": "Brand pass started from the house design system." },
-        { "agoMin": 45, "agentId": "agent-designer", "lane": "agy", "type": "proof", "runId": "run-mc-107", "message": "Text contrast measured: body 16.1 to 1, captions 7.9 to 1." }
+        {
+          "agoMin": 140,
+          "agentId": "agent-designer",
+          "lane": "agy",
+          "type": "created",
+          "runId": "run-mc-107",
+          "message": "Brand pass started from the house design system."
+        },
+        {
+          "agoMin": 45,
+          "agentId": "agent-designer",
+          "lane": "agy",
+          "type": "proof",
+          "runId": "run-mc-107",
+          "message": "Text contrast measured: body 16.1 to 1, captions 7.9 to 1."
+        }
       ]
     },
     {
-      "id": "MC-108", "projectId": "prj-mission-control", "title": "Soak: hold a full day before replacing the wheel", "description": "The old wheel keeps the queue until this board runs for twenty-four hours without stopping.",
-      "status": "todo", "priority": "critical", "assigneeId": "agent-ceo", "agentIds": ["agent-ceo"], "lane": "claude-code", "source": "wheel", "wheelTicket": "job-14", "private": false, "createdAgoMin": 120, "updatedAgoMin": 80,
+      "id": "MC-108",
+      "projectId": "prj-mission-control",
+      "title": "Soak: hold a full day before replacing the wheel",
+      "description": "The old wheel keeps the queue until this board runs for twenty-four hours without stopping.",
+      "status": "todo",
+      "priority": "critical",
+      "assigneeId": "agent-ceo",
+      "agentIds": [
+        "agent-ceo"
+      ],
+      "lane": "claude-code",
+      "source": "wheel",
+      "wheelTicket": "job-14",
+      "private": false,
+      "createdAgoMin": 120,
+      "updatedAgoMin": 80,
       "trace": [
-        { "agoMin": 120, "agentId": "agent-ceo", "lane": "claude-code", "type": "created", "runId": "run-mc-108", "message": "Soak clock starts when this board is deployed." }
+        {
+          "agoMin": 120,
+          "agentId": "agent-ceo",
+          "lane": "claude-code",
+          "type": "created",
+          "runId": "run-mc-108",
+          "message": "Soak clock starts when this board is deployed."
+        }
       ]
     },
     {
-      "id": "MC-109", "projectId": "prj-mission-control", "title": "Draft PR with proof, report and NOTICE", "description": "Put the remake in the sandbox repo as a draft, with desktop and phone pictures beside the reference.",
-      "status": "in_progress", "priority": "high", "assigneeId": "agent-cto", "agentIds": ["agent-cto"], "lane": "codex", "source": "wheel", "wheelTicket": "job-15", "private": false, "createdAgoMin": 110, "updatedAgoMin": 18,
+      "id": "MC-109",
+      "projectId": "prj-mission-control",
+      "title": "Draft PR with proof, report and NOTICE",
+      "description": "Put the remake in the sandbox repo as a draft, with desktop and phone pictures beside the reference.",
+      "status": "in_progress",
+      "priority": "high",
+      "assigneeId": "agent-cto",
+      "agentIds": [
+        "agent-cto"
+      ],
+      "lane": "codex",
+      "source": "wheel",
+      "wheelTicket": "job-15",
+      "private": false,
+      "createdAgoMin": 110,
+      "updatedAgoMin": 18,
       "trace": [
-        { "agoMin": 110, "agentId": "agent-cto", "lane": "codex", "type": "created", "runId": "run-mc-109", "message": "Ticket picked from the wheel inbox." },
-        { "agoMin": 18, "agentId": "agent-cto", "lane": "codex", "type": "comment", "runId": "run-mc-109", "message": "Proof folder is ready for the draft pull request." }
+        {
+          "agoMin": 110,
+          "agentId": "agent-cto",
+          "lane": "codex",
+          "type": "created",
+          "runId": "run-mc-109",
+          "message": "Ticket picked from the wheel inbox."
+        },
+        {
+          "agoMin": 18,
+          "agentId": "agent-cto",
+          "lane": "codex",
+          "type": "comment",
+          "runId": "run-mc-109",
+          "message": "Proof folder is ready for the draft pull request."
+        }
       ]
     },
     {
-      "id": "MC-110", "projectId": "prj-mission-control", "title": "Legal read: name and licence notices", "description": "Check that the product name stays clear of vendor marks and that NOTICE names Paperclip and its MIT licence.",
-      "status": "done", "priority": "low", "assigneeId": "agent-legal-research", "agentIds": ["agent-legal-research"], "lane": "claude-code", "source": "wheel", "wheelTicket": "job-16", "private": false, "createdAgoMin": 300, "updatedAgoMin": 95,
+      "id": "MC-110",
+      "projectId": "prj-mission-control",
+      "title": "Legal read: name and licence notices",
+      "description": "Check that the product name stays clear of vendor marks and that NOTICE names Paperclip and its MIT licence.",
+      "status": "done",
+      "priority": "low",
+      "assigneeId": "agent-legal-research",
+      "agentIds": [
+        "agent-legal-research"
+      ],
+      "lane": "claude-code",
+      "source": "wheel",
+      "wheelTicket": "job-16",
+      "private": false,
+      "createdAgoMin": 300,
+      "updatedAgoMin": 95,
       "trace": [
-        { "agoMin": 300, "agentId": "agent-legal-research", "lane": "claude-code", "type": "created", "runId": "run-mc-110", "message": "Research request opened. This is research, not legal advice." },
-        { "agoMin": 95, "agentId": "agent-legal-research", "lane": "claude-code", "type": "proof", "runId": "run-mc-110", "message": "Paperclip named in NOTICE with its MIT licence text." }
+        {
+          "agoMin": 300,
+          "agentId": "agent-legal-research",
+          "lane": "claude-code",
+          "type": "created",
+          "runId": "run-mc-110",
+          "message": "Research request opened. This is research, not legal advice."
+        },
+        {
+          "agoMin": 95,
+          "agentId": "agent-legal-research",
+          "lane": "claude-code",
+          "type": "proof",
+          "runId": "run-mc-110",
+          "message": "Paperclip named in NOTICE with its MIT licence text."
+        }
       ]
     },
     {
-      "id": "MC-111", "projectId": "prj-mission-control", "title": "Isolated preview for the red team", "description": "A throwaway preview with test data before compliance and security runs.",
-      "status": "blocked", "priority": "medium", "assigneeId": "agent-compliance-security", "agentIds": ["agent-compliance-security"], "lane": "claude-code", "source": "wheel", "wheelTicket": "job-17", "private": false, "createdAgoMin": 100, "updatedAgoMin": 70,
+      "id": "MC-111",
+      "projectId": "prj-mission-control",
+      "title": "Isolated preview for the red team",
+      "description": "A throwaway preview with test data before compliance and security runs.",
+      "status": "blocked",
+      "priority": "medium",
+      "assigneeId": "agent-compliance-security",
+      "agentIds": [
+        "agent-compliance-security"
+      ],
+      "lane": "claude-code",
+      "source": "wheel",
+      "wheelTicket": "job-17",
+      "private": false,
+      "createdAgoMin": 100,
+      "updatedAgoMin": 70,
       "trace": [
-        { "agoMin": 100, "agentId": "agent-compliance-security", "lane": "claude-code", "type": "created", "runId": "run-mc-111", "message": "Ticket picked from the wheel inbox." },
-        { "agoMin": 70, "agentId": "agent-compliance-security", "lane": "claude-code", "type": "comment", "runId": "run-mc-111", "message": "No isolated preview is set up yet. Marked blocked." }
+        {
+          "agoMin": 100,
+          "agentId": "agent-compliance-security",
+          "lane": "claude-code",
+          "type": "created",
+          "runId": "run-mc-111",
+          "message": "Ticket picked from the wheel inbox."
+        },
+        {
+          "agoMin": 70,
+          "agentId": "agent-compliance-security",
+          "lane": "claude-code",
+          "type": "comment",
+          "runId": "run-mc-111",
+          "message": "No isolated preview is set up yet. Marked blocked."
+        }
       ]
     },
     {
-      "id": "MC-112", "projectId": "prj-antigravity", "title": "Daily money report", "description": "Read-only report of money received since the last report, per product.",
-      "status": "in_progress", "priority": "medium", "assigneeId": "agent-cfo", "agentIds": ["agent-cfo"], "lane": "claude-code", "source": "wheel", "wheelTicket": "job-18", "private": false, "createdAgoMin": 60, "updatedAgoMin": 22,
+      "id": "MC-112",
+      "projectId": "prj-antigravity",
+      "title": "Daily money report",
+      "description": "Read-only report of money received since the last report, per product.",
+      "status": "in_progress",
+      "priority": "medium",
+      "assigneeId": "agent-cfo",
+      "agentIds": [
+        "agent-cfo"
+      ],
+      "lane": "claude-code",
+      "source": "wheel",
+      "wheelTicket": "job-18",
+      "private": false,
+      "createdAgoMin": 60,
+      "updatedAgoMin": 22,
       "trace": [
-        { "agoMin": 60, "agentId": "agent-cfo", "lane": "claude-code", "type": "created", "runId": "run-7f3a9c", "message": "Daily report started from read-only payment records." },
-        { "agoMin": 22, "agentId": "agent-cfo", "lane": "claude-code", "type": "run", "runId": "run-7f3a9c", "message": "Waiting for the signed-in payment session." }
+        {
+          "agoMin": 60,
+          "agentId": "agent-cfo",
+          "lane": "claude-code",
+          "type": "created",
+          "runId": "run-7f3a9c",
+          "message": "Daily report started from read-only payment records."
+        },
+        {
+          "agoMin": 22,
+          "agentId": "agent-cfo",
+          "lane": "claude-code",
+          "type": "run",
+          "runId": "run-7f3a9c",
+          "message": "Waiting for the signed-in payment session."
+        }
       ]
     },
     {
-      "id": "MC-113", "projectId": "prj-dream-online", "title": "State name rules for product copy", "description": "Official text on product names and vendor marks, quoted with a citation.",
-      "status": "in_progress", "priority": "medium", "assigneeId": "agent-legal-research", "agentIds": ["agent-legal-research"], "lane": "claude-code", "source": "wheel", "wheelTicket": "job-19", "private": false, "createdAgoMin": 90, "updatedAgoMin": 31,
+      "id": "MC-113",
+      "projectId": "prj-dream-online",
+      "title": "State name rules for product copy",
+      "description": "Official text on product names and vendor marks, quoted with a citation.",
+      "status": "in_progress",
+      "priority": "medium",
+      "assigneeId": "agent-legal-research",
+      "agentIds": [
+        "agent-legal-research"
+      ],
+      "lane": "claude-code",
+      "source": "wheel",
+      "wheelTicket": "job-19",
+      "private": false,
+      "createdAgoMin": 90,
+      "updatedAgoMin": 31,
       "trace": [
-        { "agoMin": 90, "agentId": "agent-legal-research", "lane": "claude-code", "type": "created", "runId": "run-92c1b4", "message": "Question opened with the official source list." },
-        { "agoMin": 31, "agentId": "agent-legal-research", "lane": "claude-code", "type": "run", "runId": "run-92c1b4", "message": "Official source page did not answer." }
+        {
+          "agoMin": 90,
+          "agentId": "agent-legal-research",
+          "lane": "claude-code",
+          "type": "created",
+          "runId": "run-92c1b4",
+          "message": "Question opened with the official source list."
+        },
+        {
+          "agoMin": 31,
+          "agentId": "agent-legal-research",
+          "lane": "claude-code",
+          "type": "run",
+          "runId": "run-92c1b4",
+          "message": "Official source page did not answer."
+        }
       ]
     }
   ],
   "laneUsage": {
-    "claude-code": { "seedRuns14d": 16, "lastUsedAgoDays": 0.002 },
-    "codex": { "seedRuns14d": 8, "lastUsedAgoDays": 0.006 },
-    "agy": { "seedRuns14d": 12, "lastUsedAgoDays": 0.003 },
-    "free-claude-code": { "seedRuns14d": 0, "lastUsedAgoDays": 21 },
-    "freebuff": { "seedRuns14d": 5, "lastUsedAgoDays": 0.005 },
-    "gemini-cli": { "seedRuns14d": 0, "lastUsedAgoDays": 38 }
+    "claude-code": {
+      "seedRuns14d": 16,
+      "lastUsedAgoDays": 0.002
+    },
+    "codex": {
+      "seedRuns14d": 8,
+      "lastUsedAgoDays": 0.006
+    },
+    "agy": {
+      "seedRuns14d": 12,
+      "lastUsedAgoDays": 0.003
+    },
+    "free-claude-code": {
+      "seedRuns14d": 0,
+      "lastUsedAgoDays": 21
+    },
+    "freebuff": {
+      "seedRuns14d": 5,
+      "lastUsedAgoDays": 0.005
+    },
+    "gemini-cli": {
+      "seedRuns14d": 0,
+      "lastUsedAgoDays": 38
+    }
   },
   "events": [
-    { "id": "evt-01", "agoMin": 2, "taskId": "MC-103", "agentId": "agent-cto", "lane": "codex", "type": "task.comment", "summary": "Stall thresholds wired: flag at five minutes, critical at fifteen." },
-    { "id": "evt-02", "agoMin": 6, "taskId": "MC-101", "agentId": "agent-ceo", "lane": "claude-code", "type": "task.comment", "summary": "Desktop and motion score passed on the reference board." },
-    { "id": "evt-03", "agoMin": 12, "taskId": "MC-101", "agentId": "agent-ceo", "lane": "claude-code", "type": "task.status", "summary": "MC-101 moved to In progress." },
-    { "id": "evt-04", "agoMin": 18, "taskId": "MC-109", "agentId": "agent-cto", "lane": "codex", "type": "task.comment", "summary": "Proof folder ready for the draft pull request." },
-    { "id": "evt-05", "agoMin": 25, "taskId": "MC-105", "agentId": "agent-cto", "lane": "codex", "type": "task.created", "summary": "Ticket MC-105 picked from the wheel inbox." },
-    { "id": "evt-06", "agoMin": 34, "taskId": "MC-106", "agentId": "agent-cto", "lane": "codex", "type": "task.proof", "summary": "Private and secret-bearing events dropped before the feed. Tests cover each pattern." },
-    { "id": "evt-07", "agoMin": 45, "taskId": "MC-107", "agentId": "agent-designer", "lane": "agy", "type": "task.proof", "summary": "Text contrast checked: body 16.1 to 1, captions 7.9 to 1." },
-    { "id": "evt-08", "agoMin": 61, "taskId": "MC-102", "agentId": "agent-cto", "lane": "codex", "type": "task.comment", "summary": "Ten department cards checked against the PR 21 files." },
-    { "id": "evt-09", "agoMin": 80, "taskId": "MC-108", "agentId": "agent-ceo", "lane": "claude-code", "type": "task.status", "summary": "Soak clock started. The old wheel keeps the queue." },
-    { "id": "evt-10", "agoMin": 95, "taskId": "MC-110", "agentId": "agent-legal-research", "lane": "claude-code", "type": "task.proof", "summary": "Paperclip named in NOTICE with its MIT licence text." },
-    { "id": "evt-11", "agoMin": 7, "taskId": "MC-112", "agentId": "agent-cfo", "lane": "claude-code", "type": "task.note", "summary": "Finance note: processor statement attached.", "private": true },
-    { "id": "evt-12", "agoMin": 9, "taskId": "MC-104", "agentId": "agent-cmo", "lane": "agy", "type": "run.log", "summary": "Webhook failed: token=example-value rejected by the receiver." },
-    { "id": "evt-13", "agoMin": 15, "taskId": "MC-110", "agentId": "agent-legal-research", "lane": "claude-code", "type": "task.note", "summary": "Reply sent with the customer address on file.", "private": true },
-    { "id": "evt-14", "agoMin": 21, "taskId": "MC-108", "agentId": "agent-ceo", "lane": "claude-code", "type": "task.note", "summary": "Internal draft note for the soak plan.", "visibility": "private" },
-    { "id": "evt-15", "agoMin": 28, "taskId": "MC-109", "agentId": "agent-cto", "lane": "codex", "type": "task.comment", "summary": "Checklist added: pictures, remake report, NOTICE, and draft status." },
-    { "id": "evt-16", "agoMin": 40, "taskId": "MC-102", "agentId": "agent-ceo", "lane": "claude-code", "type": "task.comment", "summary": "CEO second judge slot reserved on Opus 5.5." }
-  ]
+    {
+      "id": "evt-01",
+      "agoMin": 2,
+      "taskId": "MC-103",
+      "agentId": "agent-cto",
+      "lane": "codex",
+      "type": "task.comment",
+      "summary": "Stall thresholds wired: flag at five minutes, critical at fifteen."
+    },
+    {
+      "id": "evt-02",
+      "agoMin": 6,
+      "taskId": "MC-101",
+      "agentId": "agent-ceo",
+      "lane": "claude-code",
+      "type": "task.comment",
+      "summary": "Desktop and motion score passed on the reference board."
+    },
+    {
+      "id": "evt-03",
+      "agoMin": 12,
+      "taskId": "MC-101",
+      "agentId": "agent-ceo",
+      "lane": "claude-code",
+      "type": "task.status",
+      "summary": "MC-101 moved to In progress."
+    },
+    {
+      "id": "evt-04",
+      "agoMin": 18,
+      "taskId": "MC-109",
+      "agentId": "agent-cto",
+      "lane": "codex",
+      "type": "task.comment",
+      "summary": "Proof folder ready for the draft pull request."
+    },
+    {
+      "id": "evt-05",
+      "agoMin": 25,
+      "taskId": "MC-105",
+      "agentId": "agent-cto",
+      "lane": "codex",
+      "type": "task.created",
+      "summary": "Ticket MC-105 picked from the wheel inbox."
+    },
+    {
+      "id": "evt-06",
+      "agoMin": 34,
+      "taskId": "MC-106",
+      "agentId": "agent-cto",
+      "lane": "codex",
+      "type": "task.proof",
+      "summary": "Private and secret-bearing events dropped before the feed. Tests cover each pattern."
+    },
+    {
+      "id": "evt-07",
+      "agoMin": 45,
+      "taskId": "MC-107",
+      "agentId": "agent-designer",
+      "lane": "agy",
+      "type": "task.proof",
+      "summary": "Text contrast checked: body 16.1 to 1, captions 7.9 to 1."
+    },
+    {
+      "id": "evt-08",
+      "agoMin": 61,
+      "taskId": "MC-102",
+      "agentId": "agent-cto",
+      "lane": "codex",
+      "type": "task.comment",
+      "summary": "Ten department cards checked against the PR 21 files."
+    },
+    {
+      "id": "evt-09",
+      "agoMin": 80,
+      "taskId": "MC-108",
+      "agentId": "agent-ceo",
+      "lane": "claude-code",
+      "type": "task.status",
+      "summary": "Soak clock started. The old wheel keeps the queue."
+    },
+    {
+      "id": "evt-10",
+      "agoMin": 95,
+      "taskId": "MC-110",
+      "agentId": "agent-legal-research",
+      "lane": "claude-code",
+      "type": "task.proof",
+      "summary": "Paperclip named in NOTICE with its MIT licence text."
+    },
+    {
+      "id": "evt-11",
+      "agoMin": 7,
+      "taskId": "MC-112",
+      "agentId": "agent-cfo",
+      "lane": "claude-code",
+      "type": "task.note",
+      "summary": "Finance note: processor statement attached.",
+      "private": true
+    },
+    {
+      "id": "evt-12",
+      "agoMin": 9,
+      "taskId": "MC-104",
+      "agentId": "agent-cmo",
+      "lane": "agy",
+      "type": "run.log",
+      "summary": "Webhook failed: token=example-value rejected by the receiver."
+    },
+    {
+      "id": "evt-13",
+      "agoMin": 15,
+      "taskId": "MC-110",
+      "agentId": "agent-legal-research",
+      "lane": "claude-code",
+      "type": "task.note",
+      "summary": "Reply sent with the customer address on file.",
+      "private": true
+    },
+    {
+      "id": "evt-14",
+      "agoMin": 21,
+      "taskId": "MC-108",
+      "agentId": "agent-ceo",
+      "lane": "claude-code",
+      "type": "task.note",
+      "summary": "Internal draft note for the soak plan.",
+      "visibility": "private"
+    },
+    {
+      "id": "evt-15",
+      "agoMin": 28,
+      "taskId": "MC-109",
+      "agentId": "agent-cto",
+      "lane": "codex",
+      "type": "task.comment",
+      "summary": "Checklist added: pictures, remake report, NOTICE, and draft status."
+    },
+    {
+      "id": "evt-16",
+      "agoMin": 40,
+      "taskId": "MC-102",
+      "agentId": "agent-ceo",
+      "lane": "claude-code",
+      "type": "task.comment",
+      "summary": "CEO second judge slot reserved on Opus 5.5."
+    }
+  ],
+  "meta": {
+    "heartbeat": {
+      "atAgoMin": 1
+    },
+    "metrics": {
+      "pickups_booked": 4,
+      "visitors": 186,
+      "sign_ups": 7
+    },
+    "posts_live": [
+      {
+        "id": "post-101",
+        "platform": "Instagram",
+        "target": "YouAndINotAI",
+        "url": "/posts/meta/post-101",
+        "postedAgoMin": 22,
+        "tags": [
+          "#dating",
+          "#DC",
+          "#Single"
+        ],
+        "commentTags": [
+          "#blonde",
+          "#Cooking"
+        ],
+        "image": "/receipts/meta/media/youandinotai-101.png",
+        "copy": "Adults 18+ only. I built YouAndINotAI for people who want a slower, safer start. Bot-Shield checks people before they can chat. Join when you are ready.",
+        "receiptLink": "/receipts/meta/posts/post-101"
+      },
+      {
+        "id": "post-102",
+        "platform": "Facebook",
+        "target": "OnlineRecycle",
+        "url": "/posts/meta/post-102",
+        "postedAgoMin": 48,
+        "tags": [
+          "#PC",
+          "#Orlando",
+          "#Recycling"
+        ],
+        "commentTags": [],
+        "image": "/receipts/meta/media/onlinerecycle-102.png",
+        "copy": "I built OnlineRecycle for PCs and laptops only. Drop off PCs or laptops free, anytime in Sorrento 32776, no appointment. Pickups in 32776 only, unless the load is really valuable; the truck gets 13 MPG. I built it to make reuse easy.",
+        "receiptLink": "/receipts/meta/posts/post-102"
+      },
+      {
+        "id": "post-103",
+        "platform": "Threads",
+        "target": "@youandinotai",
+        "url": "/posts/meta/post-103",
+        "postedAgoMin": 75,
+        "tags": [
+          "#dating",
+          "#DC",
+          "#Food"
+        ],
+        "commentTags": [
+          "#Cooking"
+        ],
+        "image": "",
+        "copy": "Adults 18+ only. I built YouAndINotAI to make meeting someone real feel slower and safer. Bot-Shield checks people before they can chat.",
+        "receiptLink": "/receipts/meta/posts/post-103"
+      }
+    ],
+    "affiliate_bites": [
+      {
+        "id": "bite-01",
+        "creator": "creator-north",
+        "group": "Orlando Creators",
+        "interest": "high",
+        "replyStatus": "replied",
+        "atAgoMin": 18
+      },
+      {
+        "id": "bite-02",
+        "creator": "creator-harbor",
+        "group": "DC Local Dates",
+        "interest": "medium",
+        "replyStatus": "waiting on reply",
+        "atAgoMin": 64
+      },
+      {
+        "id": "bite-03",
+        "creator": "creator-cedar",
+        "group": "Sorrento Neighbors",
+        "interest": "low",
+        "replyStatus": "participation only, no pitch",
+        "atAgoMin": 130
+      }
+    ],
+    "group_rule_status": [
+      {
+        "group": "Orlando Creators",
+        "platform": "Facebook",
+        "status": "promotion_allowed",
+        "basis": "Admin-approved vendor post in the weekly thread",
+        "lastVerifiedLive": "2026-12-21"
+      },
+      {
+        "group": "DC Local Dates",
+        "platform": "Facebook",
+        "status": "promotion_allowed",
+        "basis": "Group rules allow member business posts with disclosure",
+        "lastVerifiedLive": "2026-12-21"
+      },
+      {
+        "group": "OnlineRecycle Leads",
+        "platform": "Facebook",
+        "status": "promotion_allowed",
+        "basis": "Local reuse group permits free listings",
+        "lastVerifiedLive": "2026-12-22"
+      },
+      {
+        "group": "Sorrento Neighbors",
+        "platform": "Facebook",
+        "status": "participation_only",
+        "basis": "Rule 4 bans promotion and link-dropping",
+        "lastVerifiedLive": "2026-12-20"
+      },
+      {
+        "group": "Florida Dating Chat",
+        "platform": "Facebook",
+        "status": "participation_only",
+        "basis": "Rule 2 bans self-promotion; conversation only",
+        "lastVerifiedLive": "2026-12-20"
+      },
+      {
+        "group": "Treasure Coast Classifieds",
+        "platform": "Facebook",
+        "status": "unclear",
+        "basis": "No live admin answer yet; hold promo drafts",
+        "lastVerifiedLive": "2026-12-19"
+      }
+    ],
+    "account_integrity": {
+      "spamAdds": 2,
+      "flags": 0,
+      "appeals": 0,
+      "cleanRecord": "clean",
+      "note": "No open flags or appeals. Clean record outranks reach.",
+      "checkedAgoMin": 12
+    },
+    "stalls": [
+      {
+        "id": "stall-01",
+        "kind": "approval_card_timeout",
+        "status": "expired",
+        "target": "Direct message draft · creator-north",
+        "summary": "Approval card expired before Josh's tap. Nothing posted or sent.",
+        "attemptedText": "Hi creator-north, thanks for asking about YouAndINotAI. I built it for adults 18+ and Bot-Shield checks people before they can chat.",
+        "cardId": "card-201",
+        "atAgoMin": 9,
+        "receiptLink": "/receipts/meta/stalls/stall-01"
+      },
+      {
+        "id": "stall-02",
+        "kind": "connector_error",
+        "status": "open",
+        "target": "Threads publish connector",
+        "summary": "Connector timed out before publish. No post was created; retry reuses the same idempotency key.",
+        "attemptedText": "Adults 18+ only. I built YouAndINotAI to make meeting someone real feel slower and safer. Bot-Shield checks people before they can chat.",
+        "retryKey": "meta-threads-post-104",
+        "atAgoMin": 31,
+        "receiptLink": "/receipts/meta/stalls/stall-02"
+      }
+    ],
+    "approval_cards": [
+      {
+        "id": "card-101",
+        "kind": "refund",
+        "title": "Refund request · YouAndINotAI membership",
+        "summary": "Refund one membership charge of 19.99 USD to member #2048. Finalize is the money gate.",
+        "exactText": "Refund 19.99 USD to member #2048 for the YouAndINotAI membership charge. No access change until the refund settles.",
+        "status": "pending",
+        "createdAgoMin": 14,
+        "expiresInMin": 26,
+        "receiptLink": "/receipts/meta/cards/card-101"
+      },
+      {
+        "id": "card-102",
+        "kind": "direct_message",
+        "title": "Direct message · creator-north",
+        "summary": "Draft reply to creator-north about the 50% affiliate terms, in reply to their question. Cosmo drafts; Josh approves sending.",
+        "exactText": "Hi creator-north, thanks for asking about YouAndINotAI. I built it for adults 18+ and Bot-Shield checks people before they can chat. Affiliate terms are 50% of memberships from subscribers you bring; tracking and payouts are manual.",
+        "status": "pending",
+        "createdAgoMin": 6,
+        "expiresInMin": 44,
+        "receiptLink": "/receipts/meta/cards/card-102"
+      },
+      {
+        "id": "card-103",
+        "kind": "account_security",
+        "title": "Two-factor reset · Meta Business Manager",
+        "summary": "Approve a two-factor reset for the business manager admin seat after the old device was retired.",
+        "exactText": "Reset two-factor authentication for the Meta Business Manager admin seat and revoke the retired device session.",
+        "status": "pending",
+        "createdAgoMin": 22,
+        "expiresInMin": 71,
+        "receiptLink": "/receipts/meta/cards/card-103"
+      }
+    ],
+    "cleanups": [
+      {
+        "id": "clean-01",
+        "action": "Removed stale copy",
+        "scope": "Facebook post",
+        "target": "OnlineRecycle post from last month",
+        "summary": "Removed old copy that claimed staffed hours and phone drop-off. Cleanup is pre-authorized and logged after the fact.",
+        "atAgoMin": 54,
+        "receiptLink": "/receipts/meta/cleanups/clean-01"
+      }
+    ],
+    "cost": {
+      "used": 6.8,
+      "cap": 20,
+      "burnPerDay": 0.65,
+      "warnAtPercent": 80,
+      "unit": "USD",
+      "note": "Sample usage. Runs 24/7 within caps until the lane funds itself; warn before the cap."
+    },
+    "weekly_report": {
+      "weekLabel": "Week of 2026-12-21",
+      "updatedAgoMin": 12,
+      "outcome": "3 posts live, 3 affiliate bites, 3 rooms open to promo, 2 participation only, 1 unclear.",
+      "affiliate": "3 bites: one high interest and replied, one medium waiting on reply, one low in a participation-only room with no pitch.",
+      "roomsOpened": [
+        "Orlando Creators",
+        "DC Local Dates",
+        "OnlineRecycle Leads"
+      ],
+      "roomsClosed": [
+        "Sorrento Neighbors — participation only; promo drafts blocked",
+        "Florida Dating Chat — participation only; promo drafts blocked"
+      ],
+      "integrity": "Clean record: 0 flags, 0 appeals, 2 spam adds removed.",
+      "tried": "Measured plain-word tags from the real in-app list and drop-off-first copy for OnlineRecycle.",
+      "cost": "6.80 of 20.00 USD cap used; burn 0.65 USD per day; warn at 80% before the cap.",
+      "blocked": [
+        {
+          "text": "Refund card card-101 waits for Josh's one tap; Finalize is the money gate.",
+          "oneTap": "Approve or deny card card-101 in Needs Josh's tap."
+        },
+        {
+          "text": "Threads publish connector still failing on post-104; no duplicate post was created.",
+          "oneTap": "Open connector stall stall-02 and retry with key meta-threads-post-104."
+        }
+      ]
+    },
+    "receipts": [
+      {
+        "id": "rcpt-01",
+        "action": "post.live",
+        "summary": "Instagram post live for YouAndINotAI (post-101).",
+        "atAgoMin": 22,
+        "receiptLink": "/receipts/meta/posts/post-101",
+        "traceId": "meta-trace-post-101"
+      },
+      {
+        "id": "rcpt-02",
+        "action": "post.live",
+        "summary": "Facebook post live for OnlineRecycle (post-102).",
+        "atAgoMin": 48,
+        "receiptLink": "/receipts/meta/posts/post-102",
+        "traceId": "meta-trace-post-102"
+      },
+      {
+        "id": "rcpt-03",
+        "action": "post.live",
+        "summary": "Threads post live for YouAndINotAI (post-103).",
+        "atAgoMin": 75,
+        "receiptLink": "/receipts/meta/posts/post-103",
+        "traceId": "meta-trace-post-103"
+      },
+      {
+        "id": "rcpt-04",
+        "action": "card.opened",
+        "summary": "Refund card card-101 queued for Josh's tap. Finalize is the money gate.",
+        "atAgoMin": 14,
+        "receiptLink": "/receipts/meta/cards/card-101",
+        "traceId": "meta-trace-card-101"
+      },
+      {
+        "id": "rcpt-05",
+        "action": "card.opened",
+        "summary": "Direct message card card-102 queued for Josh's approval to send.",
+        "atAgoMin": 6,
+        "receiptLink": "/receipts/meta/cards/card-102",
+        "traceId": "meta-trace-card-102"
+      },
+      {
+        "id": "rcpt-06",
+        "action": "card.opened",
+        "summary": "Account security card card-103 queued for Josh's tap.",
+        "atAgoMin": 22,
+        "receiptLink": "/receipts/meta/cards/card-103",
+        "traceId": "meta-trace-card-103"
+      },
+      {
+        "id": "rcpt-07",
+        "action": "cleanup.completed",
+        "summary": "Removed stale copy on a Facebook post; cleanup logged after action.",
+        "atAgoMin": 54,
+        "receiptLink": "/receipts/meta/cleanups/clean-01",
+        "traceId": "meta-trace-clean-01"
+      },
+      {
+        "id": "rcpt-08",
+        "action": "stall.logged",
+        "summary": "Approval card timeout logged; expired card means nothing posted.",
+        "atAgoMin": 9,
+        "receiptLink": "/receipts/meta/stalls/stall-01",
+        "traceId": "meta-trace-stall-01"
+      }
+    ],
+    "counters": {
+      "nextCardNumber": 104,
+      "nextReceiptNumber": 9,
+      "nextCleanupNumber": 2,
+      "nextStallNumber": 3,
+      "nextPostNumber": 104
+    }
+  }
 }
