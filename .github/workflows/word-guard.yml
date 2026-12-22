@@ -32,4 +32,4 @@ jobs:
       - name: Run word guard tests
         run: npm test
         env:
-          MC_FORBIDDEN_WORDS_PATH: ${{ github.workspace }}/services/mission-control-remake/config/forbidden-words.example.json
+          MC_FORBIDDEN_WORDS_PATH: ${{ github.workspace }}/services/mission-control-remake/config/forbidden-words.test.json
