@@ -1,0 +1,11 @@
+{
+  "coldAfterDays": 14,
+  "lanes": [
+    { "id": "claude-code", "label": "Claude Code", "kind": "signed-in CLI" },
+    { "id": "codex", "label": "Codex CLI", "kind": "signed-in CLI" },
+    { "id": "agy", "label": "agy", "kind": "signed-in Google CLI" },
+    { "id": "free-claude-code", "label": "Free Claude Code", "kind": "local proxy" },
+    { "id": "freebuff", "label": "Freebuff", "kind": "coding agent" },
+    { "id": "gemini-cli", "label": "Gemini CLI", "kind": "signed-in CLI" }
+  ]
+}
