@@ -196,9 +196,37 @@ test("no more than 40 wait at once; the rest stay in the inbox", () => {
 });
 
 test("the real folder is used only on the owner's Windows PC, never in practice mode", () => {
-  assert.equal(realRoot({ LOCALAPPDATA: "x" }, "linux"), null);
-  assert.equal(realRoot({ LOCALAPPDATA: "x", MISSION_OS_WINDOW_CARDS: "demo" }, "win32"), null);
-  assert.ok(realRoot({ LOCALAPPDATA: "x" }, "win32"));
+  assert.equal(realRoot({ USERPROFILE: "x" }, "linux"), null);
+  assert.equal(realRoot({ USERPROFILE: "x", MISSION_OS_WINDOW_CARDS: "demo" }, "win32"), null);
+  assert.equal(realRoot({ MISSION_OS_NOTICES_DIR: tmpdir(), MISSION_OS_WINDOW_CARDS: "demo" }, "win32"), null);
+});
+
+test("the folder is outside AppData, which Windows gives a packaged app its own copy of", () => {
+  assert.equal(realRoot({ USERPROFILE: "x", LOCALAPPDATA: "private-copy" }, "win32"), path.join("x", "MissionOS", "ai-notices"));
+});
+
+test("a folder that is not a full path is refused, because it would mean a different place for each program", () => {
+  assert.throws(() => realRoot({ USERPROFILE: "x", MISSION_OS_NOTICES_DIR: "notices" }, "win32"), /full path/);
+});
+
+test("the page server and the sender use the same chosen folder", async () => {
+  const { root } = setup();
+  const file = path.join(root, "mine.json");
+  writeFileSync(file, JSON.stringify(draft));
+  const before = process.env.MISSION_OS_NOTICES_DIR;
+  process.env.MISSION_OS_NOTICES_DIR = root;
+  const server = http.createServer(createAiNotices());
+  try {
+    const ref = execFileSync(process.execPath, [fileURLToPath(new URL("../src/send.js", import.meta.url)), file], { encoding: "utf8" }).trim();
+    await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const page = { "x-mission-os": "window-cards" };
+    const state = await (await fetch(`http://127.0.0.1:${server.address().port}${PREFIX}/state`, { headers: page })).json();
+    assert.deepEqual([state.demo, state.notices.map((item) => item.ref)], [false, [ref]]);
+  } finally {
+    if (before === undefined) delete process.env.MISSION_OS_NOTICES_DIR;
+    else process.env.MISSION_OS_NOTICES_DIR = before;
+    server.close();
+  }
 });
 
 test("only the page on this PC gets in, and a refused request touches nothing", async () => {

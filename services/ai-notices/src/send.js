@@ -16,8 +16,13 @@ const stop = (text) => {
   console.error(text);
   process.exit(1);
 };
-const root = process.env.MISSION_OS_NOTICES_DIR || realRoot();
-if (!root) stop("Run this on the owner's Windows PC.");
+let root;
+try {
+  root = realRoot();
+} catch (error) {
+  stop(error.message);
+}
+if (!root) stop("Run this on the owner's Windows PC, with practice mode off.");
 const [first, second] = process.argv.slice(2);
 
 if (first === "--answer") {

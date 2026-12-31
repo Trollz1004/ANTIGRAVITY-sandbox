@@ -7,10 +7,19 @@ import { createStore } from "./store.js";
 
 export { PREFIX } from "./handler.js";
 
-/** The owner's real folder. Null anywhere but Windows, and in practice mode. */
+/**
+ * The folder the page server and send.js share. Null in practice mode, and
+ * anywhere but Windows unless MISSION_OS_NOTICES_DIR names one.
+ * It is not in AppData: Windows gives programs started inside a packaged app
+ * their own copy of that, so a notice could land where the page never looks.
+ */
 export function realRoot(env = process.env, platform = process.platform) {
-  if (platform !== "win32" || !env.LOCALAPPDATA || env.MISSION_OS_WINDOW_CARDS === "demo") return null;
-  return path.join(env.LOCALAPPDATA, "MissionOS", "ai-notices");
+  if (env.MISSION_OS_WINDOW_CARDS === "demo") return null;
+  const chosen = env.MISSION_OS_NOTICES_DIR;
+  if (chosen && !path.isAbsolute(chosen)) throw new Error("MISSION_OS_NOTICES_DIR must be a full path.");
+  if (chosen) return chosen;
+  if (platform !== "win32" || !env.USERPROFILE) return null;
+  return path.join(env.USERPROFILE, "MissionOS", "ai-notices");
 }
 
 function practiceStore() {

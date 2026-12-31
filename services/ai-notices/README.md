@@ -37,7 +37,9 @@ node services/ai-notices/src/send.js --answer <ref>   # what the owner said
 }
 ```
 
-`kind` is `post` (a draft), `needs-you` (a question or a job; `site` is not used, `link` is optional) or `posted` (news from a free site). Files live in `%LOCALAPPDATA%\MissionOS\ai-notices`: `inbox`, `open`, `answers`, `done`, `refused`. Nothing is deleted. A program that can't run Node may write `inbox/<ref>.json` itself; a ref is 6 to 60 small letters, digits and dashes.
+`kind` is `post` (a draft), `needs-you` (a question or a job; `site` is not used, `link` is optional) or `posted` (news from a free site). Files live in `%USERPROFILE%\MissionOS\ai-notices`: `inbox`, `open`, `answers`, `done`, `refused`. Nothing is deleted. A program that can't run Node may write `inbox/<ref>.json` itself; a ref is 6 to 60 small letters, digits and dashes.
+
+The folder is outside AppData on purpose. Windows gives a program started inside a packaged app, such as the Claude desktop app, its own copy of AppData, so a notice left there could miss the page. To use another folder, set `MISSION_OS_NOTICES_DIR` to a full path for both the page server and the sender. A notice left in the earlier `%LOCALAPPDATA%\MissionOS\ai-notices` is not read any more: send it again.
 
 Answers: `approved`, `posted-by-owner`, `not-posted`, `rejected`, `note` (with the words), `done`, `seen`, `refused` (with the reason). `approved` means the owner will post it by hand. It never lets an AI post.
 
