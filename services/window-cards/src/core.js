@@ -13,6 +13,9 @@ const OPEN_STEP_MS = 400;
 // With the screen closed nobody can see that the microphone is on, so it turns off.
 const UNSEEN_MIC_MS = 5 * 60_000;
 
+// The screen sends at most this much of its title, to mark its own window.
+const SELF_TITLE_MAX = 120;
+
 export function createCore({
   bridge,
   apps,
@@ -42,9 +45,13 @@ export function createCore({
     windows = (reply.windows ?? []).map((raw) => {
       const app = appForWindow(raw, apps);
       const title = String(raw.title ?? "");
+      // The floating ON AIR sign is a small browser window of this screen, kept on top of everything.
+      // Windows shows it under this screen's own title, with no browser name after it. It is never a window to act on.
+      const sign = selfTitle !== "" && Boolean(raw.topmost) && title.trim().slice(0, SELF_TITLE_MAX) === selfTitle;
       return {
         id: raw.id,
-        self: selfTitle !== "" && title.includes(selfTitle),
+        sign,
+        self: sign || (selfTitle !== "" && title.includes(selfTitle)),
         title,
         process: String(raw.process ?? ""),
         // Windows can hand a closed window's number to a new one; the program behind it tells them apart.
@@ -215,7 +222,9 @@ export function createCore({
     if (!app) return { ok: false, message: "That app is not on your list." };
     const mine = (await refresh(true)).filter((win) => win.appId === app.id);
     // The window that shows this screen is the last choice, never the first.
-    const running = mine.find((win) => !win.self) ?? mine[0];
+    // The browser showing this screen still counts, minimized or not. The floating sign never does:
+    // with only the sign open, "pull up Chrome" starts Chrome.
+    const running = mine.find((win) => !win.self) ?? mine.find((win) => !win.sign);
     return running ? switchTo(running.id) : open(app.id);
   }
 

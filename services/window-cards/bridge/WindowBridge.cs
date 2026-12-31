@@ -78,6 +78,7 @@ internal static class WindowBridge
     private const int GWL_EXSTYLE = -20;
     private const int GCLP_HICON = -14;
     private const long WS_EX_TOOLWINDOW = 0x80L;
+    private const long WS_EX_TOPMOST = 0x8L;
     private const long WS_EX_APPWINDOW = 0x40000L;
     private const uint GW_OWNER = 4;
     private const uint GA_ROOTOWNER = 3;
@@ -302,6 +303,8 @@ internal static class WindowBridge
             item["description"] = description;
             // The program that owns the window itself, which stays the same for as long as the window lives.
             item["pid"] = (long)ProcessIdOf(hwnd);
+            // Kept above every other window. The floating ON AIR sign is one, and is told apart by it.
+            item["topmost"] = (ExStyle(hwnd) & WS_EX_TOPMOST) != 0;
             item["minimized"] = IsIconic(hwnd);
             item["front"] = hwnd == front || hwnd == frontRoot;
             result.Add(item);

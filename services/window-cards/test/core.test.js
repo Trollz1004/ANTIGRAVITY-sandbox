@@ -413,3 +413,67 @@ test("while a start is waiting the state says changing, and the timer does not t
   assert.equal(mic.on, true);
   assert.equal(mic.changing, false);
 });
+
+/** A demo bridge whose window list has extra windows put first, as an always-on-top window is. */
+const PAGE = "Mission OS control room";
+const withWindows = (extra) => ({
+  list: async (message, demo) => {
+    const reply = await demo.request(message);
+    return { ...reply, windows: [...extra, ...reply.windows] };
+  },
+  focus: async () => ({ front: true }),
+});
+// Windows shows the floating sign under the page's own title, with no browser name, and always on top.
+const sign = (process, description) => ({ id: 9001, process, title: PAGE, description, topmost: true, minimized: false, front: false });
+const browser = (process, description, title, more = {}) => ({ id: 9002, process, title, description, topmost: false, minimized: true, front: false, ...more });
+
+for (const [process, description, word, ending] of [
+  ["chrome", "Google Chrome", "Chrome", " - Google Chrome"],
+  ["msedge", "Microsoft Edge", "Edge", " - Microsoft​ Edge"],
+]) {
+  test(`pull up ${word} brings the browser forward, not the floating ON AIR sign, even when the browser shows this screen`, async () => {
+    const real = browser(process, description, PAGE + ending);
+    const { core, calls } = setup(withWindows([sign(process, description), real]));
+    await core.getState(PAGE);
+    const result = await core.say(`Claudia, pull up ${word}`, { source: "voice", confidence: 0.9 });
+    assert.equal(result.ok, true);
+    assert.deepEqual(calls.filter((call) => call.op === "focus").map((call) => call.id), [real.id]);
+  });
+
+  test(`pull up ${word} goes to another ${word} window before the one showing this screen, and never the sign`, async () => {
+    const mine = browser(process, description, PAGE + ending);
+    const other = browser(process, description, "News" + ending, { id: 9003 });
+    const { core, calls } = setup(withWindows([sign(process, description), mine, other]));
+    await core.getState(PAGE);
+    await core.say(`pull up ${word}`);
+    assert.deepEqual(calls.filter((call) => call.op === "focus").map((call) => call.id), [other.id]);
+  });
+}
+
+test("the floating sign is never a card and never the window to close", async () => {
+  const other = browser("chrome", "Google Chrome", "News - Google Chrome", { id: 9003 });
+  const { core, ops } = setup(withWindows([sign("chrome", "Google Chrome"), other]));
+  const state = await core.getState(PAGE);
+  assert.equal(state.windows.find((win) => win.id === 9001).self, true);
+  assert.equal(state.windows.find((win) => win.id === 9003).label, "Chrome", "one real window is not numbered with the sign");
+  await core.say("close Chrome");
+  const asks = (await core.getState(PAGE)).asks;
+  assert.deepEqual(asks.map((ask) => ask.windowId), [9003]);
+  assert.ok(!ops().includes("close"));
+});
+
+test("with only the sign open, pull up starts the app", async () => {
+  const { core, ops } = setup({ list: async () => ({ windows: [sign("chrome", "Google Chrome")] }) });
+  await core.getState(PAGE);
+  await core.say("pull up chrome");
+  assert.ok(ops().includes("open"));
+  assert.ok(!ops().includes("focus"));
+});
+
+test("a browser window kept on top by the person is still a browser window", async () => {
+  const pinned = browser("chrome", "Google Chrome", PAGE + " - Google Chrome", { topmost: true });
+  const { core, calls } = setup(withWindows([pinned]));
+  await core.getState(PAGE);
+  await core.say("pull up chrome");
+  assert.deepEqual(calls.filter((call) => call.op === "focus").map((call) => call.id), [pinned.id]);
+});
