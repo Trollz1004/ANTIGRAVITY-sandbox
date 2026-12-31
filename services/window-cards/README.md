@@ -58,7 +58,9 @@ Tested on Windows 11 (build 26300), read-only: the bridge compiles, lists open w
 
 Tested on Windows 11, live, once (`npm run livetest`, with the owner away from the PC): opened Calculator and brought it forward, switched to the earlier window and back by button and by a typed sentence, asked before closing, closed only its own window, and started and stopped the microphone.
 
-**Not yet proven on Windows:** a spoken command, and the screen itself with real windows (nobody has looked at a live picture). Both need the owner at the PC. Until then, treat voice while another app is in front as unproven.
+Tested on Windows 11 by the owner, by voice: "Claudia, open Notepad" was heard and acted on (the helper recorded source voice, result ok), and he reports a second spoken command worked with another window in front.
+
+**Not yet proven on Windows:** a spoken close followed by the Yes press, and a judge's look at the screen with real windows beside its reference.
 
 ## The screen (practice mode)
 
