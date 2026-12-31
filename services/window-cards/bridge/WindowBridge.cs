@@ -1,7 +1,7 @@
 // WindowBridge: the only part of Mission OS that calls Windows directly.
 //
 // It reads one line of JSON per request on standard input and writes one line
-// per reply on standard output. It knows seven requests and nothing else:
+// per reply on standard output. "rid" numbers the request; "id" names a window. It knows seven requests and nothing else:
 //   list, icon, thumb, focus, open, close, listen.
 // There is no request that runs text, types keys into another app or ends a
 // process. "open" starts only what the helper passes from the owner's own
@@ -113,11 +113,11 @@ internal static class WindowBridge
         {
             if (line.Trim().Length == 0) continue;
             Dictionary<string, object> reply = new Dictionary<string, object>();
-            object id = null;
+            object rid = null;
             try
             {
                 Dictionary<string, object> request = Json.Deserialize<Dictionary<string, object>>(line);
-                request.TryGetValue("id", out id);
+                request.TryGetValue("rid", out rid);
                 Handle(request, reply);
                 reply["ok"] = true;
             }
@@ -127,7 +127,7 @@ internal static class WindowBridge
                 reply["ok"] = false;
                 reply["error"] = error.Message;
             }
-            reply["id"] = id;
+            reply["rid"] = rid;
             Write(reply);
         }
         StopListening();

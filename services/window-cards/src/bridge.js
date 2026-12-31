@@ -93,9 +93,9 @@ export async function startBridge() {
       for (const listener of listeners) listener(message);
       return;
     }
-    const entry = waiting.get(message.id);
+    const entry = waiting.get(message.rid);
     if (!entry) return;
-    waiting.delete(message.id);
+    waiting.delete(message.rid);
     clearTimeout(entry.timer);
     if (message.ok) entry.resolve(message);
     else entry.reject(new Error(message.error || "The bridge refused."));
@@ -120,14 +120,15 @@ export async function startBridge() {
     },
     request(message) {
       if (dead) return Promise.reject(new Error(dead));
-      const id = nextId++;
+      // "rid" numbers the request. "id" stays free for the window being asked about.
+      const rid = nextId++;
       return new Promise((resolve, reject) => {
         const timer = setTimeout(() => {
-          waiting.delete(id);
+          waiting.delete(rid);
           reject(new Error("The window bridge took too long."));
         }, REPLY_MS);
-        waiting.set(id, { resolve, reject, timer });
-        child.stdin.write(JSON.stringify({ ...message, id }) + "\n");
+        waiting.set(rid, { resolve, reject, timer });
+        child.stdin.write(JSON.stringify({ ...message, rid }) + "\n");
       });
     },
     close() {

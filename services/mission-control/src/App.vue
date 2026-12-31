@@ -13,9 +13,11 @@ import ClaudiaTab from "./tabs/ClaudiaTab.vue";
 import StudioTab from "./tabs/StudioTab.vue";
 import SanctuaryTab from "./tabs/SanctuaryTab.vue";
 import DecisionGateTab from "./tabs/DecisionGateTab.vue";
+import WindowCardsTab from "./tabs/WindowCardsTab.vue";
 import { reducedMotionControl } from "./ui/toggle-labels.ts";
 
 const TABS = [
+  { id: "windows", label: "Windows · Claudia", component: WindowCardsTab },
   { id: "sanctuary", label: "3D Command Sanctuary", component: SanctuaryTab },
   { id: "decision-gate", label: "Decision Gate (v1beta)", component: DecisionGateTab },
   { id: "overview", label: "1 · Executive Proof", component: OverviewTab },
@@ -33,7 +35,7 @@ const TABS = [
 const active = ref(0);
 const activeTab = computed(() => TABS[active.value]);
 const activeComponent = computed(() => activeTab.value.component);
-const isSanctuary = computed(() => activeTab.value.id === "sanctuary");
+const isSanctuary = computed(() => activeTab.value.id === "sanctuary" || activeTab.value.id === "windows");
 const reducedMotion = computed(() => reducedMotionControl(appState.motion));
 
 function setReducedMotion(on: boolean) {

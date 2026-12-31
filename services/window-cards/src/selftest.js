@@ -7,11 +7,12 @@ import { buildBridge, startBridge } from "./bridge.js";
 const lines = [];
 const say = (ok, text) => lines.push(`${ok ? "PASS" : "FAIL"}  ${text}`);
 
+let bridge;
 try {
   const built = await buildBridge();
   say(true, "bridge compiled with the compiler inside Windows");
   say(built.speech, "Windows speech library found");
-  const bridge = await startBridge();
+  bridge = await startBridge();
   const { windows } = await bridge.request({ op: "list" });
   say(windows.length > 0, `${windows.length} open windows listed`);
   say(windows.some((win) => win.front), "one of them is marked as in front");
@@ -31,9 +32,10 @@ try {
   say(icons > 0, `${icons} icons`);
   let refused = false;
   try {
-    await bridge.request({ op: "focus", id: 1 });
-  } catch {
-    refused = true;
+    // Not a listed window. The thumb request acts on nothing even if this check were wrong.
+    await bridge.request({ op: "thumb", id: 1 });
+  } catch (error) {
+    refused = /gone/.test(error.message);
   }
   say(refused, "a made-up window number is refused");
   if (process.argv.includes("--mic")) {
@@ -42,9 +44,10 @@ try {
     say(reply.listening === true, reply.listening ? "microphone started" : `microphone: ${reply.why}`);
     await bridge.request({ op: "listen", on: false });
   }
-  bridge.close();
 } catch (error) {
   say(false, String(error.message));
+} finally {
+  bridge?.close();
 }
 console.log(lines.join("\n"));
 process.exitCode = lines.some((line) => line.startsWith("FAIL")) ? 1 : 0;
