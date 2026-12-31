@@ -60,7 +60,7 @@ Windows lets a program bring a window forward only if that program received the 
 - While Stream-Safe Redaction at the top of the page is on, which is how the page starts, no live picture is asked for and no window title is shown, so a stream or a recording cannot show another window's contents. Names from the apps list and icons still show.
 - Windows that share a name are numbered ("Chrome 1 of 2") on the cards, the choices and the close question, so they can be told apart with titles hidden.
 - Leaving the Windows tab for another Mission OS tab turns the microphone off, and a mute press never waits behind another action.
-- Commands leave the browser tab that shows this screen alone, and a close question names the window when titles are shown.
+- Commands go to other windows before the browser that shows this screen, and a spoken or typed close never takes that one. "Pull up Chrome" brings that browser forward only when no other Chrome window is open. The floating ON AIR sign is never a window to act on. A close question names the window when titles are shown.
 - The apps list is the owner's own file. A program there must be a plain name ending in .exe or a full path on a local drive.
 
 ## What has been tested, and what has not
@@ -73,7 +73,17 @@ Tested on Windows 11, live, once (`npm run livetest -- --mic`, with the owner aw
 
 Tested on Windows 11 by the owner, by voice: "Claudia, open Notepad" was heard and acted on (the helper recorded source voice, result ok), and he reports a second spoken command worked with another window in front.
 
-The live and voice tests above ran on earlier versions of this branch. The last commit run on Windows is 21aadf1: all of its tests passed there, and so did the read-only self check, which compiled the Windows helper (compile, window list, pictures, icons). On that commit the owner turned the real microphone on, floated the ON AIR sign and muted from it with the page minimized, and it worked. He also found a fault: "pull up Chrome" brought the floating sign forward, because Windows lists the sign as a Chrome window. The commit after it fixes that (the sign is told apart by being always on top under the page's own title, and is never a window to act on) and is checked on Linux only; its small change to the Windows helper has not been compiled on Windows yet. Not yet run on Windows by hand: bringing back a minimised window with the new non-waiting call, and the microphone paths for a start or stop that gets no answer.
+The live and voice tests above ran on earlier versions of this branch.
 
-**Not yet proven on Windows:** a spoken close followed by the Yes press; a judge's look at the screen with real windows beside its reference; and everything added after the first house review, which so far is checked on Linux and by reading only: the time limit on pictures of a frozen app, the new microphone stop and the forced stop behind it, the helper starting again after it ends, Stream-Safe hiding on the screen, numbered names for windows that share a name, and the floating ON AIR sign (never yet opened in a real browser).
+Tested on Windows 11 on the newest version of this branch: every check in `npm test` passes there, and the read-only self check compiles the Windows helper and passes (window list, pictures, icons).
 
+Tested on Windows 11 by the owner, on the version before the newest: he turned the real microphone on, floated the ON AIR sign in his browser, and muted from the sign with the page minimized. It worked, and the helper recorded the start and the stop. He also found a fault: "pull up Chrome" brought the floating sign forward, because Windows lists the sign as a Chrome window. The newest version fixes that, and on his PC the helper now marks his floating sign as the sign.
+
+**Not yet proven on Windows:**
+- "Pull up Chrome" by voice after that fix, with the sign floating.
+- Bringing back a minimised window with the call that does not wait on the other app.
+- A microphone start or stop that gets no answer, and the forced stop behind it. These are tested with a stand-in helper only.
+- The ONE MOMENT wording on the screen and the sign while a change is on its way.
+- A spoken close followed by the Yes press.
+- A judge's look at the screen with real windows beside its reference.
+- The time limit on pictures of a frozen app, the helper starting again after it ends, Stream-Safe hiding on the live screen, numbered names for windows that share a name, and the microphone going off when the Windows tab is left.
