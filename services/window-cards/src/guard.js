@@ -3,6 +3,7 @@
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 const LOCAL_ADDRESSES = new Set(["127.0.0.1", "::1", "::ffff:127.0.0.1"]);
+const FORWARDED = ["x-forwarded-for", "x-forwarded-host", "x-forwarded-proto", "forwarded", "via", "x-real-ip"];
 export const PAGE_HEADER = "x-mission-os";
 export const PAGE_HEADER_VALUE = "window-cards";
 
@@ -18,6 +19,8 @@ function hostName(host) {
 export function refusal(req) {
   // 1. Another computer on the network never gets in.
   if (!LOCAL_ADDRESSES.has(req.socket?.remoteAddress ?? "")) return "not-this-pc";
+  // A tunnel or forwarder on this PC would make a far-away visitor look local.
+  for (const name of FORWARDED) if (req.headers[name] !== undefined) return "forwarded";
   // 2. A web address that secretly points at this PC (DNS rebinding) is refused.
   const host = String(req.headers.host ?? "").toLowerCase();
   if (!LOCAL_HOSTS.has(hostName(host))) return "bad-host";

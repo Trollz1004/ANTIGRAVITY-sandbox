@@ -50,6 +50,13 @@ Created on first run at `%LOCALAPPDATA%\MissionOS\window-cards\apps.json`. Each 
 
 Windows lets a program bring a window forward only if that program received the last input. The bridge first asks plainly. If the window is still behind, it sends one empty input event (no key, no movement) and asks again, the way Microsoft PowerToys does. It then reports what is really in front, and the screen says so plainly when Windows kept the window behind.
 
+## Limits to know
+
+- Never put the page server behind a tunnel, a remote-access forwarder or a reverse proxy. The helper refuses requests that carry a forwarder's headers, but a forwarder that hides them would make a far-away visitor look local.
+- The Yes press before a close guards against voice and slips. It is checked by the page, so it does not stop a program already running as the owner.
+- The microphone stays on while the screen is open, also behind other windows, so voice works with another app in front. It turns off five minutes after the screen is closed, and when the page server stops.
+- The apps list is the owner's own file. A program there must be a plain name ending in .exe or a full path on a local drive.
+
 ## What has been tested, and what has not
 
 Tested on Linux: the 29 checks, the type check, the build, and the screen in practice mode at desktop and phone width.

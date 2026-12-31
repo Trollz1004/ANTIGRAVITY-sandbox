@@ -120,3 +120,10 @@ test("pictures come only for listed windows", async () => {
   assert.equal((await call("GET", "/thumb?id=999999", { headers: page })).status, 404);
   assert.equal((await call("GET", "/thumb?id=1001")).status, 403);
 });
+
+test("a request that came through a forwarder or tunnel is refused", () => {
+  for (const name of ["x-forwarded-for", "x-forwarded-host", "forwarded", "via", "x-real-ip"]) {
+    const req = { socket: { remoteAddress: "127.0.0.1" }, headers: { host: "localhost:3000", ...page, [name]: "203.0.113.9" }, method: "GET" };
+    assert.equal(refusal(req), "forwarded", name);
+  }
+});

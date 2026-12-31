@@ -210,6 +210,11 @@ export function createCore({
     return record(await pullUp(match.id));
   }
 
+  /** Called on a timer: silence must not keep the microphone on behind a closed screen. */
+  async function tick() {
+    if (mic.on && now() - seenAt > UNSEEN_MIC_MS) await setMic(false);
+  }
+
   bridge.onEvent?.((event) => {
     if (event.event === "heard" && mic.on) {
       if (now() - seenAt > UNSEEN_MIC_MS) {
@@ -258,7 +263,7 @@ export function createCore({
     return { type: reply.type || "image/jpeg", data: Buffer.from(reply.data, "base64") };
   }
 
-  return { getState, switchTo, open, pullUp, requestClose, confirm, cancel, say, setMic, picture, refresh };
+  return { getState, switchTo, open, pullUp, requestClose, confirm, cancel, say, setMic, picture, refresh, tick };
 }
 
 function plain(error) {

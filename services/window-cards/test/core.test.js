@@ -144,3 +144,14 @@ test("the microphone turns itself off when the screen has been closed for a whil
   assert.ok(!ops().includes("focus"));
   assert.equal((await core.getState()).mic.on, false);
 });
+
+test("the microphone turns itself off when the screen has not asked for five minutes, even in silence", async () => {
+  const { core, calls, tick } = setup({ listen: (message) => ({ listening: message.on }) });
+  await core.setMic(true);
+  tick(4 * 60_000);
+  await core.tick();
+  assert.equal((await core.getState()).mic.on, true);
+  tick(6 * 60_000);
+  await core.tick();
+  assert.deepEqual(calls.at(-1), { op: "listen", on: false });
+});

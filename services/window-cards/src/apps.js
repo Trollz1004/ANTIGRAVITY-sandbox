@@ -105,10 +105,13 @@ function checkRun(run) {
     return null;
   }
   if (run.kind === "exe") {
-    if (!isText(run.file, 260) || /["<>|*?]/.test(run.file)) return "run.file is not a plain file name";
+    // A bare program name, or a full path on a local drive. Never a share, a link or a script.
+    const plain = /^[\w.-]+\.exe$/i.test(run.file) && !run.file.includes("..");
+    const full = /^[a-z]:\\[^"<>|*?:/]+\.exe$/i.test(run.file) && !run.file.includes("..");
+    if (!isText(run.file, 260) || !(plain || full)) return "run.file must be a program name ending in .exe";
     if (run.args !== undefined) {
-      if (!Array.isArray(run.args) || run.args.length > 8 || !run.args.every((arg) => isText(arg, 200))) {
-        return "run.args must be a short list of text";
+      if (!Array.isArray(run.args) || run.args.length > 8 || !run.args.every((arg) => isText(arg, 200) && !arg.endsWith("\\") && !arg.includes('"'))) {
+        return "run.args must be a short list of text, with no quote mark and no ending backslash";
       }
     }
     return null;

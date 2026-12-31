@@ -84,3 +84,18 @@ test("a bad apps entry is left out and named", () => {
   assert.deepEqual(kept.map((app) => app.id), ["ok"]);
   assert.equal(problems.length, 6);
 });
+
+test("an app's program must be a plain .exe name or a full path on a local drive", () => {
+  const entry = (id, run) => ({ id, name: id, run: { kind: "exe", ...run } });
+  const { apps: kept } = checkApps([
+    entry("plain", { file: "notepad.exe" }),
+    entry("full", { file: "C:\\Program Files\\App\\app.exe" }),
+    entry("share", { file: "\\\\server\\share\\x.exe" }),
+    entry("scheme", { file: "ms-msdt:/id" }),
+    entry("script", { file: "run.bat" }),
+    entry("up", { file: "..\\x.exe" }),
+    entry("slash", { file: "tool.exe", args: ["C:\\folder\\"] }),
+    entry("args", { file: "tool.exe", args: ["--new-window"] }),
+  ]);
+  assert.deepEqual(kept.map((app) => app.id), ["plain", "full", "args"]);
+});

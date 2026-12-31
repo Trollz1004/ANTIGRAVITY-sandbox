@@ -9,6 +9,7 @@ import { createDemoBridge } from "./demo-bridge.js";
 import { createHandler } from "./handler.js";
 
 export { PREFIX } from "./handler.js";
+export { refusal } from "./guard.js";
 
 /** The owner's own list, made from the defaults the first time. Windows only. */
 function loadApps() {
@@ -46,5 +47,14 @@ export async function createWindowCards({ demo } = {}) {
     }
   }
   const core = createCore({ bridge, apps, problems: trouble, demo: Boolean(bridge.demo) });
-  return { core, handler: createHandler(core), close: () => bridge.close() };
+  const watch = setInterval(() => core.tick().catch(() => {}), 30_000);
+  watch.unref();
+  return {
+    core,
+    handler: createHandler(core),
+    close: () => {
+      clearInterval(watch);
+      core.setMic(false).catch(() => {}).finally(() => bridge.close());
+    },
+  };
 }
