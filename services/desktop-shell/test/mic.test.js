@@ -153,3 +153,20 @@ test("started without the microphone, the helper is never called", async () => {
   assert.equal(r.waiting.length, 0);
   assert.equal(r.word(), "NO MIC");
 });
+
+test("a press while the microphone is starting mutes it afterwards, once", async () => {
+  const r = rig();
+  await settle(r);
+  r.clock += STEADY_MS;
+  const start = r.m.press("off");
+  await tick();
+  const second = r.m.press("wait"); // ONE MOMENT was on the sign
+  const third = r.m.press("off"); // even a stale OFF AIR cannot ask for on here
+  await tick();
+  assert.deepEqual(r.sent, [true]);
+  await r.next(); await r.nextFresh(); await start; await tick();
+  await r.next(); await r.nextFresh(); await second; await third;
+  assert.deepEqual(r.sent, [true, false]);
+  assert.equal(r.mic, false);
+  assert.equal(r.word(), "OFF AIR");
+});

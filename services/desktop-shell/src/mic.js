@@ -29,6 +29,7 @@ export function createMic({ ask, emit, now = Date.now, connected = true }) {
   let shownKey = "unknown";
   let shownSince = now();
   let note = "";
+  let muteQueued = null;
 
   function push() {
     const sign = busy ? signFor({ mic: { on: false, changing: true } }) : signFor(state);
@@ -78,7 +79,23 @@ export function createMic({ ask, emit, now = Date.now, connected = true }) {
 
   /** `seenKey` is the word the person was looking at when they pressed. Anything but a steady OFF AIR mutes. */
   function press(seenKey) {
-    if (busy) return busy;
+    // A press while something is under way can only mean "off": it waits its turn and then mutes, once.
+    if (busy) {
+      if (!muteQueued) {
+        muteQueued = busy
+          .catch(() => {})
+          .then(() =>
+            during(async () => {
+              await ask("/mic", { on: false });
+              state = answered(await ask("/state"));
+            }),
+          )
+          .finally(() => {
+            muteQueued = null;
+          });
+      }
+      return muteQueued;
+    }
     const goLive = seenKey === "off" && shownKey === "off" && now() - shownSince >= STEADY_MS;
     note = "";
     return during(async () => {
@@ -92,7 +109,7 @@ export function createMic({ ask, emit, now = Date.now, connected = true }) {
    * or when nothing is listening there at all, so there is no helper to hold a microphone.
    */
   async function shutOff() {
-    if (busy) await busy.catch(() => {});
+    while (busy || muteQueued) await (muteQueued ?? busy).catch(() => {});
     let confirmed = false;
     await during(async () => {
       const sent = await ask("/mic", { on: false });
