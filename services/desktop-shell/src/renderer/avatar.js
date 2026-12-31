@@ -34,9 +34,11 @@ function resize() {
 }
 
 /** Blink, look and breathing each find what this figure has; a figure without a part just skips it. */
-const figure = { root: null, vrm: null, head: null, neck: null, chest: null, eyes: [], rest: new Map(), box: new THREE.Box3(), headAt: new THREE.Vector3() };
+const figure = { root: null, vrm: null, mixer: null, head: null, neck: null, chest: null, eyes: [], rest: new Map(), box: new THREE.Box3(), headAt: new THREE.Vector3() };
 
-const NAMES = { head: /^head$/i, neck: /^neck$/i, chest: /^(upperchest|chest)$/i, eye: /^(left|right)eye$/i };
+// Bone names as plain rigs and Blender's game rigs write them ("head", "DEF-head", "mixamorig:Head").
+const NAMES = { head: /(^|[-_.:])head$/i, neck: /(^|[-_.:])neck$/i, chest: /(^|[-_.:])(upperchest|chest)$/i, eye: /^(left|right)eye$/i };
+const IDLE = [/^idle(_loop)?$/i, /idle/i];
 
 function adopt(gltf) {
   const vrm = gltf.userData.vrm ?? null;
@@ -64,6 +66,14 @@ function adopt(gltf) {
   for (const bone of [figure.head, figure.neck, figure.chest, ...figure.eyes]) {
     if (bone) figure.rest.set(bone, { q: bone.quaternion.clone(), s: bone.scale.clone() });
   }
+  // A figure that brings its own standing motion plays it; the head turn is laid over it each frame.
+  const clips = gltf.animations ?? [];
+  const idle = IDLE.map((name) => clips.find((clip) => name.test(clip.name))).find(Boolean);
+  if (idle && !vrm) {
+    figure.mixer = new THREE.AnimationMixer(root);
+    figure.mixer.clipAction(idle).play();
+    figure.mixer.update(0);
+  }
   figure.root = root;
   figure.vrm = vrm;
   scene.add(root);
@@ -73,6 +83,10 @@ function adopt(gltf) {
 /** Stands the camera so the whole figure fills the stage, head near the top. */
 function frame() {
   figure.root.updateWorldMatrix(true, true);
+  // Measured as she stands now, not as she was modelled with her arms out.
+  figure.root.traverse((node) => {
+    if (node.isSkinnedMesh) node.computeBoundingBox();
+  });
   figure.box.setFromObject(figure.root);
   const size = figure.box.getSize(new THREE.Vector3());
   const middle = figure.box.getCenter(new THREE.Vector3());
@@ -118,6 +132,7 @@ let blinkAt = performance.now() + 2500;
 let heldBlink = null;
 const parentQ = new THREE.Quaternion();
 const turn = new THREE.Quaternion();
+const base = new THREE.Quaternion();
 const euler = new THREE.Euler(0, 0, 0, "YXZ");
 
 function blinkNow(now) {
@@ -135,9 +150,11 @@ function blinkNow(now) {
 function turnBone(bone, yaw, pitch) {
   const rest = figure.rest.get(bone);
   if (!rest) return;
+  // With a motion playing, the turn is added to this frame's pose; without one, to the resting pose.
+  base.copy(figure.mixer ? bone.quaternion : rest.q);
   bone.parent.getWorldQuaternion(parentQ);
   turn.setFromEuler(euler.set(pitch, yaw, 0));
-  bone.quaternion.copy(parentQ).invert().multiply(turn).multiply(parentQ).multiply(rest.q);
+  bone.quaternion.copy(parentQ).invert().multiply(turn).multiply(parentQ).multiply(base);
 }
 
 let last = performance.now();
@@ -161,8 +178,13 @@ function draw(now) {
 
   const t = now / 1000;
   const breath = still.matches ? 0 : Math.sin(t * 1.5);
-  figure.root.position.y = still.matches ? 0 : Math.sin(t * 0.9) * 0.006;
-  if (figure.chest) {
+  if (figure.mixer) {
+    figure.mixer.update(still.matches ? 0 : dt);
+    figure.root.updateWorldMatrix(true, true);
+  } else {
+    figure.root.position.y = still.matches ? 0 : Math.sin(t * 0.9) * 0.006;
+  }
+  if (figure.chest && !figure.mixer) {
     const rest = figure.rest.get(figure.chest);
     figure.chest.scale.copy(rest.s).multiplyScalar(1 + breath * 0.008);
   }
@@ -229,7 +251,7 @@ loader.load(
     adopt(gltf);
     reportHot();
     requestAnimationFrame(draw);
-    setTimeout(() => shell.ready({ bones: { head: Boolean(figure.head), neck: Boolean(figure.neck), eyes: figure.eyes.length, vrm: Boolean(figure.vrm) } }), 300);
+    setTimeout(() => shell.ready({ bones: { head: Boolean(figure.head), neck: Boolean(figure.neck), eyes: figure.eyes.length, vrm: Boolean(figure.vrm), idle: Boolean(figure.mixer) } }), 300);
   },
   undefined,
   () => {

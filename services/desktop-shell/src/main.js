@@ -49,6 +49,25 @@ const roots = {
 };
 
 const proofDir = process.env.MISSION_OS_SHELL_PROOF || "";
+const factsFile = process.env.MISSION_OS_SHELL_FACTS || "";
+let figureInfo = null;
+
+/** What the window says about itself, for a check on a real screen. Numbers and yes or no only. */
+function facts() {
+  return {
+    at: new Date().toISOString(),
+    focused: win.isFocused(),
+    focusable: win.isFocusable(),
+    onTop: win.isAlwaysOnTop(),
+    visible: win.isVisible(),
+    bounds: win.getBounds(),
+    clicksPassThrough: passing,
+    dragging: Boolean(drag),
+    sign: signFor(helperState).key,
+    helperAnswering: helperState !== null,
+    figure: figureInfo,
+  };
+}
 
 protocol.registerSchemesAsPrivileged([
   { scheme: "shell", privileges: { standard: true, secure: true, supportFetchAPI: true } },
@@ -216,7 +235,7 @@ async function proof() {
     await wait(600);
     await writeFile(path.join(proofDir, "7-after-second-press.png"), (await win.webContents.capturePage()).toPNG());
   }
-  await writeFile(path.join(proofDir, "facts.json"), JSON.stringify({ focused: win.isFocused(), focusable: win.isFocusable(), onTop: win.isAlwaysOnTop(), bounds: win.getBounds(), hot, passing }));
+  await writeFile(path.join(proofDir, "facts.json"), JSON.stringify(facts()));
   app.quit();
 }
 
@@ -260,8 +279,11 @@ app.whenReady().then(() => {
     if (helperState !== null && signFor(helperState).key !== "off") await ask("/mic", { on: false });
     app.quit();
   });
-  ipcMain.once("ready", (event) => {
-    if (fromOurPage(event) && proofDir) void proof();
+  ipcMain.once("ready", (event, info) => {
+    if (!fromOurPage(event)) return;
+    const bones = info?.bones ?? {};
+    figureInfo = info?.failed ? { failed: true } : { head: bones.head === true, neck: bones.neck === true, eyes: Number(bones.eyes) || 0, vrm: bones.vrm === true, idle: bones.idle === true };
+    if (proofDir) void proof();
   });
 
   const again = () => win && !drag && place(clampToWorkArea(win.getBounds(), workAreas()));
@@ -270,10 +292,20 @@ app.whenReady().then(() => {
 
   const ticking = setInterval(tick, TICK_MS);
   const polling = setInterval(() => void readMic(), MIC_POLL_MS);
+  const telling = factsFile
+    ? setInterval(() => {
+        try {
+          if (win && !win.isDestroyed()) writeFileSync(factsFile, JSON.stringify(facts()));
+        } catch {
+          // a facts file that cannot be written never stops the figure
+        }
+      }, 2000)
+    : null;
   void readMic();
   app.on("before-quit", () => {
     clearInterval(ticking);
     clearInterval(polling);
+    if (telling) clearInterval(telling);
   });
 
   void win.loadURL(PAGE);

@@ -12,6 +12,8 @@ see-through window that floats over every other app.
 - She breathes, blinks, and turns her head toward the mouse wherever it is on the screen.
 - The ON AIR sign shows the microphone state from the Mission OS page server on this PC and switches it with one press. It uses the page's own four signs. It says OFF AIR only when the helper itself reports the microphone off. With no answer it says CHECK MIC.
 - Close turns the microphone off, then closes the app.
+- While the app is open the helper counts the microphone as watched, because the sign is on screen. So the helper's rule that turns an unwatched microphone off after five minutes does not act; closing the app hands that rule back.
+- A figure that brings its own standing motion plays it, and the head turn is laid over it.
 
 ## The figure is one file
 
@@ -19,7 +21,7 @@ Set `MISSION_OS_AVATAR` to a `.glb` or `.vrm` file to use another figure. With
 nothing set it loads the studio mannequin in `assets/studio/mannequin`, which is
 this repo's own CC0 work. A VRM figure uses its own blink and its humanoid
 bones. A plain GLB needs bones named `head`, `neck`, `leftEye` and `rightEye`;
-any it lacks are skipped.
+any it lacks are skipped. Game rig names such as `DEF-head` are understood too.
 
 Put no figure here unless its terms allow it to be shown in public and sold.
 
@@ -30,6 +32,9 @@ npm ci
 npm start
 ```
 
+If `npm ci` did not fetch the Electron program, `node node_modules/electron/install.js`
+fetches it and checks it, so the first start does not sit downloading.
+
 This opens a window, so on a shared PC start it only when the person at the
 keyboard has agreed. `MISSION_OS_PAGE_URL` points the sign at the page server
 when it is not at its usual local address; only an address on this PC is accepted.
@@ -39,6 +44,10 @@ when it is not at its usual local address; only an address on this PC is accepte
 `npm test` checks the rules without opening a window: no focus, always on top,
 the locked-down page, click-through areas, the sign's words, the local-only
 helper address and the files the window may load.
+
+`MISSION_OS_SHELL_FACTS=<file>` makes a normal run write what the window says
+about itself every two seconds: focused or not, on top, its place, whether
+clicks pass through. No pictures and no words from the screen.
 
 `MISSION_OS_SHELL_PROOF=<folder>` starts the app, saves pictures of the window
 with the mouse in set places, writes what the window reported and closes.
