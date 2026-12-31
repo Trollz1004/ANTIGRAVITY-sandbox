@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
@@ -26,6 +26,7 @@ import {
   type RoutedDecisionResult,
 } from "../src/decision/routing.ts";
 import type { RosterIndex } from "../../hermes-router/src/rosterLoader.ts";
+import { thisPcOnly } from "./thisPcOnly.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, "../../..");
@@ -113,13 +114,20 @@ let ledgerCache: LedgerEntry[] = loadLedgerFromDisk();
 const pendingEscalations = new Map<string, PendingEscalation>();
 
 function loadLedgerFromDisk(): LedgerEntry[] {
+  if (!existsSync(LEDGER_PATH)) return [];
   try {
-    if (existsSync(LEDGER_PATH)) {
-      const parsed = JSON.parse(readFileSync(LEDGER_PATH, "utf8"));
-      if (Array.isArray(parsed)) return parsed as LedgerEntry[];
-    }
+    const parsed = JSON.parse(readFileSync(LEDGER_PATH, "utf8"));
+    if (Array.isArray(parsed)) return parsed as LedgerEntry[];
   } catch {
-    // Fall back to fresh in-memory chain if local disk file is missing/corrupt.
+    // Handled below, the same as a file that is not a list.
+  }
+  // Never write over a record that can't be read: set it aside, then start a new one.
+  const kept = `${LEDGER_PATH}.damaged-${Date.now()}`;
+  try {
+    renameSync(LEDGER_PATH, kept);
+    console.error("[decision-gateway] The compliance ledger could not be read. It was kept beside the new one.");
+  } catch {
+    console.error("[decision-gateway] The compliance ledger could not be read or set aside.");
   }
   return [];
 }
@@ -127,7 +135,9 @@ function loadLedgerFromDisk(): LedgerEntry[] {
 function saveLedgerToDisk(entries: readonly LedgerEntry[]): void {
   try {
     mkdirSync(AUDIT_DIR, { recursive: true });
-    writeFileSync(LEDGER_PATH, JSON.stringify(entries, null, 2), "utf8");
+    // Whole file first, then the swap, so a stop halfway never cuts the record.
+    writeFileSync(`${LEDGER_PATH}.tmp`, JSON.stringify(entries, null, 2), "utf8");
+    renameSync(`${LEDGER_PATH}.tmp`, LEDGER_PATH);
   } catch {
     // Container read-only edge case: keep in-memory ledger intact.
   }
@@ -262,6 +272,9 @@ export function decisionGateway(): Plugin {
       const startupConfig = loadQuestionsConfig();
       if (!startupConfig) throw new Error("Failed to load config/questions.json");
 
+      thisPcOnly(server.middlewares, "/api/decision");
+      thisPcOnly(server.middlewares, "/api/telemetry/breakers");
+
       server.middlewares.use("/api/decision/config", async (req, res) => {
         res.setHeader("content-type", "application/json");
         res.setHeader("cache-control", "no-store");
@@ -283,7 +296,7 @@ export function decisionGateway(): Plugin {
             });
           }
 
-          if (req.method === "PUT") {
+          if (req.method === "POST") {
             const body = await readJsonBody(req);
             const candidate = body.config ?? body;
             const validation = validateQuestionsConfig(candidate);
@@ -297,7 +310,7 @@ export function decisionGateway(): Plugin {
             return send(200, { ok: true, config: candidate, validation });
           }
 
-          return send(405, { error: "GET or PUT only" });
+          return send(405, { error: "GET or POST only" });
         } catch (err) {
           return send(500, { error: (err as Error).message });
         }
@@ -756,10 +769,15 @@ export function decisionGateway(): Plugin {
         if (expectedToken && req.headers["x-probe-token"] !== expectedToken) {
           return send(401, { error: "Invalid probe token" });
         }
+        // With no token set, only a program on this PC may report, never another PC or a web page.
+        const local = ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress ?? "");
+        if (!expectedToken && (!local || req.headers.origin || req.headers["sec-fetch-site"])) {
+          return send(401, { error: "Set HOUSE_PROBE_TOKEN on both PCs to report from another PC." });
+        }
         try {
           const body = await readJsonBody(req, 64_000);
           const id = body.id as FleetNodeTelemetry["id"];
-          if (!id || !(id in fleetNodes)) return send(400, { error: "Unknown fleet node id." });
+          if (typeof id !== "string" || !Object.hasOwn(fleetNodes, id)) return send(400, { error: "Unknown fleet node id." });
           const target = fleetNodes[id];
           if (typeof body.cpuPct === "number") target.cpuPct = Math.max(0, Math.min(100, body.cpuPct));
           if (typeof body.vramPct === "number") target.vramPct = Math.max(0, Math.min(100, body.vramPct));
@@ -787,7 +805,7 @@ export function decisionGateway(): Plugin {
           const body = await readJsonBody(req, 16_000);
           const id = body.id as FleetNodeTelemetry["id"];
           const action = body.action === "trip" ? "trip" : body.action === "reset" ? "reset" : null;
-          if (!id || !(id in fleetNodes) || !action) {
+          if (typeof id !== "string" || !Object.hasOwn(fleetNodes, id) || !action) {
             return send(400, { error: "Provide valid node id and action (trip|reset)." });
           }
           const node = fleetNodes[id];
