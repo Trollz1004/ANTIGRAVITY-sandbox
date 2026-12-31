@@ -38,6 +38,7 @@ const wantPictures = ref(true);
 const showPictures = computed(() => !appState.redact && wantPictures.value);
 const typed = ref("");
 const busy = ref(false);
+const micAsked = ref(false);
 const reply = ref<{ ok: boolean; text: string; said?: string } | null>(null);
 const choices = ref<Choice[]>([]);
 const thumbs = reactive(new Map<number, string>());
@@ -68,7 +69,9 @@ async function armVideo() {
   try {
     await el.play();
   } catch {
-    // A browser that blocks autoplay leaves the dark panel; there are no controls to press.
+    // There are no controls to press, so a video that will not play gives way to the still.
+    // A video already taken off the page, or one that plays after all, changes nothing.
+    if (videoEl.value === el && el.isConnected && el.paused) videoFailed.value = true;
   }
 }
 
@@ -226,11 +229,22 @@ const answer = (yes: boolean) =>
 const micShown = computed<"on" | "off" | "wait" | "unsure">(() => {
   const mic = state.value?.mic;
   if (!mic || mic.unsure) return "unsure";
-  if (mic.changing) return "wait";
+  if (mic.changing || micAsked.value) return "wait";
   return mic.on ? "on" : "off";
 });
+/** A press for on shows "wait" at once, until the helper's answer has been read back. */
+async function startMic() {
+  if (busy.value) return;
+  micAsked.value = true;
+  try {
+    await act("/mic", { on: true });
+    await poll();
+  } finally {
+    micAsked.value = false;
+  }
+}
 // While nothing is confirmed, a press always means off.
-const toggleMic = () => (micShown.value !== "off" ? muteNow() : act("/mic", { on: true }));
+const toggleMic = () => (micShown.value !== "off" ? muteNow() : startMic());
 /** A choice keeps what was asked: picking one after "close" asks to close it, never switches. */
 function pick(choice: Choice) {
   if (choice.action === "close") {

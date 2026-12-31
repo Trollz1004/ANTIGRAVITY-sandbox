@@ -93,6 +93,7 @@ export function createCore({
     const grammar = grammarFor(names());
     const key = JSON.stringify(grammar);
     if (!force && key === grammarKey) return;
+    const lostBefore = micLost;
     let reply;
     try {
       reply = await bridge.request({ op: "listen", on: true, grammar });
@@ -105,6 +106,14 @@ export function createCore({
       return;
     }
     if (reply.listening) {
+      if (micLost !== lostBefore) {
+        // It stopped by itself while this was on its way, and this answer says it listens again.
+        // Nobody asked for that: call it unsure, and the timer turns it off for certain.
+        grammarKey = "";
+        mic.on = false;
+        mic.unsure = true;
+        return;
+      }
       grammarKey = key;
       return;
     }
@@ -163,8 +172,14 @@ export function createCore({
       asked = true;
       const reply = await bridge.request({ op: "listen", on: true, grammar });
       if (!reply.listening) throw new Error(reply.why || "The microphone could not start.");
-      // The microphone stopped again before this answer was read: it stays off.
-      if (micLost !== lostBefore) return { ok: false, message: mic.why || "The microphone stopped." };
+      if (micLost !== lostBefore) {
+        // It stopped by itself before this answer was read, yet the answer says it listens.
+        // Which came last is not known, so it is turned off for certain before saying so.
+        mic.on = false;
+        mic.unsure = true;
+        const off = await setMicNow(false);
+        return { ok: false, message: off.ok ? "The microphone stopped." : off.message };
+      }
       grammarKey = JSON.stringify(grammar);
       mic.available = true;
       mic.on = true;

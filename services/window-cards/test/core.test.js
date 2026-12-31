@@ -333,7 +333,7 @@ test("a start with no answer, then a stop with no answer, stays unsure until a s
 test("a late 'started' answer does not undo a microphone that stopped by itself meanwhile", async () => {
   let release;
   const held = new Promise((resolve) => (release = resolve));
-  const { core, emit } = setup({
+  const { core, emit, calls } = setup({
     listen: async (message) => {
       if (message.on) await held;
       return { listening: message.on };
@@ -345,7 +345,43 @@ test("a late 'started' answer does not undo a microphone that stopped by itself 
   release();
   const result = await pressing;
   assert.equal(result.ok, false);
-  assert.equal((await core.getState()).mic.on, false);
+  // The answer said it listens, so an off is sent and confirmed before the screen says off.
+  assert.deepEqual(calls.filter((call) => call.op === "listen").map((call) => call.on), [true, false]);
+  const { mic } = await core.getState();
+  assert.equal(mic.on, false);
+  assert.equal(mic.unsure, false);
+});
+
+test("a word-list update answered 'listening' after the microphone stopped by itself is turned off for certain", async () => {
+  let grown = false;
+  let release;
+  const held = new Promise((resolve) => (release = resolve));
+  const extra = { id: 9, title: "x", process: "blender", description: "Blender", minimized: false, front: false };
+  const { core, emit, tick, calls } = setup({
+    listen: async (message) => {
+      if (grown && message.on) await held;
+      return { listening: message.on };
+    },
+    list: async (message, demo) => {
+      const reply = await demo.request(message);
+      return grown ? { windows: [...reply.windows, extra] } : reply;
+    },
+  });
+  await core.setMic(true);
+  grown = true; // a new window changes the names, so the word list is sent again
+  tick(1000);
+  const reading = core.getState();
+  await settle();
+  emit({ event: "mic-lost" });
+  release();
+  const state = await reading;
+  assert.equal(state.mic.on, false);
+  assert.equal(state.mic.unsure, true);
+  await core.tick();
+  assert.deepEqual(calls.filter((call) => call.op === "listen").map((call) => call.on), [true, true, false]);
+  const { mic } = await core.getState();
+  assert.equal(mic.on, false);
+  assert.equal(mic.unsure, false);
 });
 
 test("a Yes for a closed window is not spent on a new window that took its number", async () => {

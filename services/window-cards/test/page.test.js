@@ -74,8 +74,18 @@ test("arrow keys move the keyboard to the card they light up", () => {
 });
 
 test("the screen and the sign say on or off only once it is confirmed", () => {
-  assert.match(page, /if \(!mic \|\| mic\.unsure\) return "unsure";\n\s*if \(mic\.changing\) return "wait";/);
+  assert.match(page, /if \(!mic \|\| mic\.unsure\) return "unsure";\n\s*if \(mic\.changing \|\| micAsked\.value\) return "wait";/);
   assert.match(page, /micShown\.value !== "off" \? muteNow\(\)/);
   assert.match(body("function paintFloat("), /shown === "off" \? SIGN\.off : shown === "wait" \? SIGN\.wait : SIGN\.unknown/);
   assert.doesNotMatch(page, /state\.mic\.on \?/);
+});
+
+test("a press for on shows wait at once and stays so until the answer is read back", () => {
+  const start = body("async function startMic(");
+  assert.match(start, /micAsked\.value = true;[\s\S]*await act\("\/mic", \{ on: true \}\);\s*await poll\(\);[\s\S]*finally \{\s*micAsked\.value = false;/);
+  assert.match(page, /micShown\.value !== "off" \? muteNow\(\) : startMic\(\)/);
+});
+
+test("a video that will not play gives way to the still, unless it is no longer the one on the page", () => {
+  assert.match(body("async function armVideo("), /catch \{[\s\S]*if \(videoEl\.value === el && el\.isConnected && el\.paused\) videoFailed\.value = true;/);
 });

@@ -75,15 +75,16 @@ Tested on Windows 11 by the owner, by voice: "Claudia, open Notepad" was heard a
 
 The live and voice tests above ran on earlier versions of this branch.
 
-Tested on Windows 11 on the newest version of this branch: every check in `npm test` passes there, and the read-only self check compiles the Windows helper and passes (window list, pictures, icons).
+Tested on Windows 11 on the version with the "pull up Chrome" fix: every check in `npm test` passes there, and the read-only self check compiles the Windows helper and passes (window list, pictures, icons). The changes made after that version are listed under "Not yet proven on Windows" below.
 
-Tested on Windows 11 by the owner, on the version before the newest: he turned the real microphone on, floated the ON AIR sign in his browser, and muted from the sign with the page minimized. It worked, and the helper recorded the start and the stop. He also found a fault: "pull up Chrome" brought the floating sign forward, because Windows lists the sign as a Chrome window. The newest version fixes that, and on his PC the helper now marks his floating sign as the sign.
+Tested on Windows 11 by the owner, on the version before that fix: he turned the real microphone on, floated the ON AIR sign in his browser, and muted from the sign with the page minimized. It worked, and the helper recorded the start and the stop. He also found a fault: "pull up Chrome" brought the floating sign forward, because Windows lists the sign as a Chrome window. The fix is in, and on his PC the helper now marks his floating sign as the sign.
 
 **Not yet proven on Windows:**
 - "Pull up Chrome" by voice after that fix, with the sign floating.
 - Bringing back a minimised window with the call that does not wait on the other app.
 - A microphone start or stop that gets no answer, and the forced stop behind it. These are tested with a stand-in helper only.
 - The ONE MOMENT wording on the screen and the sign while a change is on its way.
+- The changes made after the "pull up Chrome" fix, which have run on Linux only: a microphone that stops by itself while a start or a word-list update is on its way is turned off for certain; a press for on shows ONE MOMENT at once; and a video of Claudia that will not play gives way to the still picture.
 - A spoken close followed by the Yes press.
 - A judge's look at the screen with real windows beside its reference.
 - The time limit on pictures of a frozen app, the helper starting again after it ends, Stream-Safe hiding on the live screen, numbered names for windows that share a name, and the microphone going off when the Windows tab is left.
