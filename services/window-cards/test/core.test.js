@@ -1,0 +1,136 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { checkApps, DEFAULT_APPS } from "../src/apps.js";
+import { createCore } from "../src/core.js";
+import { createDemoBridge } from "../src/demo-bridge.js";
+
+const { apps } = checkApps(DEFAULT_APPS);
+
+/** A demo bridge that records every request and can be told to misbehave. */
+function setup(overrides = {}) {
+  const demo = createDemoBridge();
+  const calls = [];
+  let listener = () => {};
+  let clock = 1_000_000;
+  const bridge = {
+    onEvent: (fn) => (listener = fn),
+    async request(message) {
+      calls.push(message);
+      if (overrides[message.op]) return overrides[message.op](message, demo);
+      return demo.request(message);
+    },
+  };
+  const core = createCore({ bridge, apps, now: () => clock, sleep: async () => {} });
+  return { core, calls, emit: (event) => listener(event), tick: (ms) => (clock += ms), ops: () => calls.map((c) => c.op) };
+}
+
+const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+test("the state lists windows with plain names and never the program path", async () => {
+  const { core } = setup();
+  const state = await core.getState();
+  assert.equal(state.windows.length, 5);
+  assert.equal(state.windows[0].label, "Claude");
+  assert.ok(state.windows.every((win) => !("process" in win)));
+  assert.equal(state.apps.find((app) => app.id === "claude").running, true);
+  assert.equal(state.apps.find((app) => app.id === "paint").running, false);
+});
+
+test("pull up switches to an open app and does not start a second one", async () => {
+  const { core, ops } = setup();
+  const result = await core.say("Claudia, pull up PowerShell", { source: "voice", confidence: 0.9 });
+  assert.equal(result.ok, true);
+  assert.equal(result.message, "PowerShell is in front.");
+  assert.ok(ops().includes("focus"));
+  assert.ok(!ops().includes("open"));
+});
+
+test("pull up opens an app that is not running, then brings it forward", async () => {
+  const { core, calls } = setup();
+  const result = await core.say("pull up paint");
+  assert.equal(result.message, "Paint is open and in front.");
+  const opened = calls.find((call) => call.op === "open");
+  assert.deepEqual(opened.run, { kind: "exe", file: "mspaint.exe", args: [] });
+});
+
+test("what is run comes from the list, never from the words", async () => {
+  const { core, calls } = setup();
+  for (const said of [
+    "open cmd.exe /c calc",
+    "open notepad.exe c:\\secrets.txt",
+    "pull up https://example.com",
+    "open powershell -command whoami",
+  ]) {
+    const result = await core.say(said);
+    assert.equal(result.ok, false, said);
+  }
+  assert.ok(!calls.some((call) => call.op === "open"));
+});
+
+test("close asks first and only a confirm closes", async () => {
+  const { core, ops } = setup();
+  const asked = await core.say("Claudia, close Claude", { source: "voice", confidence: 0.95 });
+  assert.equal(asked.asks, true);
+  assert.ok(!ops().includes("close"));
+  const state = await core.getState();
+  assert.equal(state.asks.length, 1);
+  const done = await core.confirm(state.asks[0].id);
+  assert.equal(done.ok, true);
+  assert.ok(ops().includes("close"));
+  assert.equal((await core.confirm(state.asks[0].id)).ok, false, "an answer works once");
+});
+
+test("a close question times out", async () => {
+  const { core, ops, tick } = setup();
+  const state0 = await core.getState();
+  const asked = await core.requestClose(state0.windows[0].id);
+  tick(31_000);
+  assert.equal((await core.confirm(asked.askId)).ok, false);
+  assert.ok(!ops().includes("close"));
+});
+
+test("an unknown window id is refused before the bridge is asked to act", async () => {
+  const { core, ops } = setup();
+  assert.equal((await core.switchTo(424242)).ok, false);
+  assert.equal((await core.requestClose(424242)).ok, false);
+  assert.equal(await core.picture("thumb", 424242, 640), null);
+  assert.deepEqual([...new Set(ops())], ["list"]);
+});
+
+test("the truth is told when Windows keeps a window behind", async () => {
+  const { core } = setup({ focus: async () => ({ front: false }) });
+  const state = await core.getState();
+  const result = await core.switchTo(state.windows[1].id);
+  assert.equal(result.ok, false);
+  assert.match(result.message, /kept PowerShell behind/);
+});
+
+test("the microphone is off until switched on, and unsure hearing does nothing", async () => {
+  const listening = { listen: async (message) => ({ listening: message.on }) };
+  const { core, calls, emit, ops } = setup(listening);
+  emit({ event: "heard", text: "claudia close claude", confidence: 0.99 });
+  await settle();
+  assert.equal((await core.getState()).heard, null, "ignored while the mic is off");
+
+  assert.equal((await core.setMic(true)).ok, true);
+  const grammar = calls.find((call) => call.op === "listen").grammar;
+  assert.ok(grammar.names.includes("claude"));
+
+  emit({ event: "heard", text: "claudia pull up notepad", confidence: 0.3 });
+  await settle();
+  await settle();
+  assert.equal((await core.getState()).heard.ok, false);
+  assert.ok(!ops().includes("focus"));
+
+  emit({ event: "heard", text: "claudia pull up notepad", confidence: 0.9 });
+  for (let i = 0; i < 10; i += 1) await settle();
+  assert.equal((await core.getState()).heard.message, "Notepad is in front.");
+});
+
+test("practice mode says plainly that it has no microphone", async () => {
+  const { core } = setup();
+  const result = await core.setMic(true);
+  assert.equal(result.ok, false);
+  assert.match(result.message, /no microphone/);
+  assert.equal((await core.getState()).mic.on, false);
+});

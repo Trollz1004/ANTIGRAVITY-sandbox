@@ -1,0 +1,13 @@
+{
+  "name": "mission-os-window-cards",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Local helper that lists, opens, switches and closes windows for the Mission OS cards screen",
+  "type": "module",
+  "main": "src/index.js",
+  "types": "src/index.d.ts",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "selftest": "node src/selftest.js"
+  }
+}

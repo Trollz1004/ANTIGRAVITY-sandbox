@@ -1,0 +1,82 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { checkApps, DEFAULT_APPS, appForWindow, spokenNames } from "../src/apps.js";
+import { grammarFor, normalize, parseCommand, resolveTarget } from "../src/commands.js";
+
+const { apps } = checkApps(DEFAULT_APPS);
+const names = spokenNames(apps, [{ id: 7, appId: null, label: "Blender" }]);
+
+test("Josh's three examples parse and find their app", () => {
+  for (const [said, id] of [
+    ["Claudia, pull up the Claude desktop", "claude"],
+    ["Claudia, open PowerShell", "powershell"],
+    ["Claudia, open Chrome Remote Desktop", "remote-desktop"],
+  ]) {
+    const command = parseCommand(said);
+    assert.equal(command.ok, true, said);
+    assert.equal(command.action, "pullUp");
+    const matches = resolveTarget(command.target, names);
+    assert.deepEqual(matches.map((match) => match.id), [id], said);
+  }
+});
+
+test("voice needs her name first, typing does not", () => {
+  assert.deepEqual(parseCommand("open notepad"), { ok: false, reason: "no-wake" });
+  assert.equal(parseCommand("open notepad", { requireWake: false }).ok, true);
+  assert.equal(parseCommand("hey claudia please switch to notepad now").target, "notepad");
+});
+
+test("a new one is asked for in words", () => {
+  assert.equal(parseCommand("claudia open a new notepad").action, "open");
+  assert.equal(parseCommand("claudia close notepad").action, "close");
+});
+
+test("words that are not a command do nothing", () => {
+  for (const said of [
+    "claudia",
+    "claudia run format c",
+    "claudia delete everything",
+    "claudia type hello in powershell",
+    "claudia shut down",
+    "claudia open",
+    "",
+  ]) {
+    assert.equal(parseCommand(said).ok, false, said);
+  }
+});
+
+test("a target must be an exact known name", () => {
+  assert.deepEqual(resolveTarget("note", names), []);
+  assert.deepEqual(resolveTarget("notepad exe c windows", names), []);
+  assert.equal(resolveTarget("blender", names)[0].type, "window");
+  assert.equal(resolveTarget("blender window", names)[0].id, 7);
+});
+
+test("the grammar holds only wake words, verbs, names and fixed phrases", () => {
+  const grammar = grammarFor(names);
+  assert.ok(grammar.names.includes("chrome remote desktop"));
+  assert.ok(grammar.names.every((name) => name === normalize(name)));
+  assert.deepEqual(Object.keys(grammar).sort(), ["fixed", "names", "verbs", "wake"]);
+});
+
+test("a remote desktop window is not mistaken for plain Chrome", () => {
+  assert.equal(appForWindow({ process: "chrome.exe", title: "Chrome Remote Desktop" }, apps).id, "remote-desktop");
+  assert.equal(appForWindow({ process: "chrome.exe", title: "News - Google Chrome" }, apps).id, "chrome");
+  assert.equal(appForWindow({ process: "ApplicationFrameHost", title: "Calculator" }, apps), null);
+  assert.equal(appForWindow({ process: "CalculatorApp.exe", title: "Calculator" }, apps).id, "calculator");
+  assert.equal(appForWindow({ process: "blender.exe", title: "Blender" }, apps), null);
+});
+
+test("a bad apps entry is left out and named", () => {
+  const { apps: kept, problems } = checkApps([
+    { id: "ok", name: "Okay", run: { kind: "exe", file: "notepad.exe" } },
+    { id: "script", name: "Script", run: { kind: "uri", uri: "javascript:alert(1)" } },
+    { id: "file", name: "File", run: { kind: "uri", uri: "file:///c:/x.bat" } },
+    { id: "quote", name: "Quote", run: { kind: "exe", file: 'a" & calc' } },
+    { id: "shell", name: "Shell", run: { kind: "shell", file: "x" } },
+    { id: "Bad Id", name: "Bad", run: { kind: "exe", file: "x.exe" } },
+    { id: "ok", name: "Twice", run: { kind: "exe", file: "x.exe" } },
+  ]);
+  assert.deepEqual(kept.map((app) => app.id), ["ok"]);
+  assert.equal(problems.length, 6);
+});

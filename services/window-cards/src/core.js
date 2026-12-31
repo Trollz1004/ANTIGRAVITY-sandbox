@@ -1,0 +1,257 @@
+// The one place that decides what happens. The page, the typed box and the
+// microphone all come through here, and all three get the same four actions:
+// list, open, switch and close. Close always waits for a click on the screen.
+
+import { randomBytes } from "node:crypto";
+import { appForWindow, spokenNames, windowLabel } from "./apps.js";
+import { grammarFor, parseCommand, resolveTarget } from "./commands.js";
+
+const LIST_FRESH_MS = 400;
+const CONFIRM_MS = 30_000;
+const OPEN_WAIT_MS = 4_000;
+const OPEN_STEP_MS = 400;
+
+export function createCore({
+  bridge,
+  apps,
+  problems = [],
+  demo = false,
+  minConfidence = 0.6,
+  now = () => Date.now(),
+  sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+}) {
+  let windows = [];
+  let listedAt = -Infinity;
+  let heard = null;
+  let grammarKey = "";
+  const pending = new Map();
+  const mic = { available: false, on: false, why: "The microphone has not been checked yet." };
+
+  const appById = (id) => apps.find((app) => app.id === id) ?? null;
+
+  async function refresh(force = false) {
+    if (!force && now() - listedAt < LIST_FRESH_MS) return windows;
+    const reply = await bridge.request({ op: "list" });
+    windows = (reply.windows ?? []).map((raw) => {
+      const app = appForWindow(raw, apps);
+      return {
+        id: raw.id,
+        title: String(raw.title ?? ""),
+        process: String(raw.process ?? ""),
+        minimized: Boolean(raw.minimized),
+        front: Boolean(raw.front),
+        appId: app ? app.id : null,
+        label: app ? app.name : windowLabel(raw),
+      };
+    });
+    listedAt = now();
+    for (const [id, ask] of pending) {
+      if (ask.expires <= now() || !windows.some((win) => win.id === ask.windowId)) pending.delete(id);
+    }
+    await syncGrammar();
+    return windows;
+  }
+
+  function names() {
+    return spokenNames(apps, windows);
+  }
+
+  async function syncGrammar(force = false) {
+    if (!mic.on) return;
+    const grammar = grammarFor(names());
+    const key = JSON.stringify(grammar);
+    if (!force && key === grammarKey) return;
+    grammarKey = key;
+    await bridge.request({ op: "listen", on: true, grammar });
+  }
+
+  async function setMic(on) {
+    if (!on) {
+      mic.on = false;
+      grammarKey = "";
+      try {
+        await bridge.request({ op: "listen", on: false });
+      } catch {
+        // Already off is fine.
+      }
+      return { ok: true, message: "The microphone is off." };
+    }
+    await refresh(true);
+    try {
+      const grammar = grammarFor(names());
+      const reply = await bridge.request({ op: "listen", on: true, grammar });
+      if (!reply.listening) throw new Error(reply.why || "The microphone could not start.");
+      grammarKey = JSON.stringify(grammar);
+      mic.available = true;
+      mic.on = true;
+      mic.why = "";
+      return { ok: true, message: 'Listening. Say "Claudia, pull up" and an app name.' };
+    } catch (error) {
+      mic.available = false;
+      mic.on = false;
+      mic.why = plain(error);
+      return { ok: false, message: mic.why };
+    }
+  }
+
+  async function switchTo(id) {
+    await refresh(true);
+    const win = windows.find((item) => item.id === id);
+    if (!win) return { ok: false, message: "That window is gone." };
+    const reply = await bridge.request({ op: "focus", id });
+    listedAt = -Infinity;
+    if (reply.front) return { ok: true, message: `${win.label} is in front.`, windowId: id };
+    return {
+      ok: false,
+      message: `Windows kept ${win.label} behind. Its taskbar button should be flashing.`,
+      windowId: id,
+    };
+  }
+
+  async function open(appId) {
+    const app = appById(appId);
+    if (!app) return { ok: false, message: "That app is not on your list." };
+    const before = new Set((await refresh(true)).map((win) => win.id));
+    await bridge.request({ op: "open", run: app.run });
+    // A new app can open behind the one in use, so look for it and bring it forward.
+    for (let waited = 0; waited < OPEN_WAIT_MS; waited += OPEN_STEP_MS) {
+      await sleep(OPEN_STEP_MS);
+      const fresh = (await refresh(true)).find((win) => win.appId === app.id && !before.has(win.id));
+      if (fresh) {
+        const result = await switchTo(fresh.id);
+        return result.ok ? { ...result, message: `${app.name} is open and in front.` } : result;
+      }
+    }
+    return { ok: true, message: `Asked Windows to open ${app.name}.` };
+  }
+
+  async function pullUp(appId) {
+    const app = appById(appId);
+    if (!app) return { ok: false, message: "That app is not on your list." };
+    const running = (await refresh(true)).find((win) => win.appId === app.id);
+    return running ? switchTo(running.id) : open(app.id);
+  }
+
+  async function requestClose(id) {
+    await refresh(true);
+    const win = windows.find((item) => item.id === id);
+    if (!win) return { ok: false, message: "That window is gone." };
+    for (const [askId, ask] of pending) if (ask.windowId === id) pending.delete(askId);
+    const askId = randomBytes(9).toString("base64url");
+    pending.set(askId, { id: askId, kind: "close", windowId: id, label: win.label, expires: now() + CONFIRM_MS });
+    return { ok: true, asks: true, message: `Close ${win.label}? Press Yes on the screen.`, askId };
+  }
+
+  async function confirm(askId) {
+    const ask = pending.get(askId);
+    pending.delete(askId);
+    if (!ask || ask.expires <= now()) return { ok: false, message: "That question has timed out. Ask again." };
+    await refresh(true);
+    if (!windows.some((win) => win.id === ask.windowId)) return { ok: false, message: "That window is gone." };
+    await bridge.request({ op: "close", id: ask.windowId });
+    listedAt = -Infinity;
+    return { ok: true, message: `Asked ${ask.label} to close. It may ask you about unsaved work.` };
+  }
+
+  function cancel(askId) {
+    pending.delete(askId);
+    return { ok: true, message: "Left it open." };
+  }
+
+  /** A typed or heard sentence. Voice must start with the name; typing need not. */
+  async function say(text, { source = "typed", confidence = 1 } = {}) {
+    const record = (result) => {
+      heard = { text: String(text).slice(0, 200), source, at: now(), ...result };
+      return heard;
+    };
+    if (source === "voice" && confidence < minConfidence) {
+      return record({ ok: false, message: "I did not catch that. Say it again, or use the mouse." });
+    }
+    const command = parseCommand(text, { requireWake: source === "voice" });
+    if (!command.ok) {
+      const messages = {
+        empty: "Nothing was said.",
+        "no-wake": 'Start with my name: "Claudia, pull up Notepad".',
+        "no-target": "Which app? Say its name after the command.",
+        unknown: 'I can open, pull up or close an app. Try "Claudia, pull up Notepad".',
+      };
+      return record({ ok: false, message: messages[command.reason] });
+    }
+    if (command.action === "overview") return record({ ok: true, message: "Here is every open window.", overview: true });
+    if (command.action === "micOff") return record(await setMic(false));
+
+    await refresh(true);
+    const matches = resolveTarget(command.target, names());
+    if (matches.length === 0) {
+      return record({ ok: false, message: `I found nothing called "${command.target}" in your apps or open windows.` });
+    }
+    if (matches.length > 1) {
+      return record({
+        ok: false,
+        message: "Two things have that name. Pick one.",
+        choices: matches.map((match) => ({ label: match.label, type: match.type, id: match.id })),
+      });
+    }
+    const [match] = matches;
+    if (command.action === "close") {
+      const win =
+        match.type === "window"
+          ? windows.find((item) => item.id === match.id)
+          : windows.find((item) => item.appId === match.id);
+      if (!win) return record({ ok: false, message: `${match.label} is not open.` });
+      return record(await requestClose(win.id));
+    }
+    if (match.type === "window") return record(await switchTo(match.id));
+    if (command.action === "open") return record(await open(match.id));
+    return record(await pullUp(match.id));
+  }
+
+  bridge.onEvent?.((event) => {
+    if (event.event === "heard" && mic.on) {
+      say(event.text, { source: "voice", confidence: Number(event.confidence) || 0 }).catch((error) => {
+        heard = { text: "", source: "voice", at: now(), ok: false, message: plain(error) };
+      });
+    }
+    if (event.event === "mic-lost") {
+      mic.on = false;
+      mic.why = "The microphone stopped.";
+    }
+  });
+
+  async function getState() {
+    let trouble = "";
+    try {
+      await refresh();
+    } catch (error) {
+      trouble = plain(error);
+    }
+    return {
+      demo,
+      trouble,
+      problems,
+      windows: windows.map(({ process: _process, ...shown }) => shown),
+      apps: apps.map((app) => ({
+        id: app.id,
+        name: app.name,
+        running: windows.some((win) => win.appId === app.id),
+      })),
+      mic: { ...mic },
+      heard,
+      asks: [...pending.values()].map(({ id, kind, label, windowId, expires }) => ({ id, kind, label, windowId, expires })),
+    };
+  }
+
+  async function picture(kind, id, width) {
+    await refresh();
+    if (!windows.some((win) => win.id === id)) return null;
+    const reply = await bridge.request(kind === "icon" ? { op: "icon", id } : { op: "thumb", id, width });
+    if (!reply.data) return null;
+    return { type: reply.type || "image/jpeg", data: Buffer.from(reply.data, "base64") };
+  }
+
+  return { getState, switchTo, open, pullUp, requestClose, confirm, cancel, say, setMic, picture, refresh };
+}
+
+function plain(error) {
+  return String(error?.message ?? error).slice(0, 200);
+}
