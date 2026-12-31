@@ -7,6 +7,7 @@
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
 import { appState } from "../store";
+import { needsYou, notices } from "../notices/notices";
 import { settleGate } from "./settle.mjs";
 
 type Win = { id: number; title: string; label: string; name?: string; minimized: boolean; front: boolean; appId: string | null; self?: boolean };
@@ -276,6 +277,7 @@ const canFloat = Boolean(floatApi);
 const floating = ref(false);
 let floatWindow: Window | null = null;
 let floatButton: HTMLButtonElement | null = null;
+let floatNotice: HTMLButtonElement | null = null;
 
 /** Drawn like the lit sign outside a radio studio: red and glowing only while live. */
 const SIGN = {
@@ -309,6 +311,14 @@ function paintFloat() {
   floatButton.setAttribute("aria-pressed", String(on));
 }
 
+/** The AI team's strip under the sign. A number only, and nothing at all while Stream-Safe is on. */
+function paintNotice() {
+  if (!floatNotice) return;
+  const count = needsYou.value;
+  floatNotice.hidden = count === 0;
+  floatNotice.textContent = count ? (count === 1 ? "1 NEEDS YOU" : `${count} NEED YOU`) : "";
+}
+
 /** Used when a window closes: the request must outlive the page. */
 function micOffNow() {
   void fetch(API + "/mic", {
@@ -322,33 +332,43 @@ function micOffNow() {
 async function openFloat() {
   if (!floatApi || floatWindow) return;
   try {
-    const opened = await floatApi.requestWindow({ width: 360, height: 180 });
+    const opened = await floatApi.requestWindow({ width: 360, height: 240 });
     floatWindow = opened;
     const doc = opened.document;
     doc.title = "Claudia's microphone";
-    doc.body.style.cssText = "margin:0;background:#101114;font-family:system-ui,'Segoe UI',sans-serif";
+    doc.body.style.cssText = "margin:0;height:100vh;display:flex;flex-direction:column;background:#101114;font-family:system-ui,'Segoe UI',sans-serif";
     floatButton = doc.createElement("button");
     floatButton.style.cssText =
-      "width:100vw;height:100vh;border:0;margin:0;padding:14px;cursor:pointer;text-align:center;background:#0b0c0e;font:inherit";
+      "flex:1;min-height:0;width:100%;border:0;margin:0;padding:14px;cursor:pointer;text-align:center;background:#0b0c0e;font:inherit";
     const style = doc.createElement("style");
     style.textContent =
-      "@keyframes live{50%{opacity:.25}}.lamp{animation:live 1.4s ease-in-out infinite}@media (prefers-reduced-motion:reduce){.lamp{animation:none}}button:focus-visible{outline:4px solid #ffc44d;outline-offset:-6px}";
+      "@keyframes live{50%{opacity:.25}}.lamp{animation:live 1.4s ease-in-out infinite}@media (prefers-reduced-motion:reduce){.lamp{animation:none}}[hidden]{display:none}button:focus-visible{outline:4px solid #ffc44d;outline-offset:-6px}";
     doc.head.append(style);
     floatButton.addEventListener("click", () => {
       if (blocked.value || !state.value) return void poll();
       void toggleMic();
     });
-    doc.body.append(floatButton);
+    floatNotice = doc.createElement("button");
+    floatNotice.style.cssText =
+      "flex:0 0 62px;width:100%;border:0;margin:0;cursor:pointer;background:#ffc44d;color:#0b0c0e;font:800 28px system-ui,'Segoe UI',sans-serif;letter-spacing:2px";
+    floatNotice.addEventListener("click", () => {
+      if (!needsYou.value) return;
+      notices.open = true;
+      window.focus();
+    });
+    doc.body.append(floatButton, floatNotice);
     // Closing the floating button means "stop listening".
     opened.addEventListener("pagehide", () => {
       floatWindow = null;
       floatButton = null;
+      floatNotice = null;
       floating.value = false;
       micOffNow();
       void poll();
     });
     floating.value = true;
     paintFloat();
+    paintNotice();
   } catch {
     reply.value = { ok: false, text: "The floating button could not open. Press the button here again." };
   }
@@ -386,6 +406,7 @@ watch(chosenId, async (id) => {
 });
 
 watch([() => state.value?.mic.on, blocked, state], paintFloat);
+watch(needsYou, paintNotice, { flush: "sync" });
 
 // Every new video element gets armed: first load, after a reconnect, and after Reduced Motion turns off.
 watch(videoEl, (el) => {

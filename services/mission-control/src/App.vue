@@ -14,6 +14,7 @@ import StudioTab from "./tabs/StudioTab.vue";
 import SanctuaryTab from "./tabs/SanctuaryTab.vue";
 import DecisionGateTab from "./tabs/DecisionGateTab.vue";
 import WindowCardsTab from "./tabs/WindowCardsTab.vue";
+import AiNotices from "./notices/AiNotices.vue";
 import { reducedMotionControl } from "./ui/toggle-labels.ts";
 
 const TABS = [
@@ -75,6 +76,7 @@ onMounted(async () => {
         <strong>Mission OS — 3D Command Sanctuary &amp; Workbench</strong>
         <span>7-Seat 3D Sanctuary · Gemini Decision 1 Gate · Real CLI Proofs</span>
       </div>
+      <AiNotices />
       <div class="toggles">
         <label class="switch" :data-on="String(reducedMotion.checked)">
           <input
