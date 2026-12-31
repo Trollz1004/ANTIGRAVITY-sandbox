@@ -21,17 +21,19 @@ function loadApps() {
       mkdirSync(path.dirname(file), { recursive: true });
       writeFileSync(file, JSON.stringify(DEFAULT_APPS, null, 2) + "\n", { flag: "wx" });
     }
-    const checked = checkApps(JSON.parse(readFileSync(file, "utf8")));
-    return checked.apps.length ? checked : { ...checkApps(DEFAULT_APPS), problems: checked.problems };
+    // The owner's list stands as written, also when it is empty or every entry was refused.
+    return checkApps(JSON.parse(readFileSync(file, "utf8")));
   } catch (error) {
     return { ...checkApps(DEFAULT_APPS), problems: [`The apps file could not be read: ${error.message}`] };
   }
 }
 
 /**
- * @param {{demo?: boolean}} [options] demo forces practice windows.
+ * @param {{demo?: boolean, onBridgeExit?: () => void}} [options] demo forces practice
+ * windows. onBridgeExit is told when the Windows program ends by itself, so the
+ * caller can start a fresh helper.
  */
-export async function createWindowCards({ demo } = {}) {
+export async function createWindowCards({ demo, onBridgeExit } = {}) {
   const practice = demo ?? (process.platform !== "win32" || process.env.MISSION_OS_WINDOW_CARDS === "demo");
   const { apps, problems } = loadApps();
   let bridge;
@@ -47,12 +49,17 @@ export async function createWindowCards({ demo } = {}) {
     }
   }
   const core = createCore({ bridge, apps, problems: trouble, demo: Boolean(bridge.demo) });
+  let closing = false;
+  bridge.onExit?.(() => {
+    if (!closing) onBridgeExit?.();
+  });
   const watch = setInterval(() => core.tick().catch(() => {}), 30_000);
   watch.unref();
   return {
     core,
     handler: createHandler(core),
     close: () => {
+      closing = true;
       clearInterval(watch);
       core.setMic(false).catch(() => {}).finally(() => bridge.close());
     },

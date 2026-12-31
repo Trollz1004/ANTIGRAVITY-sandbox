@@ -99,3 +99,20 @@ test("an app's program must be a plain .exe name or a full path on a local drive
   ]);
   assert.deepEqual(kept.map((app) => app.id), ["plain", "full", "args"]);
 });
+
+test("a name that holds a filler word is tried whole before the filler is dropped", () => {
+  const names = [
+    { spoken: "chrome", type: "app", id: "chrome", label: "Chrome" },
+    { spoken: "chrome now", type: "app", id: "chrome-now", label: "Chrome Now" },
+    { spoken: "the bat", type: "app", id: "bat", label: "The Bat" },
+  ];
+  const now = parseCommand("Claudia open Chrome Now");
+  assert.equal(resolveTarget(now.targets, names)[0].id, "chrome-now");
+  const bat = parseCommand("Claudia open The Bat");
+  assert.equal(resolveTarget(bat.targets, names)[0].id, "bat");
+  const plain = parseCommand("Claudia open the Chrome app now");
+  assert.equal(plain.target, "chrome app");
+  assert.equal(resolveTarget(plain.targets, names)[0].id, "chrome");
+  assert.deepEqual(parseCommand("Claudia close now"), { ok: false, reason: "no-target" });
+  assert.equal(parseCommand("Claudia show all windows please").action, "overview");
+});

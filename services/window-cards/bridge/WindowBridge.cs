@@ -55,6 +55,7 @@ internal static class WindowBridge
     [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hwnd, out RECT rect);
     [DllImport("user32.dll")] private static extern bool PrintWindow(IntPtr hwnd, IntPtr hdc, uint flags);
     [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam);
+    [DllImport("user32.dll")] private static extern bool IsHungAppWindow(IntPtr hwnd);
     [DllImport("user32.dll")] private static extern IntPtr SendMessageTimeout(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam, uint flags, uint timeoutMs, out IntPtr result);
     [DllImport("user32.dll")] private static extern uint SendInput(uint count, INPUT[] inputs, int size);
     [DllImport("user32.dll")] private static extern bool SetProcessDPIAware();
@@ -162,7 +163,9 @@ internal static class WindowBridge
                 Focus(Listed(request), reply);
                 return;
             case "close":
-                PostMessage(Listed(request), WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
+                // Windows can refuse to pass the request on, for one to a program run as administrator.
+                if (!PostMessage(Listed(request), WM_CLOSE, IntPtr.Zero, IntPtr.Zero))
+                    throw new InvalidOperationException("Windows did not pass the close request to that window.");
                 return;
             case "open":
                 Open(request);
@@ -349,14 +352,39 @@ internal static class WindowBridge
         }
     }
 
+    // Taking a picture waits on the other app. It runs on its own thread, so a
+    // frozen app can cost a picture but never a switch, a close or the microphone.
+    private const int CAPTURE_WAIT_MS = 2500;
+    private static int CaptureBusy; // 1 while a picture thread has not come back
+
     private static void SendThumb(IntPtr hwnd, int width, Dictionary<string, object> reply)
     {
         if (IsIconic(hwnd)) return; // A minimized window has no picture; the page shows its icon.
+        if (IsHungAppWindow(hwnd)) return;
+        if (Interlocked.CompareExchange(ref CaptureBusy, 1, 0) != 0) return; // An earlier picture is still stuck.
+        string[] picture = new string[1];
+        Thread worker = new Thread(delegate()
+        {
+            try { picture[0] = Capture(hwnd, width); }
+            catch (Exception) { }
+            finally { Interlocked.Exchange(ref CaptureBusy, 0); }
+        });
+        worker.IsBackground = true; // A stuck picture must not keep the program alive.
+        worker.Start();
+        if (!worker.Join(CAPTURE_WAIT_MS)) return;
+        if (picture[0] == null) return;
+        reply["type"] = "image/jpeg";
+        reply["data"] = picture[0];
+    }
+
+    /** The window's picture as base64 JPEG, or null. */
+    private static string Capture(IntPtr hwnd, int width)
+    {
         RECT rect;
-        if (!GetWindowRect(hwnd, out rect)) return;
+        if (!GetWindowRect(hwnd, out rect)) return null;
         int w = rect.Right - rect.Left;
         int h = rect.Bottom - rect.Top;
-        if (w < 16 || h < 16 || w > 16000 || h > 16000) return;
+        if (w < 16 || h < 16 || w > 16000 || h > 16000) return null;
         width = Math.Max(160, Math.Min(960, width));
         int outW = Math.Min(width, w);
         int outH = Math.Max(1, (int)((long)h * outW / w));
@@ -370,7 +398,7 @@ internal static class WindowBridge
                 try { drawn = PrintWindow(hwnd, hdc, PW_RENDERFULLCONTENT); }
                 finally { g.ReleaseHdc(hdc); }
             }
-            if (!drawn) return;
+            if (!drawn) return null;
             using (Bitmap small = new Bitmap(outW, outH, PixelFormat.Format24bppRgb))
             {
                 using (Graphics g = Graphics.FromImage(small))
@@ -388,8 +416,7 @@ internal static class WindowBridge
                     EncoderParameters quality = new EncoderParameters(1);
                     quality.Param[0] = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, 72L);
                     small.Save(stream, jpeg, quality);
-                    reply["type"] = "image/jpeg";
-                    reply["data"] = Convert.ToBase64String(stream.ToArray());
+                    return Convert.ToBase64String(stream.ToArray());
                 }
             }
         }
@@ -551,48 +578,69 @@ internal static class WindowBridge
     {
         object on;
         bool wanted = request.TryGetValue("on", out on) && on is bool && (bool)on;
+        // An engine is given up under the lock and shut down after it. Shutting it
+        // down waits for its events, and an event that wants the lock would wait for us.
+        SpeechRecognitionEngine old = null;
         lock (SpeechLock)
         {
             if (!wanted)
             {
-                StopListening();
+                old = TakeEngine();
                 reply["listening"] = false;
-                return;
             }
-            Dictionary<string, object> spec = request["grammar"] as Dictionary<string, object>;
-            if (spec == null) throw new InvalidOperationException("The grammar is missing.");
-            try
+            else
             {
-                if (Engine == null)
+                Dictionary<string, object> spec = request["grammar"] as Dictionary<string, object>;
+                if (spec == null) throw new InvalidOperationException("The grammar is missing.");
+                try
                 {
-                    Engine = NewEngine();
-                    Engine.SetInputToDefaultAudioDevice();
-                    Engine.SpeechRecognized += OnRecognized;
-                    Engine.RecognizerUpdateReached += OnUpdateReached;
+                    if (Engine == null)
+                    {
+                        Engine = NewEngine();
+                        Engine.SetInputToDefaultAudioDevice();
+                        Engine.SpeechRecognized += OnRecognized;
+                        Engine.RecognizerUpdateReached += OnUpdateReached;
+                        Engine.RecognizeCompleted += OnCompleted;
+                    }
+                    Grammar grammar = BuildGrammar(spec, Engine.RecognizerInfo.Culture);
+                    if (Listening)
+                    {
+                        // Swap the list of names without missing a word.
+                        Waiting = grammar;
+                        Engine.RequestRecognizerUpdate();
+                    }
+                    else
+                    {
+                        Engine.UnloadAllGrammars();
+                        Engine.LoadGrammar(grammar);
+                        Engine.RecognizeAsync(RecognizeMode.Multiple);
+                        Listening = true;
+                    }
+                    reply["listening"] = true;
                 }
-                Grammar grammar = BuildGrammar(spec, Engine.RecognizerInfo.Culture);
-                if (Listening)
+                catch (Exception error)
                 {
-                    // Swap the list of names without missing a word.
-                    Waiting = grammar;
-                    Engine.RequestRecognizerUpdate();
+                    old = TakeEngine();
+                    reply["listening"] = false;
+                    reply["why"] = "The microphone could not start: " + error.Message;
                 }
-                else
-                {
-                    Engine.UnloadAllGrammars();
-                    Engine.LoadGrammar(grammar);
-                    Engine.RecognizeAsync(RecognizeMode.Multiple);
-                    Listening = true;
-                }
-                reply["listening"] = true;
-            }
-            catch (Exception error)
-            {
-                DropEngine();
-                reply["listening"] = false;
-                reply["why"] = "The microphone could not start: " + error.Message;
             }
         }
+        Retire(old);
+    }
+
+    // Listening ended by itself, for one when the microphone was unplugged.
+    private static void OnCompleted(object sender, RecognizeCompletedEventArgs e)
+    {
+        lock (SpeechLock)
+        {
+            if (!object.ReferenceEquals(sender, Engine) || !Listening) return;
+            Listening = false;
+            Waiting = null;
+        }
+        Dictionary<string, object> lost = new Dictionary<string, object>();
+        lost["event"] = "mic-lost";
+        Write(lost);
     }
 
     private static void OnUpdateReached(object sender, RecognizerUpdateReachedEventArgs e)
@@ -615,24 +663,32 @@ internal static class WindowBridge
         Write(heard);
     }
 
-    private static void DropEngine()
+    /** Call with SpeechLock held. The caller shuts the returned engine down after the lock. */
+    private static SpeechRecognitionEngine TakeEngine()
     {
-        if (Engine != null)
-        {
-            try { Engine.RecognizeAsyncCancel(); } catch (Exception) { }
-            try { Engine.Dispose(); } catch (Exception) { }
-        }
+        SpeechRecognitionEngine taken = Engine;
         Engine = null;
         Listening = false;
         Waiting = null;
+        return taken;
+    }
+
+    /** Call without SpeechLock. */
+    private static void Retire(SpeechRecognitionEngine engine)
+    {
+        if (engine == null) return;
+        try { engine.RecognizeAsyncCancel(); } catch (Exception) { }
+        try { engine.Dispose(); } catch (Exception) { }
     }
 
     private static void StopListening()
     {
+        SpeechRecognitionEngine old;
         lock (SpeechLock)
         {
-            DropEngine();
+            old = TakeEngine();
         }
+        Retire(old);
     }
 #endif
 }

@@ -10,6 +10,21 @@ import { createWindowCards, PREFIX, refusal } from "../../window-cards/src/index
  */
 export function windowCards(): Plugin {
   let ready: ReturnType<typeof createWindowCards> | null = null;
+  let startedAt = 0;
+  let ended = false;
+  // A helper whose Windows program has ended is replaced, but not more than once in a while.
+  const RESTART_MS = 5000;
+
+  const start = () => {
+    const mine = createWindowCards({
+      onBridgeExit: () => {
+        if (ready === mine) ended = true;
+      },
+    });
+    startedAt = Date.now();
+    ended = false;
+    return mine;
+  };
 
   const mount = (middlewares: Connect.Server) => {
     middlewares.use((req, res, next) => {
@@ -20,7 +35,11 @@ export function windowCards(): Plugin {
         res.writeHead(403, { "content-type": "application/json" });
         return res.end(JSON.stringify({ error: why }));
       }
-      ready ??= createWindowCards();
+      if (ready && ended && Date.now() - startedAt > RESTART_MS) {
+        ready.then(({ close }) => close()).catch(() => {});
+        ready = null;
+      }
+      ready ??= start();
       ready
         .then(({ handler }) => handler(req, res, next))
         .catch(() => {

@@ -10,7 +10,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } 
 type Win = { id: number; title: string; label: string; minimized: boolean; front: boolean; appId: string | null };
 type AppTile = { id: string; name: string; running: boolean };
 type Ask = { id: string; kind: string; label: string; windowId: number };
-type Choice = { label: string; type: "app" | "window"; id: string | number };
+type Choice = { label: string; type: "app" | "window"; id: string | number; action?: "open" | "pullUp" | "close" };
 type Heard = { text: string; source: string; at: number; ok: boolean; message: string; choices?: Choice[]; overview?: boolean; windowId?: number };
 type State = {
   demo: boolean;
@@ -18,7 +18,7 @@ type State = {
   problems: string[];
   windows: Win[];
   apps: AppTile[];
-  mic: { available: boolean; on: boolean; why: string };
+  mic: { available: boolean; on: boolean; unsure: boolean; why: string };
   heard: Heard | null;
   asks: Ask[];
 };
@@ -44,6 +44,8 @@ const keepButton = ref<HTMLButtonElement | null>(null);
 let pollTimer = 0;
 let thumbTimer = 0;
 let lastHeardAt = 0;
+let loaded = false;
+let gone = false;
 let slowTick = 0;
 const askedIcons = new Set<number>();
 
@@ -79,11 +81,13 @@ async function poll() {
     const next: State = await call("/state");
     blocked.value = "";
     state.value = next;
+    // What was heard before this page opened is old news; everything after is shown.
+    if (!loaded) lastHeardAt = next.heard?.at ?? 0;
+    loaded = true;
     if (next.heard && next.heard.at !== lastHeardAt) {
-      const first = lastHeardAt === 0;
       lastHeardAt = next.heard.at;
       // Only speech shows up here; typed commands answer the request directly.
-      if (!first && next.heard.source === "voice") show(next.heard, next.heard.text);
+      if (next.heard.source === "voice") show(next.heard, next.heard.text);
     }
     if (!chosen.value) chosenId.value = (windows.value.find((win) => win.front) ?? windows.value[0])?.id ?? null;
     for (const win of windows.value) {
@@ -165,9 +169,23 @@ const switchTo = (win: Win) => {
 const pullUp = (app: AppTile) => act("/pull-up", { appId: app.id });
 const askClose = (win: Win) => act("/close", { id: win.id });
 const answer = (yes: boolean) => ask.value && act(yes ? "/confirm" : "/cancel", { askId: ask.value.id });
-const toggleMic = () => act("/mic", { on: !state.value?.mic.on });
-const pick = (choice: Choice) =>
-  choice.type === "app" ? act("/pull-up", { appId: choice.id }) : act("/switch", { id: choice.id });
+// Not sure it is off: the press asks for off again, never for on.
+const toggleMic = () => act("/mic", { on: state.value?.mic.unsure ? false : !state.value?.mic.on });
+/** A choice keeps what was asked: picking one after "close" asks to close it, never switches. */
+function pick(choice: Choice) {
+  if (choice.action === "close") {
+    const win =
+      choice.type === "window"
+        ? state.value?.windows.find((item) => item.id === choice.id)
+        : state.value?.windows.find((item) => item.appId === choice.id);
+    if (win) return act("/close", { id: win.id });
+    reply.value = { ok: false, text: `${choice.label} is not open.` };
+    choices.value = [];
+    return;
+  }
+  if (choice.type === "window") return act("/switch", { id: choice.id });
+  return act(choice.action === "open" ? "/open" : "/pull-up", { appId: choice.id });
+}
 
 /**
  * The floating mute button: a small window of this page that stays on top of
@@ -185,12 +203,12 @@ let floatButton: HTMLButtonElement | null = null;
 const SIGN = {
   on: { word: "ON AIR", hint: "Claudia is listening. Press to mute", ground: "#b00f17", ink: "#ffffff", edge: "#ffffff", glow: "0 0 34px 6px rgba(255,60,60,.75), inset 0 0 22px rgba(255,255,255,.22)" },
   off: { word: "OFF AIR", hint: "Microphone is off. Press to go live", ground: "#17181c", ink: "#c9ced8", edge: "#6b707a", glow: "none" },
-  unknown: { word: "CHECK MIC", hint: "Claudia's helper is not answering", ground: "#17181c", ink: "#ffc44d", edge: "#ffc44d", glow: "none" },
+  unknown: { word: "CHECK MIC", hint: "Not confirmed off. Press to check", ground: "#17181c", ink: "#ffc44d", edge: "#ffc44d", glow: "none" },
 };
 
 function paintFloat() {
   if (!floatButton || !floatWindow) return;
-  const known = !blocked.value && state.value !== null;
+  const known = !blocked.value && state.value !== null && !state.value.mic.unsure;
   const on = known && state.value!.mic.on;
   const look = !known ? SIGN.unknown : on ? SIGN.on : SIGN.off;
   const doc = floatWindow.document;
@@ -286,14 +304,20 @@ watch(chosenId, async (id) => {
 
 watch([() => state.value?.mic.on, blocked, state], paintFloat);
 
-watch(ask, async (now) => {
-  if (!now) return;
-  await nextTick();
-  keepButton.value?.focus();
-});
+// Only a new question moves the focus. The same question arrives again every second.
+watch(
+  () => ask.value?.id,
+  async (id) => {
+    if (!id) return;
+    await nextTick();
+    keepButton.value?.focus();
+  },
+);
 
 onMounted(async () => {
   await poll();
+  // Left the tab while the first answer was on its way: start nothing.
+  if (gone) return;
   refreshPictures();
   pollTimer = window.setInterval(poll, 1000);
   thumbTimer = window.setInterval(refreshPictures, 1200);
@@ -302,6 +326,7 @@ onMounted(async () => {
 });
 
 onBeforeUnmount(() => {
+  gone = true;
   window.removeEventListener("pagehide", micOffNow);
   floatWindow?.close();
   window.clearInterval(pollTimer);
@@ -407,8 +432,8 @@ onBeforeUnmount(() => {
         >
           <span class="wc-orb" aria-hidden="true"></span>
           <span>
-            <strong>{{ state.mic.on ? "Claudia is listening" : "Microphone is off" }}</strong>
-            <small>{{ state.mic.on ? "Press to turn the microphone off" : "Press to turn it on" }}</small>
+            <strong>{{ state.mic.unsure ? "Check the microphone" : state.mic.on ? "Claudia is listening" : "Microphone is off" }}</strong>
+            <small>{{ state.mic.unsure ? "It did not confirm it is off. Press to try again" : state.mic.on ? "Press to turn the microphone off" : "Press to turn it on" }}</small>
           </span>
         </button>
         <button v-if="canFloat && !floating" class="wc-float" @click="openFloat">

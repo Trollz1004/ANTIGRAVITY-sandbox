@@ -61,7 +61,8 @@ function stripTail(text, phrases) {
 }
 
 /**
- * @returns {{ok:true, action:string, target:string}|{ok:false, reason:string}}
+ * @returns {{ok:true, action:string, target:string, targets?:string[]}|{ok:false, reason:string}}
+ * target is the name with filler words removed; targets lists every reading, fullest first.
  * reason is one of: empty, no-wake, unknown, no-target.
  */
 export function parseCommand(text, { requireWake = true } = {}) {
@@ -75,17 +76,24 @@ export function parseCommand(text, { requireWake = true } = {}) {
   rest = afterWake;
 
   rest = stripLead(rest, LEAD_FILLER);
-  rest = stripTail(rest, TAIL_FILLER);
-  if (!rest) return { ok: false, reason: "unknown" };
+  const short = stripTail(rest, TAIL_FILLER);
+  if (!short) return { ok: false, reason: "unknown" };
 
-  if (Object.hasOwn(FIXED, rest)) return { ok: true, action: FIXED[rest], target: "" };
+  for (const whole of [rest, short]) {
+    if (Object.hasOwn(FIXED, whole)) return { ok: true, action: FIXED[whole], target: "" };
+  }
 
   for (const phrase of VERB_PHRASES) {
-    if (rest === phrase) return { ok: false, reason: "no-target" };
-    if (rest.startsWith(phrase + " ")) {
-      const target = stripLead(rest.slice(phrase.length + 1), TARGET_LEAD);
+    if (short === phrase) return { ok: false, reason: "no-target" };
+    if (short.startsWith(phrase + " ")) {
+      // The words as said come first, so an app really called "Chrome Now" or
+      // "The Bat" is found before "now" and "the" are treated as filler.
+      const said = rest.slice(phrase.length + 1);
+      const trimmed = short.slice(phrase.length + 1);
+      const target = stripLead(trimmed, TARGET_LEAD);
       if (!target) return { ok: false, reason: "no-target" };
-      return { ok: true, action: VERBS[phrase], target };
+      const targets = [...new Set([said, stripLead(said, TARGET_LEAD), trimmed, target])].filter(Boolean);
+      return { ok: true, action: VERBS[phrase], target, targets };
     }
   }
   return { ok: false, reason: "unknown" };
@@ -96,13 +104,15 @@ export function parseCommand(text, { requireWake = true } = {}) {
  * never pick a window by accident. "the Claude desktop" is tried whole first,
  * then without its last filler word.
  *
- * @param {string} target normalized target words
+ * @param {string|string[]} target normalized target words, or every reading of them, fullest first
  * @param {{spoken:string, type:string, id:string|number, label:string}[]} names
  */
 export function resolveTarget(target, names) {
-  const tries = [target];
-  const shorter = stripTail(target, TARGET_TAIL);
-  if (shorter && shorter !== target) tries.push(shorter);
+  const tries = [];
+  for (const reading of [].concat(target)) {
+    const shorter = stripTail(reading, TARGET_TAIL);
+    for (const attempt of [reading, shorter]) if (attempt && !tries.includes(attempt)) tries.push(attempt);
+  }
 
   for (const attempt of tries) {
     const seen = new Set();

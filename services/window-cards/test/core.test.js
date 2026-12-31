@@ -155,3 +155,82 @@ test("the microphone turns itself off when the screen has not asked for five min
   await core.tick();
   assert.deepEqual(calls.at(-1), { op: "listen", on: false });
 });
+
+test("a microphone stop that gets no answer is not reported as off, and is tried again", async () => {
+  let fail = true;
+  const { core, ops } = setup({
+    listen: (message) => {
+      if (!message.on && fail) throw new Error("The window bridge took too long.");
+      return { listening: message.on };
+    },
+  });
+  await core.setMic(true);
+  const off = await core.setMic(false);
+  assert.equal(off.ok, false);
+  assert.equal((await core.getState()).mic.unsure, true);
+  fail = false;
+  const before = ops().filter((op) => op === "listen").length;
+  await core.tick();
+  assert.equal(ops().filter((op) => op === "listen").length, before + 1);
+  assert.equal((await core.getState()).mic.unsure, false);
+});
+
+test("a stop with no answer ends the helper program when it can", async () => {
+  let killed = 0;
+  const demo = createDemoBridge();
+  const bridge = {
+    onEvent() {},
+    kill: () => killed++,
+    stopped: () => false,
+    async request(message) {
+      if (message.op !== "listen") return demo.request(message);
+      if (!message.on) throw new Error("The window bridge took too long.");
+      return { listening: true };
+    },
+  };
+  const core = createCore({ bridge, apps, sleep: async () => {} });
+  await core.setMic(true);
+  const off = await core.setMic(false);
+  assert.equal(killed, 1);
+  assert.equal(off.ok, true);
+  assert.match(off.message, /stopped to make sure/);
+});
+
+test("microphone presses run in order, so a late off beats an earlier on", async () => {
+  const { core, calls } = setup({ listen: (message) => ({ listening: message.on }) });
+  const on = core.setMic(true);
+  const off = core.setMic(false);
+  await Promise.all([on, off]);
+  const listens = calls.filter((call) => call.op === "listen").map((call) => call.on);
+  assert.deepEqual(listens, [true, false]);
+  assert.equal((await core.getState()).mic.on, false);
+});
+
+test("a name update the speech engine refuses turns the microphone off in the state", async () => {
+  let refuse = false;
+  const extra = { id: 9, title: "x", process: "blender", description: "Blender", minimized: false, front: false };
+  const { core, tick } = setup({
+    listen: (message) => (refuse && message.on ? { listening: false, why: "The microphone could not start: unplugged" } : { listening: message.on }),
+    list: async (message, demo) => {
+      const reply = await demo.request(message);
+      return refuse ? { windows: [...reply.windows, extra] } : reply;
+    },
+  });
+  await core.setMic(true);
+  refuse = true; // a new window changes the names, so the grammar is sent again
+  tick(1000);
+  const state = await core.getState();
+  assert.equal(state.mic.on, false);
+  assert.match(state.mic.why, /unplugged/);
+});
+
+test("choices after close carry the close, and an app named with a filler word is found whole", async () => {
+  const two = [
+    { id: 1, title: "a", process: "editor", description: "Editor", minimized: false, front: true },
+    { id: 2, title: "b", process: "editor", description: "Editor", minimized: false, front: false },
+  ];
+  const { core } = setup({ list: () => ({ windows: two }) });
+  const result = await core.say("close editor");
+  assert.equal(result.choices.length, 2);
+  assert.ok(result.choices.every((choice) => choice.action === "close"));
+});

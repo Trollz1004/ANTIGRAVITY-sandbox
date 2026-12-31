@@ -19,9 +19,11 @@ npm run dev      # then open the localhost address on the same PC
 
 No install beyond that. On Windows the helper compiles one small C# file with the compiler that ships inside Windows, and listens with the speech engine inside Windows. Nothing is sent over the network. On any other system the tab shows practice windows.
 
+From the top of the repo:
+
 ```bash
 cd services/window-cards
-npm test             # 29 checks, no Windows needed
+npm test             # no Windows needed
 npm run selftest     # Windows only: opens nothing, prints counts, never a window name
 npm run livetest     # Windows only: opens one practice app, switches, closes it. Owner must agree first
 ```
@@ -54,16 +56,16 @@ Windows lets a program bring a window forward only if that program received the 
 
 - Never put the page server behind a tunnel, a remote-access forwarder or a reverse proxy. The helper refuses requests that carry a forwarder's headers, but a forwarder that hides them would make a far-away visitor look local.
 - The Yes press before a close guards against voice and slips. It is checked by the page, so it does not stop a program already running as the owner.
-- The microphone stays on while the screen is open, also behind other windows, so voice works with another app in front. It turns off five minutes after the screen is closed, and when the page server stops.
+- The microphone stays on while the screen is open, also behind other windows, so voice works with another app in front. It turns off when the screen or the floating sign is closed, five minutes later at the most if that message is lost, and when the page server stops. If a stop gets no answer, the helper program is ended, which closes the microphone for certain.
 - The apps list is the owner's own file. A program there must be a plain name ending in .exe or a full path on a local drive.
 
 ## What has been tested, and what has not
 
-Tested on Linux: the 29 checks, the type check, the build, and the screen in practice mode at desktop and phone width.
+Tested on Linux: the checks in `npm test`, the type check, the build, and the screen in practice mode at desktop and phone width.
 
 Tested on Windows 11 (build 26300), read-only: the bridge compiles, lists open windows, makes pictures and icons, finds the speech library, and refuses a made-up window number.
 
-Tested on Windows 11, live, once (`npm run livetest`, with the owner away from the PC): opened Calculator and brought it forward, switched to the earlier window and back by button and by a typed sentence, asked before closing, closed only its own window, and started and stopped the microphone.
+Tested on Windows 11, live, once (`npm run livetest -- --mic`, with the owner away from the PC): opened Calculator and brought it forward, switched to the earlier window and back by button and by a typed sentence, asked before closing, closed only its own window, and started and stopped the microphone.
 
 Tested on Windows 11 by the owner, by voice: "Claudia, open Notepad" was heard and acted on (the helper recorded source voice, result ok), and he reports a second spoken command worked with another window in front.
 

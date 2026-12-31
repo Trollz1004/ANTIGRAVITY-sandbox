@@ -31,8 +31,10 @@ try {
   note(`${before.windows.length} windows open before the test`);
 
   // A practice app that is not open yet, so the window we close is surely ours.
-  const appId = PRACTICE.find((id) => !before.windows.some((win) => win.appId === id));
-  if (!appId) throw new Error("Every practice app is already open. Nothing was opened or closed.");
+  const appId = PRACTICE.find(
+    (id) => before.apps.some((app) => app.id === id) && !before.windows.some((win) => win.appId === id),
+  );
+  if (!appId) throw new Error("No practice app on the apps list is free to open. Nothing was opened or closed.");
 
   const opened = await core.open(appId);
   say(opened.ok, `open: ${opened.message}`);

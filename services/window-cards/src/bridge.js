@@ -77,8 +77,14 @@ export async function buildBridge() {
 export async function startBridge() {
   const { exe } = await buildBridge();
   const child = spawn(exe, [], { windowsHide: true, stdio: ["pipe", "pipe", "ignore"] });
+  // A program that cannot start says so a moment after spawn returns. Wait for the answer.
+  await new Promise((resolve, reject) => {
+    child.once("spawn", resolve);
+    child.once("error", (error) => reject(new Error(`The window bridge did not start: ${error.message}`)));
+  });
   const waiting = new Map();
   const listeners = new Set();
+  const exitListeners = new Set();
   let nextId = 1;
   let dead = null;
 
@@ -108,9 +114,11 @@ export async function startBridge() {
       entry.reject(new Error(reason));
     }
     waiting.clear();
+    for (const listener of exitListeners) listener(reason);
+    exitListeners.clear();
   };
   child.on("exit", () => fail("The window bridge stopped."));
-  child.on("error", (error) => fail(`The window bridge did not start: ${error.message}`));
+  child.on("error", (error) => fail(`The window bridge failed: ${error.message}`));
   child.stdin.on("error", () => {});
 
   return {
@@ -131,8 +139,20 @@ export async function startBridge() {
         child.stdin.write(JSON.stringify({ ...message, rid }) + "\n");
       });
     },
+    /** Told once when the program ends, for any reason. */
+    onExit(listener) {
+      if (dead) listener(dead);
+      else exitListeners.add(listener);
+    },
+    stopped: () => dead !== null,
+    /** Ends the program at once. Its microphone and windows handles go with it. */
+    kill() {
+      child.kill();
+    },
     close() {
       child.stdin.end();
+      // A program stuck in a Windows call never reads the end of its input.
+      setTimeout(() => child.kill(), 2000).unref();
     },
   };
 }

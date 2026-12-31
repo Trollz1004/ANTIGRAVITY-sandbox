@@ -28,7 +28,8 @@ export function createCore({
   let grammarKey = "";
   let seenAt = now();
   const pending = new Map();
-  const mic = { available: false, on: false, why: "The microphone has not been checked yet." };
+  // unsure: a stop was asked for and the helper never confirmed it.
+  const mic = { available: false, on: false, unsure: false, why: "The microphone has not been checked yet." };
 
   const appById = (id) => apps.find((app) => app.id === id) ?? null;
 
@@ -64,19 +65,45 @@ export function createCore({
     const grammar = grammarFor(names());
     const key = JSON.stringify(grammar);
     if (!force && key === grammarKey) return;
-    grammarKey = key;
-    await bridge.request({ op: "listen", on: true, grammar });
+    const reply = await bridge.request({ op: "listen", on: true, grammar });
+    if (reply.listening) {
+      grammarKey = key;
+      return;
+    }
+    // The speech engine gave up. Say so, and let the next press start it again.
+    grammarKey = "";
+    mic.on = false;
+    mic.why = reply.why || "The microphone stopped.";
   }
 
-  async function setMic(on) {
+  // Microphone changes run one at a time, in the order asked, so the last press wins.
+  let micQueue = Promise.resolve();
+  function setMic(on) {
+    const run = micQueue.then(() => setMicNow(on));
+    micQueue = run.catch(() => {});
+    return run;
+  }
+
+  async function setMicNow(on) {
     if (!on) {
       mic.on = false;
       grammarKey = "";
       try {
         await bridge.request({ op: "listen", on: false });
-      } catch {
-        // Already off is fine.
+      } catch (error) {
+        if (bridge.stopped?.()) return { ok: true, message: "The microphone is off." };
+        // No answer is not proof. Ending the helper program closes the microphone for certain.
+        if (bridge.kill) {
+          bridge.kill();
+          mic.why = "The microphone did not answer, so its helper was stopped to make sure it is off.";
+          return { ok: true, message: mic.why };
+        }
+        mic.unsure = true;
+        mic.why = `The microphone did not confirm it is off: ${plain(error)}`;
+        return { ok: false, message: mic.why };
       }
+      mic.unsure = false;
+      mic.why = "";
       return { ok: true, message: "The microphone is off." };
     }
     await refresh(true);
@@ -87,6 +114,7 @@ export function createCore({
       grammarKey = JSON.stringify(grammar);
       mic.available = true;
       mic.on = true;
+      mic.unsure = false;
       seenAt = now();
       mic.why = "";
       return { ok: true, message: 'Listening. Say "Claudia, pull up" and an app name.' };
@@ -185,7 +213,7 @@ export function createCore({
     if (command.action === "micOff") return record(await setMic(false));
 
     await refresh(true);
-    const matches = resolveTarget(command.target, names());
+    const matches = resolveTarget(command.targets ?? command.target, names());
     if (matches.length === 0) {
       return record({ ok: false, message: `I found nothing called "${command.target}" in your apps or open windows.` });
     }
@@ -193,7 +221,8 @@ export function createCore({
       return record({
         ok: false,
         message: "Two things have that name. Pick one.",
-        choices: matches.map((match) => ({ label: match.label, type: match.type, id: match.id })),
+        // The action travels with each choice, so picking one after "close" still asks to close.
+        choices: matches.map((match) => ({ label: match.label, type: match.type, id: match.id, action: command.action })),
       });
     }
     const [match] = matches;
@@ -212,7 +241,7 @@ export function createCore({
 
   /** Called on a timer: silence must not keep the microphone on behind a closed screen. */
   async function tick() {
-    if (mic.on && now() - seenAt > UNSEEN_MIC_MS) await setMic(false);
+    if (mic.unsure || (mic.on && now() - seenAt > UNSEEN_MIC_MS)) await setMic(false);
   }
 
   bridge.onEvent?.((event) => {
@@ -227,6 +256,7 @@ export function createCore({
     }
     if (event.event === "mic-lost") {
       mic.on = false;
+      grammarKey = "";
       mic.why = "The microphone stopped.";
     }
   });
