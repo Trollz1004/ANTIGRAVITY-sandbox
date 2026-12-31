@@ -1,0 +1,17 @@
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none; font-family: "Segoe UI", system-ui, sans-serif; }
+#stage { position: fixed; inset: 0 0 174px 0; width: 100%; height: 416px; display: block; cursor: grab; }
+#stage.dragging { cursor: grabbing; }
+#sign { position: fixed; left: 12px; right: 12px; top: 420px; height: 104px; border-radius: 14px; border: 3px solid #6b707a; background: #17181c; color: #c9ced8; cursor: pointer; padding: 4px 8px; font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+#sign b { font-size: 30px; line-height: 1; letter-spacing: 0.08em; font-weight: 800; }
+#sign b { margin-bottom: 4px; }
+#sign span { font-size: 19px; line-height: 1.15; font-weight: 700; }
+#sign[data-sign="on"] { background: #b00f17; color: #fff; border-color: #fff; box-shadow: 0 0 22px 4px rgba(255, 60, 60, 0.7), inset 0 0 18px rgba(255, 255, 255, 0.22); }
+#sign[data-sign="wait"], #sign[data-sign="unknown"], #sign[data-sign="none"] { color: #ffc44d; border-color: #ffc44d; }
+#close { position: fixed; left: 50%; transform: translateX(-50%); top: 534px; width: 170px; height: 48px; border-radius: 12px; border: 2px solid #c9ced8; background: #17181c; color: #fff; font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; }
+#sign:hover, #close:hover { outline: 3px solid #fff; outline-offset: 2px; }
+#sign:active, #close:active { transform: translateY(1px); }
+#close:active { transform: translateX(-50%) translateY(1px); }
+#note { position: fixed; left: 12px; right: 12px; top: 180px; padding: 10px; border-radius: 12px; background: #17181c; color: #fff; border: 2px solid #ffc44d; font-size: 18px; font-weight: 600; text-align: center; }
+#note[hidden] { display: none; }

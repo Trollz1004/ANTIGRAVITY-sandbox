@@ -1,0 +1,19 @@
+{
+  "name": "mission-os-desktop-shell",
+  "private": true,
+  "version": "0.1.0",
+  "description": "A small desktop app that floats the Mission OS figure and the ON AIR sign over other apps",
+  "type": "module",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@pixiv/three-vrm": "^3.6.1",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "electron": "^45.8.3"
+  }
+}
