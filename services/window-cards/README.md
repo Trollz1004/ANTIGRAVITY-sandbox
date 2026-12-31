@@ -23,7 +23,7 @@ From the top of the repo:
 
 ```bash
 cd services/window-cards
-npm test             # no Windows needed
+npm test             # 40 checks, no Windows needed
 npm run selftest     # Windows only: opens nothing, prints counts, never a window name
 npm run livetest     # Windows only: opens one practice app, switches, closes it. Owner must agree first
 ```
@@ -57,6 +57,8 @@ Windows lets a program bring a window forward only if that program received the 
 - Never put the page server behind a tunnel, a remote-access forwarder or a reverse proxy. The helper refuses requests that carry a forwarder's headers, but a forwarder that hides them would make a far-away visitor look local.
 - The Yes press before a close guards against voice and slips. It is checked by the page, so it does not stop a program already running as the owner.
 - The microphone stays on while the screen is open, also behind other windows, so voice works with another app in front. It turns off when the screen or the floating sign is closed, five minutes later at the most if that message is lost, and when the page server stops. If a stop gets no answer, the helper program is ended, which closes the microphone for certain.
+- While Stream-Safe Redaction at the top of the page is on, which is how the page starts, no live picture is asked for and no window title is shown, so a stream or a recording cannot show another window's contents. Names from the apps list and icons still show.
+- Commands leave the browser tab that shows this screen alone, and a close question names the window when titles are shown.
 - The apps list is the owner's own file. A program there must be a plain name ending in .exe or a full path on a local drive.
 
 ## What has been tested, and what has not

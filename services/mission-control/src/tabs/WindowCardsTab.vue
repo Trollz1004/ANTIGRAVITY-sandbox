@@ -6,11 +6,12 @@
  * Every spoken action has a button here that does the same.
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
+import { appState } from "../store";
 
-type Win = { id: number; title: string; label: string; minimized: boolean; front: boolean; appId: string | null };
+type Win = { id: number; title: string; label: string; minimized: boolean; front: boolean; appId: string | null; self?: boolean };
 type AppTile = { id: string; name: string; running: boolean };
-type Ask = { id: string; kind: string; label: string; windowId: number };
-type Choice = { label: string; type: "app" | "window"; id: string | number; action?: "open" | "pullUp" | "close" };
+type Ask = { id: string; kind: string; label: string; title?: string; windowId: number };
+type Choice = { label: string; title?: string; type: "app" | "window"; id: string | number; action?: "open" | "pullUp" | "close" };
 type Heard = { text: string; source: string; at: number; ok: boolean; message: string; choices?: Choice[]; overview?: boolean; windowId?: number };
 type State = {
   demo: boolean;
@@ -31,7 +32,9 @@ const state = ref<State | null>(null);
 const blocked = ref("");
 const chosenId = ref<number | null>(null);
 const showAll = ref(false);
-const showPictures = ref(true);
+const wantPictures = ref(true);
+/** Stream-Safe at the top of the page wins: no live picture and no window title while it is on. */
+const showPictures = computed(() => !appState.redact && wantPictures.value);
 const typed = ref("");
 const busy = ref(false);
 const reply = ref<{ ok: boolean; text: string; said?: string } | null>(null);
@@ -50,7 +53,7 @@ let slowTick = 0;
 const askedIcons = new Set<number>();
 
 /** This page's own browser window is in the list too. A card for it helps nobody. */
-const windows = computed(() => (state.value?.windows ?? []).filter((win) => !win.title.includes(document.title)));
+const windows = computed(() => (state.value?.windows ?? []).filter((win) => !win.self && !win.title.includes(document.title)));
 const chosen = computed(() => windows.value.find((win) => win.id === chosenId.value) ?? null);
 const ask = computed(() => state.value?.asks[0] ?? null);
 const examples = computed(() => (state.value?.apps ?? []).slice(0, 3).map((app) => `Claudia, pull up ${app.name}`));
@@ -78,7 +81,7 @@ function explain(error: unknown): string {
 
 async function poll() {
   try {
-    const next: State = await call("/state");
+    const next: State = await call(`/state?self=${encodeURIComponent(document.title.slice(0, 120))}`);
     blocked.value = "";
     state.value = next;
     // What was heard before this page opened is old news; everything after is shown.
@@ -111,6 +114,8 @@ async function poll() {
 }
 
 async function loadPicture(kind: "thumb" | "icon", id: number) {
+  // With pictures hidden, none is even asked for.
+  if (kind === "thumb" && !showPictures.value) return;
   try {
     const response = await fetch(`${API}/${kind}?id=${id}&w=${kind === "thumb" && id === chosenId.value ? 960 : 480}`, {
       headers: PAGE,
@@ -304,6 +309,14 @@ watch(chosenId, async (id) => {
 
 watch([() => state.value?.mic.on, blocked, state], paintFloat);
 
+watch(showPictures, (shown) => {
+  if (shown) return refreshPictures();
+  for (const [id, url] of thumbs) {
+    URL.revokeObjectURL(url);
+    thumbs.delete(id);
+  }
+});
+
 // Only a new question moves the focus. The same question arrives again every second.
 watch(
   () => ask.value?.id,
@@ -455,6 +468,7 @@ onBeforeUnmount(() => {
           <div v-if="choices.length" class="wc-choices">
             <button v-for="choice in choices" :key="`${choice.type}${choice.id}`" class="wc-chip" @click="pick(choice)">
               {{ choice.label }}
+              <small v-if="showPictures && choice.title && choice.title !== choice.label">{{ choice.title }}</small>
             </button>
           </div>
           <form class="wc-type" @submit.prevent="sendTyped()">
@@ -473,8 +487,8 @@ onBeforeUnmount(() => {
 
       <footer class="wc-bar">
         <button :aria-pressed="showAll" @click="showAll = !showAll">{{ showAll ? "One at a time" : "Show all windows" }}</button>
-        <button :aria-pressed="!showPictures" @click="showPictures = !showPictures">
-          {{ showPictures ? "Hide pictures" : "Show pictures" }}
+        <button :aria-pressed="!showPictures" :disabled="appState.redact" @click="wantPictures = !wantPictures">
+          {{ appState.redact ? "Stream-Safe is on: pictures and titles hidden" : showPictures ? "Hide pictures" : "Show pictures" }}
         </button>
         <span>Opening and switching happen at once. Closing always asks first.</span>
       </footer>
@@ -483,6 +497,7 @@ onBeforeUnmount(() => {
       <div v-if="ask" class="wc-veil">
         <div class="wc-ask" role="alertdialog" aria-modal="true" aria-labelledby="wc-ask-title">
           <h2 id="wc-ask-title">Close {{ ask.label }}?</h2>
+          <p v-if="showPictures && ask.title && ask.title !== ask.label" class="wc-ask-which">{{ ask.title }}</p>
           <p>The app may still ask about unsaved work.</p>
           <div class="wc-ask-buttons">
             <button ref="keepButton" class="is-keep" @click="answer(false)">No, keep it open</button>
@@ -972,6 +987,22 @@ onBeforeUnmount(() => {
   border: 2px solid var(--line-strong);
   background: var(--carbon-0);
   font-size: 17px;
+}
+
+.wc-chip small {
+  display: block;
+  font-size: 15px;
+  color: #d5d9e0;
+  max-width: 28ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wc-ask-which {
+  font-size: 20px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
 }
 
 .wc-chip:hover:not(:disabled) {

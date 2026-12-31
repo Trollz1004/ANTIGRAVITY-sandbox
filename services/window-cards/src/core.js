@@ -27,6 +27,8 @@ export function createCore({
   let heard = null;
   let grammarKey = "";
   let seenAt = now();
+  // The title of the browser tab that shows this screen, so commands leave it alone.
+  let selfTitle = "";
   const pending = new Map();
   // unsure: a stop was asked for and the helper never confirmed it.
   const mic = { available: false, on: false, unsure: false, why: "The microphone has not been checked yet." };
@@ -38,9 +40,11 @@ export function createCore({
     const reply = await bridge.request({ op: "list" });
     windows = (reply.windows ?? []).map((raw) => {
       const app = appForWindow(raw, apps);
+      const title = String(raw.title ?? "");
       return {
         id: raw.id,
-        title: String(raw.title ?? ""),
+        self: selfTitle !== "" && title.includes(selfTitle),
+        title,
         process: String(raw.process ?? ""),
         minimized: Boolean(raw.minimized),
         front: Boolean(raw.front),
@@ -57,7 +61,7 @@ export function createCore({
   }
 
   function names() {
-    return spokenNames(apps, windows);
+    return spokenNames(apps, windows.filter((win) => !win.self));
   }
 
   async function syncGrammar(force = false) {
@@ -160,7 +164,9 @@ export function createCore({
   async function pullUp(appId) {
     const app = appById(appId);
     if (!app) return { ok: false, message: "That app is not on your list." };
-    const running = (await refresh(true)).find((win) => win.appId === app.id);
+    const mine = (await refresh(true)).filter((win) => win.appId === app.id);
+    // The window that shows this screen is the last choice, never the first.
+    const running = mine.find((win) => !win.self) ?? mine[0];
     return running ? switchTo(running.id) : open(app.id);
   }
 
@@ -170,7 +176,7 @@ export function createCore({
     if (!win) return { ok: false, message: "That window is gone." };
     for (const [askId, ask] of pending) if (ask.windowId === id) pending.delete(askId);
     const askId = randomBytes(9).toString("base64url");
-    pending.set(askId, { id: askId, kind: "close", windowId: id, label: win.label, expires: now() + CONFIRM_MS });
+    pending.set(askId, { id: askId, kind: "close", windowId: id, label: win.label, title: win.title, expires: now() + CONFIRM_MS });
     return { ok: true, asks: true, message: `Close ${win.label}? Press Yes on the screen.`, askId };
   }
 
@@ -222,17 +228,29 @@ export function createCore({
         ok: false,
         message: "Two things have that name. Pick one.",
         // The action travels with each choice, so picking one after "close" still asks to close.
-        choices: matches.map((match) => ({ label: match.label, type: match.type, id: match.id, action: command.action })),
+        choices: matches.map((match) => ({
+          label: match.label,
+          title: match.type === "window" ? windows.find((win) => win.id === match.id)?.title ?? "" : "",
+          type: match.type,
+          id: match.id,
+          action: command.action,
+        })),
       });
     }
     const [match] = matches;
     if (command.action === "close") {
-      const win =
-        match.type === "window"
-          ? windows.find((item) => item.id === match.id)
-          : windows.find((item) => item.appId === match.id);
-      if (!win) return record({ ok: false, message: `${match.label} is not open.` });
-      return record(await requestClose(win.id));
+      const open = windows.filter((item) => (match.type === "window" ? item.id === match.id : item.appId === match.id));
+      const others = open.filter((item) => !item.self);
+      if (open.length === 0) return record({ ok: false, message: `${match.label} is not open.` });
+      if (others.length === 0) return record({ ok: false, message: "That is this screen. Close it with its own X." });
+      if (others.length > 1) {
+        return record({
+          ok: false,
+          message: `${match.label} has ${others.length} windows open. Pick the one to close.`,
+          choices: others.map((item) => ({ label: item.label, title: item.title, type: "window", id: item.id, action: "close" })),
+        });
+      }
+      return record(await requestClose(others[0].id));
     }
     if (match.type === "window") return record(await switchTo(match.id));
     if (command.action === "open") return record(await open(match.id));
@@ -261,8 +279,21 @@ export function createCore({
     }
   });
 
-  async function getState() {
+  // The program ended: nothing is listening any more, and the screen must say so.
+  bridge.onExit?.(() => {
+    mic.on = false;
+    mic.unsure = false;
+    grammarKey = "";
+    mic.why = "The window helper stopped, so the microphone is off.";
+  });
+
+  /** @param {string} [self] the title of the browser tab showing this screen */
+  async function getState(self) {
     seenAt = now();
+    if (typeof self === "string" && self !== selfTitle) {
+      selfTitle = self;
+      listedAt = -Infinity;
+    }
     let trouble = "";
     try {
       await refresh();
@@ -281,7 +312,7 @@ export function createCore({
       })),
       mic: { ...mic },
       heard,
-      asks: [...pending.values()].map(({ id, kind, label, windowId, expires }) => ({ id, kind, label, windowId, expires })),
+      asks: [...pending.values()].map(({ id, kind, label, title, windowId, expires }) => ({ id, kind, label, title, windowId, expires })),
     };
   }
 

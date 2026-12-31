@@ -56,7 +56,10 @@ export function createHandler(core) {
     const route = `${req.method} ${url.pathname.slice(PREFIX.length) || "/"}`;
 
     try {
-      if (route === "GET /state") return send(res, 200, await core.getState());
+      if (route === "GET /state") {
+        const self = url.searchParams.get("self");
+        return send(res, 200, await core.getState(self && self.length <= 120 ? self : undefined));
+      }
 
       if (route === "GET /thumb" || route === "GET /icon") {
         const id = windowId(Number(url.searchParams.get("id")));

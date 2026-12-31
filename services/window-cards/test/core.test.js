@@ -234,3 +234,44 @@ test("choices after close carry the close, and an app named with a filler word i
   assert.equal(result.choices.length, 2);
   assert.ok(result.choices.every((choice) => choice.action === "close"));
 });
+
+test("commands leave the browser tab that shows this screen alone, and say which window closes", async () => {
+  const wins = [
+    { id: 1, title: "Mission Control - Google Chrome", process: "chrome", description: "Google Chrome", minimized: false, front: true },
+    { id: 2, title: "Mail - Google Chrome", process: "chrome", description: "Google Chrome", minimized: false, front: false },
+    { id: 3, title: "News - Google Chrome", process: "chrome", description: "Google Chrome", minimized: false, front: false },
+  ];
+  const { core, calls } = setup({ list: () => ({ windows: wins }), focus: () => ({ front: true }) });
+  await core.getState("Mission Control");
+  await core.say("pull up chrome");
+  assert.equal(calls.find((call) => call.op === "focus").id, 2);
+
+  const many = await core.say("close chrome");
+  assert.deepEqual(many.choices.map((choice) => [choice.id, choice.title, choice.action]), [
+    [2, "Mail - Google Chrome", "close"],
+    [3, "News - Google Chrome", "close"],
+  ]);
+  const ask = await core.requestClose(3);
+  assert.equal((await core.getState("Mission Control")).asks[0].title, "News - Google Chrome");
+  core.cancel(ask.askId);
+
+  wins.length = 1;
+  const only = await core.say("close chrome");
+  assert.match(only.message, /this screen/);
+});
+
+test("when the helper program ends the screen stops saying she is listening", async () => {
+  let ended = () => {};
+  const demo = createDemoBridge();
+  const bridge = {
+    onEvent() {},
+    onExit: (fn) => (ended = fn),
+    request: async (message) => (message.op === "listen" ? { listening: message.on } : demo.request(message)),
+  };
+  const core = createCore({ bridge, apps, sleep: async () => {} });
+  await core.setMic(true);
+  ended();
+  const state = await core.getState();
+  assert.equal(state.mic.on, false);
+  assert.match(state.mic.why, /stopped/);
+});
