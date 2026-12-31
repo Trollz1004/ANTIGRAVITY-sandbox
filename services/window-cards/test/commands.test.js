@@ -65,6 +65,10 @@ test("a remote desktop window is not mistaken for plain Chrome", () => {
   assert.equal(appForWindow({ process: "ApplicationFrameHost", title: "Calculator" }, apps), null);
   assert.equal(appForWindow({ process: "CalculatorApp.exe", title: "Calculator" }, apps).id, "calculator");
   assert.equal(appForWindow({ process: "blender.exe", title: "Blender" }, apps), null);
+  // Windows 11 shows PowerShell inside the Terminal program, so the title decides.
+  assert.equal(appForWindow({ process: "WindowsTerminal.exe", title: "Windows PowerShell" }, apps).id, "powershell");
+  assert.equal(appForWindow({ process: "WindowsTerminal.exe", title: "Command Prompt" }, apps).id, "terminal");
+  assert.equal(appForWindow({ process: "powershell.exe", title: "Administrator: build" }, apps).id, "powershell");
 });
 
 test("a bad apps entry is left out and named", () => {

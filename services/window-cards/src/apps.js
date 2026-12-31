@@ -19,7 +19,8 @@ export const DEFAULT_APPS = [
     name: "PowerShell",
     say: ["power shell"],
     run: { kind: "exe", file: "powershell.exe" },
-    match: { process: ["powershell", "pwsh"] },
+    // Windows 11 opens PowerShell inside the Terminal program, so the title tells them apart.
+    match: { process: ["powershell", "pwsh", "windowsterminal"], title: "powershell" },
   },
   {
     id: "remote-desktop",
@@ -159,7 +160,10 @@ export function processKey(name) {
     .replace(/\.exe$/, "");
 }
 
-/** The app a window belongs to, or null. A title match beats a program match. */
+/**
+ * The app a window belongs to, or null. A title match beats a program match, and an
+ * app that names both loses to a program-only app when only its program matches.
+ */
 export function appForWindow(win, apps) {
   const process = processKey(win.process);
   const title = String(win.title ?? "").toLowerCase();
@@ -169,7 +173,7 @@ export function appForWindow(win, apps) {
     const byProcess = app.match.process.includes(process);
     const byTitle = app.match.title !== "" && title.includes(app.match.title);
     let score = 0;
-    if (app.match.title !== "" && app.match.process.length > 0) score = byProcess && byTitle ? 3 : byProcess ? 1 : 0;
+    if (app.match.title !== "" && app.match.process.length > 0) score = byProcess && byTitle ? 3 : byProcess ? 0.5 : 0;
     else if (app.match.title !== "") score = byTitle ? 2 : 0;
     else score = byProcess ? 1 : 0;
     if (score > bestScore) {
