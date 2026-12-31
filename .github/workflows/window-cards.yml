@@ -1,0 +1,48 @@
+name: Window cards
+
+on:
+  pull_request:
+    paths:
+      - 'services/window-cards/**'
+      - 'services/ai-notices/**'
+      - 'services/mission-control/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/window-cards.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'services/window-cards/**'
+      - 'services/ai-notices/**'
+      - 'services/mission-control/**'
+
+permissions:
+  contents: read
+
+jobs:
+  window-cards:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Helper tests
+        working-directory: services/window-cards
+        run: npm test
+
+      - name: AI notices tests
+        working-directory: services/ai-notices
+        run: npm test
+
+      - name: Install the page's packages
+        run: npm ci
+
+      - name: Type check and build the page
+        run: |
+          npm run lint
+          npm run build

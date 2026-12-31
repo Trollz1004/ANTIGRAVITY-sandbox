@@ -12,7 +12,7 @@
   - Configure target endpoint and node ID via environment variables:
       $env:MISSION_CONTROL_URL = "http://localhost:3000"
       $env:HOUSE_NODE_ID       = "studio-4070ti"   # alienware | t5500 | studio-4070ti
-      $env:HOUSE_PROBE_TOKEN   = "<optional-shared-token>"
+      $env:HOUSE_PROBE_TOKEN   = "<shared-token>"   # needed when Mission Control is on another PC
 #>
 
 param(

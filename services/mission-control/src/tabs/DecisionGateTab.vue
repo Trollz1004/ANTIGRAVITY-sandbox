@@ -6,6 +6,9 @@ import type { LedgerEntry } from "../decision/ledger.ts";
 import { fireLoomDispatch } from "../sanctuary/sanctuaryStore.ts";
 import type { SanctuarySeatId } from "../sanctuary/seats.ts";
 
+/** The page server only answers its own page on this PC. */
+const PAGE = { "X-Mission-OS": "window-cards" };
+
 interface EscalationRecord {
   decisionId: string;
   timestamp: string;
@@ -118,8 +121,8 @@ function bridgeToSanctuary(res: RoutedDecisionResult) {
 async function loadConfigAndLedger() {
   try {
     const [cfgRes, ledRes] = await Promise.all([
-      fetch("/api/decision/config", { cache: "no-store" }),
-      fetch("/api/decision/ledger", { cache: "no-store" }),
+      fetch("/api/decision/config", { headers: PAGE, cache: "no-store" }),
+      fetch("/api/decision/ledger", { headers: PAGE, cache: "no-store" }),
     ]);
     if (cfgRes.ok) {
       const data = (await cfgRes.json()) as {
@@ -195,7 +198,7 @@ async function evaluateTurn() {
 
     const res = await fetch("/api/decision/evaluate", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { ...PAGE, "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
     const data = await res.json();
@@ -221,7 +224,7 @@ async function resolveEscalation(decisionId: string, action: "approve" | "reject
   try {
     const res = await fetch("/api/decision/escalations/resolve", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { ...PAGE, "Content-Type": "application/json" },
       body: JSON.stringify({ decisionId, action }),
     });
     if (res.ok) {
@@ -246,8 +249,8 @@ async function saveQuestionsConfig() {
   try {
     const parsed = JSON.parse(configText.value);
     const res = await fetch("/api/decision/config", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
+      method: "POST",
+      headers: { ...PAGE, "Content-Type": "application/json" },
       body: JSON.stringify({ config: parsed }),
     });
     const data = await res.json();
@@ -295,7 +298,7 @@ async function runCanonicalBench() {
       }
       const res = await fetch("/api/decision/evaluate", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { ...PAGE, "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
       const data = await res.json();

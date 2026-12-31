@@ -1,0 +1,13 @@
+{
+  "name": "mission-os-ai-notices",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Local inbox where the owner's AI team leaves notices and post drafts for the Mission OS screen",
+  "type": "module",
+  "main": "src/index.js",
+  "types": "src/index.d.ts",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "send": "node src/send.js"
+  }
+}

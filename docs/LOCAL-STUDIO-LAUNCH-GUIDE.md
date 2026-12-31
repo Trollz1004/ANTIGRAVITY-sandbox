@@ -36,7 +36,7 @@ Set:
 
 - `GEMINI_API_KEY` — Enables real server-side calls to `gemini-decision-1` on `v1beta` (`ai.decisions.create`, zero output tokens). Never committed to git and never exposed to the browser.
 - `COMPLIANCE_ALERT_WEBHOOK_URL` — Optional webhook that receives digest-only JSON alerts (`decisionId`, `lane`, `disposition`, `ruleCodes`, `inputSha256`) on hard `age_ok` / minor refusals.
-- `HOUSE_PROBE_TOKEN` — Optional shared secret checked on `POST /api/telemetry/probe`.
+- `HOUSE_PROBE_TOKEN` — Shared secret checked on `POST /api/telemetry/probe`. Needed when the probe runs on another PC than Mission Control. Without it, only this PC may report. Setting it also lets other devices on your network connect to Mission Control; without it (and without `PREVIEW_HOSTNAME`) the page server listens on this PC only.
 
 ### Beta API Notes (`gemini-decision-1`)
 
@@ -73,7 +73,7 @@ On each Windows workstation (Alienware, T5500, or Studio-4070Ti), run the PowerS
 ```powershell
 $env:MISSION_CONTROL_URL = "http://localhost:3000"
 $env:HOUSE_NODE_ID       = "studio-4070ti"   # alienware | t5500 | studio-4070ti
-$env:HOUSE_PROBE_TOKEN   = "your-optional-token"
+$env:HOUSE_PROBE_TOKEN   = "your-token"   # needed when Mission Control runs on another PC
 
 .\tools\telemetry\house-probe.ps1
 ```
