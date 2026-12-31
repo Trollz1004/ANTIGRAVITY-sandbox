@@ -373,8 +373,9 @@ watch(chosenId, async (id) => {
 
 watch([() => state.value?.mic.on, blocked, state], paintFloat);
 
-watch(showWindowVideo, (shown) => {
-  if (shown) void armVideo();
+// Every new video element gets armed: first load, after a reconnect, and after Reduced Motion turns off.
+watch(videoEl, (el) => {
+  if (el) void armVideo();
 });
 
 watch(showPictures, (shown) => {
@@ -404,7 +405,6 @@ onMounted(async () => {
   // Left the tab while the first answer was on its way: start nothing.
   if (gone) return;
   refreshPictures();
-  if (showWindowVideo.value) void armVideo();
   pollTimer = window.setInterval(poll, 1000);
   thumbTimer = window.setInterval(refreshPictures, 1200);
   // Closing or leaving the page turns the microphone off at once, not minutes later.
