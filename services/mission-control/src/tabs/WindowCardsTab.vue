@@ -45,6 +45,33 @@ const icons = reactive(new Map<number, string>());
 const rail = ref<HTMLElement | null>(null);
 const keepButton = ref<HTMLButtonElement | null>(null);
 
+/** Claudia's window: a short muted loop, with a still or a plain panel when motion is off or a file is missing. */
+const CLAUDIA_VIDEO = "/assets/claudia-window/claudia-loop.mp4";
+const CLAUDIA_STILL = "/assets/claudia-window/claudia-still.webp";
+const videoEl = ref<HTMLVideoElement | null>(null);
+const videoFailed = ref(false);
+const stillFailed = ref(false);
+const systemReduced = ref(false);
+let reducedQuery: MediaQueryList | null = null;
+const onReducedChange = () => {
+  systemReduced.value = reducedQuery?.matches ?? false;
+};
+/** Reduced Motion on this page, or asked for by the PC itself: the video is never loaded or played. */
+const stillOnly = computed(() => !appState.motion || systemReduced.value);
+const showWindowVideo = computed(() => !stillOnly.value && !videoFailed.value);
+
+async function armVideo() {
+  await nextTick();
+  const el = videoEl.value;
+  if (!el) return;
+  el.muted = true;
+  try {
+    await el.play();
+  } catch {
+    // A browser that blocks autoplay leaves the dark panel; there are no controls to press.
+  }
+}
+
 let pollTimer = 0;
 let thumbTimer = 0;
 let lastHeardAt = 0;
@@ -346,6 +373,11 @@ watch(chosenId, async (id) => {
 
 watch([() => state.value?.mic.on, blocked, state], paintFloat);
 
+// Every new video element gets armed: first load, after a reconnect, and after Reduced Motion turns off.
+watch(videoEl, (el) => {
+  if (el) void armVideo();
+});
+
 watch(showPictures, (shown) => {
   if (shown) return refreshPictures();
   for (const [id, url] of thumbs) {
@@ -366,6 +398,9 @@ watch(
 );
 
 onMounted(async () => {
+  reducedQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+  onReducedChange();
+  reducedQuery.addEventListener("change", onReducedChange);
   await poll();
   // Left the tab while the first answer was on its way: start nothing.
   if (gone) return;
@@ -382,6 +417,8 @@ onBeforeUnmount(() => {
   micOffNow();
   window.removeEventListener("pagehide", micOffNow);
   floatWindow?.close();
+  reducedQuery?.removeEventListener("change", onReducedChange);
+  videoEl.value?.pause();
   window.clearInterval(pollTimer);
   window.clearInterval(thumbTimer);
   for (const map of [thumbs, icons]) for (const url of map.values()) URL.revokeObjectURL(url);
@@ -522,6 +559,33 @@ onBeforeUnmount(() => {
               “{{ line }}”
             </button>
           </div>
+        </div>
+
+        <!-- Claudia's window: fills the space right of the talk card; 16:9 under it on a phone. -->
+        <div class="wc-window">
+          <video
+            v-if="showWindowVideo"
+            ref="videoEl"
+            class="wc-window-media"
+            :src="CLAUDIA_VIDEO"
+            muted
+            loop
+            autoplay
+            playsinline
+            preload="auto"
+            disablepictureinpicture
+            tabindex="-1"
+            aria-hidden="true"
+            @error="videoFailed = true"
+          ></video>
+          <img
+            v-else-if="!stillFailed"
+            class="wc-window-media"
+            :src="CLAUDIA_STILL"
+            alt="Claudia"
+            @error="stillFailed = true"
+          />
+          <span v-else class="wc-window-plain">Claudia</span>
         </div>
       </div>
 
@@ -953,6 +1017,38 @@ onBeforeUnmount(() => {
   background: var(--panel);
 }
 
+/* ---- Claudia's window ---- */
+.wc-window {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 22px;
+  border: 2px solid var(--line-strong);
+  background: var(--panel);
+}
+
+.wc-window-media {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.wc-window-plain {
+  padding: 18px;
+  font-size: clamp(56px, 8vw, 132px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: var(--text);
+  text-align: center;
+}
+
 .wc-reply {
   margin: 0;
   display: grid;
@@ -1140,6 +1236,9 @@ onBeforeUnmount(() => {
   }
   .wc-claudia {
     grid-template-columns: 1fr;
+  }
+  .wc-window {
+    aspect-ratio: 16 / 9;
   }
   .wc-arrow {
     display: none;
