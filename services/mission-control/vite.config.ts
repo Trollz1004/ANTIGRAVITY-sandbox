@@ -19,7 +19,8 @@ export default defineConfig({
     host: "0.0.0.0",
     port: 3000,
     strictPort: true,
-    allowedHosts: allowedHosts.length > 0 ? allowedHosts : true,
+    // Empty still allows localhost and plain addresses, never a stranger's name.
+    allowedHosts,
   },
   build: { target: "es2022", sourcemap: false },
 });

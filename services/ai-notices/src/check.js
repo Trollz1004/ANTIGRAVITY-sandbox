@@ -15,7 +15,7 @@ const PRIVATE = [
   ["a user folder name", /[A-Za-z]:[\\/]+Users[\\/]+[^\\/\s%]+/i],
 ];
 // Characters that draw text in a different order than it is copied, or not at all.
-const HIDDEN = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff]|[\u{e0000}-\u{e007f}]/u;
+const HIDDEN = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u00ad\u034f\u061c\u115f\u1160\u180e\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\u3164\ufeff\uffa0]|[\u{e0000}-\u{e007f}\u{e0100}-\u{e01ef}]/u;
 
 /** @returns {{notice: object} | {why: string}} */
 export function checkNotice(raw) {

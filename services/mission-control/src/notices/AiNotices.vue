@@ -16,6 +16,7 @@ const noteText = ref("");
 const busy = ref(false);
 const at = ref(0);
 const panel = ref<HTMLElement | null>(null);
+const noteBox = ref<HTMLTextAreaElement | null>(null);
 const signButton = ref<HTMLButtonElement | null>(null);
 const settle = settleGate();
 
@@ -68,7 +69,7 @@ async function copyAndOpen(target: Notice, copies: boolean) {
 
 async function act(action: string, note = "") {
   const target = item.value;
-  if (!target || busy.value || !settle.ready(target.ref + target.status)) return;
+  if (!target || busy.value || !settle.ready(target.ref + target.rev)) return;
   busy.value = true;
   try {
     const copies = site.value?.mode !== "write";
@@ -89,6 +90,9 @@ async function act(action: string, note = "") {
     }
   } finally {
     busy.value = false;
+    // The pressed button is gone. Keep the keyboard, and Escape, inside the list.
+    await nextTick();
+    if (!panel.value?.contains(document.activeElement)) panel.value?.focus();
   }
 }
 
@@ -116,17 +120,28 @@ watch(queue, (now, before) => {
   const index = now.findIndex((entry) => entry.ref === seen);
   at.value = index >= 0 ? index : Math.max(0, Math.min(at.value, now.length - 1));
 });
-// A new card in the same spot ignores presses for a moment, so a double press never answers two.
+// A new card in the same spot ignores presses for a moment, so a double press never
+// answers two, and a press meant for the old words never approves new ones.
 watch(
-  () => (item.value ? item.value.ref + item.value.status : null),
-  (id, old) => {
-    settle.shown(id);
-    if (id && old && item.value && !id.startsWith(old.slice(0, item.value.ref.length))) said.value = null;
+  () => [item.value?.ref, item.value?.rev, item.value?.status] as const,
+  ([ref, rev, status], [oldRef, , oldStatus]) => {
+    settle.shown(ref && rev ? ref + rev : null);
+    if (ref && ref === oldRef && status === "waiting") {
+      // Same card, new words. A note being typed is kept.
+      said.value = { ok: false, text: oldStatus === status ? "The words changed. Read them again." : "Read it again before you approve." };
+      return;
+    }
+    if (oldRef && ref !== oldRef) said.value = null;
     noting.value = false;
     noteText.value = "";
   },
   { flush: "sync" },
 );
+watch(noting, async (on) => {
+  await nextTick();
+  if (on) noteBox.value?.focus();
+  else if (notices.open && !panel.value?.contains(document.activeElement)) panel.value?.focus();
+});
 watch(() => appState.redact, () => {
   said.value = null;
   noteText.value = "";
@@ -181,11 +196,12 @@ onMounted(startNotices);
           <p class="an-from">From <strong>{{ item.from }}</strong><template v-if="item.where"> · {{ item.where }}</template></p>
           <p class="an-title">{{ item.title }}</p>
           <p v-if="item.text" class="an-text" tabindex="0">{{ item.text }}</p>
+          <p v-if="item.again" class="an-rule">You may have approved this before. Check that it is not already posted.</p>
           <p v-if="site?.rule && item.kind === 'post' && (item.status === 'waiting' || site.mode === 'write')" class="an-rule">{{ site.rule }}</p>
 
           <form v-if="noting" class="an-note" @submit.prevent="act('note', noteText)">
             <label for="an-note">Your note to {{ item.from }}</label>
-            <textarea id="an-note" v-model="noteText" rows="3" maxlength="1000"></textarea>
+            <textarea id="an-note" ref="noteBox" v-model="noteText" rows="3" maxlength="1000"></textarea>
             <div class="an-row">
               <button class="an-main" :disabled="busy || !noteText.trim()">Send note</button>
               <button type="button" @click="noting = false">Back</button>

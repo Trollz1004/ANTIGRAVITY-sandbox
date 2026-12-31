@@ -36,7 +36,9 @@ async function readJson(req) {
 export function createHandler({ openStore, demo = false }) {
   let store = null;
   return async function aiNotices(req, res, next) {
-    const { pathname } = new URL(req.url ?? "/", "http://local");
+    // This sees every request to the page server, so look before reading: some paths can't be read.
+    if (!req.url?.startsWith(PREFIX)) return next ? next() : send(res, 404, { error: "not-found" });
+    const { pathname } = new URL(req.url, "http://local");
     if (pathname !== PREFIX && !pathname.startsWith(`${PREFIX}/`)) return next ? next() : send(res, 404, { error: "not-found" });
     const why = refusal(req);
     if (why) return send(res, 403, { error: why });

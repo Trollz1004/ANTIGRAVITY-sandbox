@@ -69,7 +69,7 @@ async function runCheck() {
   try {
     const response = await fetch("/api/tla-check", {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", "X-Mission-OS": "window-cards" },
       body: JSON.stringify({ spec: spec.value }),
     });
     const payload = await response.json();

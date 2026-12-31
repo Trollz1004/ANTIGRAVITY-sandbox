@@ -25,11 +25,16 @@ const ACTIONS = {
   "posted:waiting": { seen: "seen" },
 };
 
+const sameNotice = (a, b) => Boolean(b) && Object.keys(a).every((key) => a[key] === b[key]);
 const rev = (item) => createHash("sha256").update(JSON.stringify(item)).digest("hex").slice(0, 16);
 
 export function createStore({ root, now = Date.now }) {
   const at = (folder, name = "") => path.join(root, folder, name);
   for (const folder of FOLDERS) mkdirSync(at(folder), { recursive: true });
+
+  // What the owner approved, word for word. Kept in memory, because any program
+  // on this PC can write "approved" into a file. A restart asks him once more.
+  const approved = new Map();
 
   function save(file, value) {
     writeFileSync(`${file}.tmp`, JSON.stringify(value, null, 2) + "\n");
@@ -55,7 +60,7 @@ export function createStore({ root, now = Date.now }) {
         if (!info.isFile()) continue; // a link or folder is never followed
         if (!ref) refuse(name, null, "The file name is not a ref.");
         else if (info.size > MAX_FILE) refuse(name, ref, "The file is too big.");
-        else if (["open", "done"].some((folder) => existsSync(at(folder, `${ref}.json`)))) refuse(name, ref, "That ref was used before.");
+        else if (existsSync(at("done", `${ref}.json`))) refuse(name, ref, "That ref was used before.");
         else {
           let raw;
           try {
@@ -67,7 +72,11 @@ export function createStore({ root, now = Date.now }) {
           }
           const { notice, why } = checkNotice(raw);
           if (why) refuse(name, ref, why);
-          else {
+          else if (existsSync(at("open", `${ref}.json`))) {
+            // The same words again means a stop came between the two steps below: finish the move.
+            if (sameNotice(notice, read(ref))) renameSync(file, at("inbox", `${ref}.taken`));
+            else refuse(name, ref, "That ref was used before.");
+          } else {
             // Checked copy first, then the original leaves the inbox under the same ref.
             save(at("open", `${ref}.json`), { ref, status: "waiting", at: now(), ...notice });
             renameSync(file, at("inbox", `${ref}.taken`));
@@ -86,7 +95,9 @@ export function createStore({ root, now = Date.now }) {
       // Checked again: the folder is open to every program on this PC.
       const { notice } = checkNotice(item);
       if (!notice || !ACTIONS[`${notice.kind}:${item.status}`]) return null;
-      return { ref, status: item.status, at: Number(item.at) || 0, ...notice };
+      const now = { ref, status: item.status, at: Number(item.at) || 0, ...notice };
+      if (now.status === "approved" && approved.get(ref) !== rev(now)) return { ...now, status: "waiting", again: true };
+      return now;
     } catch {
       return null;
     }
@@ -116,7 +127,10 @@ export function createStore({ root, now = Date.now }) {
       const file = at("open", `${ref}.json`);
       const decision = choices[action];
       if (action === "approve") {
-        save(file, { ...item, status: "approved" });
+        const { again, ...yes } = item;
+        yes.status = "approved";
+        approved.set(ref, rev(yes));
+        save(file, yes);
         answer(ref, decision, { means: "The owner posts it by hand. This is not permission for an AI to post it." });
         return { ok: true, message: "Approved. It is not posted until you paste it." };
       }

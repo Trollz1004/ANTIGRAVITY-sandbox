@@ -60,7 +60,7 @@ test("keys, private addresses, user folders and hidden characters are turned awa
   assert.match(why({ text: "open " + ["192", "168", "1", "9"].join(".") }), /private network/);
   assert.match(why({ text: "in C:" + "\\Users\\" + "someone\\x" }), /user folder/);
   assert.match(why({ text: "abc\u202edef" }), /hidden/);
-  assert.match(why({ title: "a\u200bb" }), /hidden/);
+  for (const mark of ["\u200b", "\u00ad", "\u061c", "\u3164", "\uffa0", "\u{e0101}"]) assert.match(why({ title: `a${mark}b` }), /hidden/);
   assert.equal(why({ text: "Fine 👩‍🔧\nsecond line" }), "");
   assert.match(why({ text: "x".repeat(6001) }), /longer/);
   assert.match(why({ text: { a: 1 } }), /must be text/);
@@ -111,6 +111,44 @@ test("words changed after they were shown can't be approved", () => {
   writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, "utf8")), text: "Something else" }));
   assert.match(store.decide({ ...item, action: "approve" }).message, /changed/);
   assert.equal(store.decide({ ...item, ref: "../../x", action: "approve" }).ok, false);
+});
+
+test("a file that says approved is believed only for the words the owner approved here", () => {
+  const { root, store, drop } = setup();
+  drop("own-words", draft);
+  store.decide({ ...store.list()[0], action: "approve" });
+  assert.equal(store.list()[0].status, "approved");
+  const file = path.join(root, "open", "own-words.json");
+  writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, "utf8")), text: "Something else" }));
+  let [item] = store.list();
+  assert.deepEqual([item.status, item.again], ["waiting", true]);
+  assert.equal(store.decide({ ...item, action: "posted" }).ok, false);
+  assert.equal(store.decide({ ...item, action: "approve" }).ok, true);
+  assert.deepEqual([store.list()[0].status, store.list()[0].again], ["approved", undefined]);
+  [item] = createStore({ root }).list();
+  assert.deepEqual([item.status, item.again], ["waiting", true], "a restart asks once more");
+});
+
+test("a stop halfway through taking a notice in never tells the AI it was refused", () => {
+  const { root, store, drop } = setup();
+  drop("two-steps", draft);
+  store.list();
+  drop("two-steps", draft); // as if the move out of the inbox never happened
+  assert.equal(store.list().length, 1);
+  assert.equal(existsSync(path.join(root, "answers", "two-steps.json")), false);
+  assert.equal(existsSync(path.join(root, "inbox", "two-steps.json")), false);
+  drop("two-steps", { ...draft, title: "Other words" });
+  assert.equal(store.list()[0].title, draft.title);
+  assert.equal(readdirSync(path.join(root, "refused")).length, 1);
+});
+
+test("a path that can't be read is passed on, not thrown", async () => {
+  const handler = createAiNotices({ root: path.join(tmpdir(), "never-made") });
+  for (const url of ["//", "//:0", "", undefined]) {
+    let passed = 0;
+    await handler({ url, method: "GET", headers: {}, socket: {} }, {}, () => (passed += 1));
+    assert.equal(passed, 1, String(url));
+  }
 });
 
 test("bad files are turned away and never stop the good ones", () => {

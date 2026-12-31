@@ -335,7 +335,7 @@ export async function toggleFleetBreaker(nodeId: FleetNodeId, action: "trip" | "
   try {
     await fetch("/api/telemetry/breakers", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "X-Mission-OS": "window-cards" },
       body: JSON.stringify({ id: nodeId, action }),
     });
   } catch {

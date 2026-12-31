@@ -6,7 +6,9 @@ import { createAiNotices } from "../../ai-notices/src/index.js";
 export function aiNotices(): Plugin {
   const mount = (middlewares: Connect.Server) => {
     const handler = createAiNotices();
-    middlewares.use((req, res, next) => void handler(req, res, next));
+    middlewares.use((req, res, next) => {
+      handler(req, res, next).catch(next);
+    });
   };
   return {
     name: "ai-notices",

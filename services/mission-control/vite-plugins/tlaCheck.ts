@@ -5,6 +5,8 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Plugin } from "vite";
 
+import { thisPcOnly } from "./thisPcOnly";
+
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, "../../..");
 
@@ -93,6 +95,8 @@ export function tlaCheck(): Plugin {
     name: "mission-control-tla-check",
     apply: "serve",
     configureServer(server) {
+      let running = false; // one check at a time: each is a whole program
+      thisPcOnly(server.middlewares, "/api/tla-check");
       server.middlewares.use("/api/tla-check", async (req, res) => {
         res.setHeader("content-type", "application/json");
         res.setHeader("cache-control", "no-store");
@@ -107,7 +111,7 @@ export function tlaCheck(): Plugin {
         let specKey = "buggy";
         try {
           const parsed = JSON.parse((await readBody(req)) || "{}");
-          if (typeof parsed?.spec === "string" && parsed.spec in SPECS) specKey = parsed.spec;
+          if (typeof parsed?.spec === "string" && Object.hasOwn(SPECS, parsed.spec)) specKey = parsed.spec;
         } catch {
           return send(400, { error: "invalid JSON body" });
         }
@@ -129,6 +133,9 @@ export function tlaCheck(): Plugin {
           displayArgs.push("-config", entry.cfg);
         }
 
+        if (running) return send(429, { error: "A check is already running. Try again in a moment.", spec: specKey });
+        running = true;
+
         const startedAt = Date.now();
         const child = spawn(binary.command, [...binary.args, ...args], {
           cwd: REPO_ROOT,
@@ -140,10 +147,13 @@ export function tlaCheck(): Plugin {
         child.stderr.on("data", (chunk) => (stderr += String(chunk)));
 
         child.on("error", (error) => {
+          running = false;
           send(500, { error: scrub(`failed to run everystate: ${error.message}`), spec: specKey });
         });
 
         child.on("close", (exitCode) => {
+          running = false;
+          if (res.writableEnded) return;
           let parsed: unknown = null;
           try {
             parsed = JSON.parse(stdout.trim().split("\n").filter(Boolean).pop() ?? "null");

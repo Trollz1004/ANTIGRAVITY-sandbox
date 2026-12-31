@@ -15,6 +15,8 @@ export type Notice = {
   rev: string;
   kind: "post" | "needs-you" | "posted";
   status: "waiting" | "approved";
+  /** Marked approved earlier, but not by a press this server saw. Asked again. */
+  again?: boolean;
   at: number;
   from: string;
   site: string | null;

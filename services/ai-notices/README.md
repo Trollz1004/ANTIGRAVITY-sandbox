@@ -61,3 +61,5 @@ Answers: `approved`, `posted-by-owner`, `not-posted`, `rejected`, `note` (with t
 ## Tested
 
 `npm test`, the type check, the build, and the screen in practice mode in Chromium on Linux. **Not yet run on Windows with the real folder.** Practice mode shows sample notices on any other system, or with `MISSION_OS_WINDOW_CARDS=demo`.
+
+Approvals are remembered only while the page server runs. After a restart an approved draft is shown once more, with a line asking the owner to check that it is not already posted.
