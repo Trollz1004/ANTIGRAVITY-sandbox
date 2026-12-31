@@ -20,7 +20,7 @@ type State = {
   problems: string[];
   windows: Win[];
   apps: AppTile[];
-  mic: { available: boolean; on: boolean; unsure: boolean; why: string };
+  mic: { available: boolean; on: boolean; unsure: boolean; changing?: boolean; why: string };
   heard: Heard | null;
   asks: Ask[];
 };
@@ -195,7 +195,15 @@ const settle = settleGate();
 const answer = (yes: boolean) =>
   ask.value && settle.ready(ask.value.id) && actNow(yes ? "/confirm" : "/cancel", { askId: ask.value.id });
 // Not sure it is off: the press asks for off again, never for on.
-const toggleMic = () => (state.value?.mic.on || state.value?.mic.unsure ? muteNow() : act("/mic", { on: true }));
+/** on and off are said only once the helper has confirmed them; "wait" while a change is on its way. */
+const micShown = computed<"on" | "off" | "wait" | "unsure">(() => {
+  const mic = state.value?.mic;
+  if (!mic || mic.unsure) return "unsure";
+  if (mic.changing) return "wait";
+  return mic.on ? "on" : "off";
+});
+// While nothing is confirmed, a press always means off.
+const toggleMic = () => (micShown.value !== "off" ? muteNow() : act("/mic", { on: true }));
 /** A choice keeps what was asked: picking one after "close" asks to close it, never switches. */
 function pick(choice: Choice) {
   if (choice.action === "close") {
@@ -218,7 +226,8 @@ function pick(choice: Choice) {
 /**
  * The floating mute button: a small window of this page that stays on top of
  * every app, so the microphone can be seen and turned off from anywhere.
- * It says CHECK MIC, never MIC OFF, when the helper has not confirmed.
+ * It says CHECK MIC, never OFF AIR, when the helper has not confirmed, and
+ * ONE MOMENT while a start or a stop is still on its way.
  */
 type FloatApi = { requestWindow(options: { width: number; height: number }): Promise<Window> };
 const floatApi = (window as unknown as { documentPictureInPicture?: FloatApi }).documentPictureInPicture;
@@ -231,14 +240,16 @@ let floatButton: HTMLButtonElement | null = null;
 const SIGN = {
   on: { word: "ON AIR", hint: "Claudia is listening. Press to mute", ground: "#b00f17", ink: "#ffffff", edge: "#ffffff", glow: "0 0 34px 6px rgba(255,60,60,.75), inset 0 0 22px rgba(255,255,255,.22)" },
   off: { word: "OFF AIR", hint: "Microphone is off. Press to go live", ground: "#17181c", ink: "#c9ced8", edge: "#6b707a", glow: "none" },
+  wait: { word: "ONE MOMENT", hint: "Not confirmed yet. Press to turn it off", ground: "#17181c", ink: "#ffc44d", edge: "#ffc44d", glow: "none" },
   unknown: { word: "CHECK MIC", hint: "Not confirmed off. Press to check", ground: "#17181c", ink: "#ffc44d", edge: "#ffc44d", glow: "none" },
 };
 
 function paintFloat() {
   if (!floatButton || !floatWindow) return;
-  const known = !blocked.value && state.value !== null && !state.value.mic.unsure;
-  const on = known && state.value!.mic.on;
-  const look = !known ? SIGN.unknown : on ? SIGN.on : SIGN.off;
+  const shown = blocked.value ? "unsure" : micShown.value;
+  const known = shown === "on" || shown === "off";
+  const on = shown === "on";
+  const look = shown === "on" ? SIGN.on : shown === "off" ? SIGN.off : shown === "wait" ? SIGN.wait : SIGN.unknown;
   const doc = floatWindow.document;
   floatButton.replaceChildren();
   const sign = doc.createElement("span");
@@ -467,15 +478,15 @@ onBeforeUnmount(() => {
       <div class="wc-claudia">
         <button
           class="wc-mic"
-          :class="{ 'is-on': state.mic.on }"
-          :aria-pressed="state.mic.on"
-          :disabled="busy && !state.mic.on && !state.mic.unsure"
+          :class="{ 'is-on': micShown === 'on' }"
+          :aria-pressed="micShown === 'on'"
+          :disabled="busy && micShown === 'off'"
           @click="toggleMic"
         >
           <span class="wc-orb" aria-hidden="true"></span>
           <span>
-            <strong>{{ state.mic.unsure ? "Check the microphone" : state.mic.on ? "Claudia is listening" : "Microphone is off" }}</strong>
-            <small>{{ state.mic.unsure ? "It did not confirm it is off. Press to try again" : state.mic.on ? "Press to turn the microphone off" : "Press to turn it on" }}</small>
+            <strong>{{ { unsure: "Check the microphone", wait: "One moment", on: "Claudia is listening", off: "Microphone is off" }[micShown] }}</strong>
+            <small>{{ { unsure: "It did not confirm it is off. Press to try again", wait: "The microphone has not answered yet. Press to turn it off", on: "Press to turn the microphone off", off: "Press to turn it on" }[micShown] }}</small>
           </span>
         </button>
         <button v-if="canFloat && !floating" class="wc-float" @click="openFloat">

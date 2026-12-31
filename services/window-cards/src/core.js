@@ -31,7 +31,8 @@ export function createCore({
   let selfTitle = "";
   const pending = new Map();
   // unsure: a stop was asked for and the helper never confirmed it.
-  const mic = { available: false, on: false, unsure: false, why: "The microphone has not been checked yet." };
+  // changing: a start or a stop has been asked for and has not finished. Until it has, neither on nor off is known.
+  const mic = { available: false, on: false, unsure: false, changing: false, why: "The microphone has not been checked yet." };
 
   const appById = (id) => apps.find((app) => app.id === id) ?? null;
 
@@ -110,8 +111,16 @@ export function createCore({
   let micQueue = Promise.resolve();
   // Counts every time the microphone stops by itself, so a late "started" answer cannot undo it.
   let micLost = 0;
+  let micChanges = 0;
   function setMic(on) {
-    const run = micQueue.then(() => setMicNow(on));
+    micChanges += 1;
+    mic.changing = true;
+    const run = micQueue
+      .then(() => setMicNow(on))
+      .finally(() => {
+        micChanges -= 1;
+        mic.changing = micChanges > 0;
+      });
     micQueue = run.catch(() => {});
     return run;
   }
@@ -299,6 +308,8 @@ export function createCore({
 
   /** Called on a timer: silence must not keep the microphone on behind a closed screen. */
   async function tick() {
+    // A change still on its way is left to finish: an off sent now would undo a start the person just asked for.
+    if (mic.changing) return;
     if (mic.unsure || (mic.on && now() - seenAt > UNSEEN_MIC_MS)) await setMic(false);
   }
 

@@ -19,7 +19,7 @@ test("leaving the Windows tab turns the microphone off", () => {
 test("a mute press does not wait behind another action", () => {
   assert.doesNotMatch(body("async function actNow("), /busy/);
   assert.match(page, /const muteNow = \(\) => actNow\("\/mic", \{ on: false \}\)/);
-  assert.match(page, /mic\.on \|\| state\.value\?\.mic\.unsure \? muteNow\(\)/);
+  assert.match(page, /micShown\.value !== "off" \? muteNow\(\)/);
 });
 
 test("Yes and No on a close question do not wait behind another action, and choices grey out while one runs", () => {
@@ -71,4 +71,11 @@ test("a close picked from the choices never takes this screen's own window, and 
 test("arrow keys move the keyboard to the card they light up", () => {
   assert.match(body("function step("), /nextTick\([\s\S]*\.focus\(/);
   assert.match(page, /@keydown\.left\.prevent="step\(-1, true\)"/);
+});
+
+test("the screen and the sign say on or off only once it is confirmed", () => {
+  assert.match(page, /if \(!mic \|\| mic\.unsure\) return "unsure";\n\s*if \(mic\.changing\) return "wait";/);
+  assert.match(page, /micShown\.value !== "off" \? muteNow\(\)/);
+  assert.match(body("function paintFloat("), /shown === "off" \? SIGN\.off : shown === "wait" \? SIGN\.wait : SIGN\.unknown/);
+  assert.doesNotMatch(page, /state\.mic\.on \?/);
 });

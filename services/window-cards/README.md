@@ -23,7 +23,7 @@ From the top of the repo:
 
 ```bash
 cd services/window-cards
-npm test             # 45 checks, no Windows needed
+npm test             # no Windows needed
 npm run selftest     # Windows only: opens nothing, prints counts, never a window name
 npm run livetest     # Windows only: opens one practice app, switches, closes it. Owner must agree first
 ```
@@ -73,7 +73,7 @@ Tested on Windows 11, live, once (`npm run livetest -- --mic`, with the owner aw
 
 Tested on Windows 11 by the owner, by voice: "Claudia, open Notepad" was heard and acted on (the helper recorded source voice, result ok), and he reports a second spoken command worked with another window in front.
 
-The live and voice tests above ran on earlier versions of this branch. The last commit run on Windows is 251c4e3: the 45 tests of that commit passed there, and so did the read-only self check (compile, window list, pictures, icons). The changes since then are checked on Linux only, where the 53 tests pass: a microphone start that gets no answer is now stopped for certain, a late start answer cannot undo a microphone that stopped, a Yes is tied to the program that owned the window, a close picked from the choices never takes this screen itself, and arrow keys carry the keyboard to the lit card. One of them is in the Windows helper (bringing a minimised window back no longer waits on a frozen app), and that file has not been compiled or run on Windows since it changed.
+The live and voice tests above ran on earlier versions of this branch. The last commit run on Windows is 8aa5668: all of its tests passed there, and so did the read-only self check, which compiled the changed Windows helper (compile, window list, pictures, icons). Not yet run on Windows by hand: bringing back a minimised window with the new non-waiting call, and the microphone paths for a start or stop that gets no answer. The one change after 8aa5668 is that the screen and the sign say ONE MOMENT while a start or a stop is on its way, checked on Linux only.
 
 **Not yet proven on Windows:** a spoken close followed by the Yes press; a judge's look at the screen with real windows beside its reference; and everything added after the first house review, which so far is checked on Linux and by reading only: the time limit on pictures of a frozen app, the new microphone stop and the forced stop behind it, the helper starting again after it ends, Stream-Safe hiding on the screen, numbered names for windows that share a name, and the floating ON AIR sign (never yet opened in a real browser).
 

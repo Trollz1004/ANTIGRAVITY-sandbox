@@ -367,3 +367,49 @@ test("a Yes for a closed window is not spent on a new window that took its numbe
   assert.equal(result.message, "That window is gone.");
   assert.ok(!ops().includes("close"));
 });
+
+test("while a stop is waiting for its answer the state says changing, not off", async () => {
+  let release;
+  const held = new Promise((resolve) => (release = resolve));
+  const { core } = setup({
+    listen: async (message) => {
+      if (!message.on) await held;
+      return { listening: message.on };
+    },
+  });
+  await core.setMic(true);
+  assert.equal((await core.getState()).mic.changing, false);
+  const stopping = core.setMic(false);
+  await settle();
+  assert.equal((await core.getState()).mic.changing, true);
+  release();
+  await stopping;
+  const { mic } = await core.getState();
+  assert.equal(mic.changing, false);
+  assert.equal(mic.on, false);
+  assert.equal(mic.unsure, false);
+});
+
+test("while a start is waiting the state says changing, and the timer does not turn it off again", async () => {
+  let release;
+  const held = new Promise((resolve) => (release = resolve));
+  const sent = [];
+  const { core } = setup({
+    listen: async (message) => {
+      sent.push(message.on);
+      if (message.on) await held;
+      return { listening: message.on };
+    },
+  });
+  const starting = core.setMic(true);
+  await settle();
+  assert.equal((await core.getState()).mic.changing, true);
+  await core.tick();
+  release();
+  assert.equal((await starting).ok, true);
+  await settle();
+  assert.deepEqual(sent, [true]);
+  const { mic } = await core.getState();
+  assert.equal(mic.on, true);
+  assert.equal(mic.changing, false);
+});
