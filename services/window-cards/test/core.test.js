@@ -275,3 +275,22 @@ test("when the helper program ends the screen stops saying she is listening", as
   assert.equal(state.mic.on, false);
   assert.match(state.mic.why, /stopped/);
 });
+
+test("windows that share a name are numbered, so one can be told from another with titles hidden", async () => {
+  const twins = [
+    { id: 20, title: "Inbox - Chrome", process: "chrome", minimized: false, front: true },
+    { id: 10, title: "Docs - Chrome", process: "chrome", minimized: false, front: false },
+    { id: 30, title: "Untitled - Notepad", process: "notepad", minimized: false, front: false },
+  ];
+  const { core } = setup({ list: () => ({ windows: twins }) });
+  const state = await core.getState();
+  const names = Object.fromEntries(state.windows.map((win) => [win.id, win.name]));
+  assert.equal(names[10], "Chrome 1 of 2");
+  assert.equal(names[20], "Chrome 2 of 2");
+  assert.equal(names[30], "Notepad");
+  const reply = await core.say("close chrome");
+  assert.deepEqual(reply.choices.map((choice) => choice.label).sort(), ["Chrome 1 of 2", "Chrome 2 of 2"]);
+  const asked = await core.requestClose(20);
+  assert.match(asked.message, /Close Chrome 2 of 2\?/);
+  assert.equal((await core.getState()).asks[0].label, "Chrome 2 of 2");
+});

@@ -23,7 +23,7 @@ From the top of the repo:
 
 ```bash
 cd services/window-cards
-npm test             # 40 checks, no Windows needed
+npm test             # 43 checks, no Windows needed
 npm run selftest     # Windows only: opens nothing, prints counts, never a window name
 npm run livetest     # Windows only: opens one practice app, switches, closes it. Owner must agree first
 ```
@@ -58,6 +58,8 @@ Windows lets a program bring a window forward only if that program received the 
 - The Yes press before a close guards against voice and slips. It is checked by the page, so it does not stop a program already running as the owner.
 - The microphone stays on while the screen is open, also behind other windows, so voice works with another app in front. It turns off when the screen or the floating sign is closed, five minutes later at the most if that message is lost, and when the page server stops. If a stop gets no answer, the helper program is ended, which closes the microphone for certain.
 - While Stream-Safe Redaction at the top of the page is on, which is how the page starts, no live picture is asked for and no window title is shown, so a stream or a recording cannot show another window's contents. Names from the apps list and icons still show.
+- Windows that share a name are numbered ("Chrome 1 of 2") on the cards, the choices and the close question, so they can be told apart with titles hidden.
+- Leaving the Windows tab for another Mission OS tab turns the microphone off, and a mute press never waits behind another action.
 - Commands leave the browser tab that shows this screen alone, and a close question names the window when titles are shown.
 - The apps list is the owner's own file. A program there must be a plain name ending in .exe or a full path on a local drive.
 
@@ -71,7 +73,9 @@ Tested on Windows 11, live, once (`npm run livetest -- --mic`, with the owner aw
 
 Tested on Windows 11 by the owner, by voice: "Claudia, open Notepad" was heard and acted on (the helper recorded source voice, result ok), and he reports a second spoken command worked with another window in front.
 
-**Not yet proven on Windows:** a spoken close followed by the Yes press, and a judge's look at the screen with real windows beside its reference.
+The live and voice tests above ran on earlier versions of this branch. On the current code, Windows has only run the read-only self check (compile, window list, pictures, icons).
+
+**Not yet proven on Windows:** a spoken close followed by the Yes press; a judge's look at the screen with real windows beside its reference; and everything added after the first house review, which so far is checked on Linux and by reading only: the time limit on pictures of a frozen app, the new microphone stop and the forced stop behind it, the helper starting again after it ends, Stream-Safe hiding on the screen, numbered names for windows that share a name, and the floating ON AIR sign (never yet opened in a real browser).
 
 ## The screen (practice mode)
 

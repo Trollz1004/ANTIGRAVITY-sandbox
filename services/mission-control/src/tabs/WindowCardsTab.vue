@@ -8,7 +8,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
 import { appState } from "../store";
 
-type Win = { id: number; title: string; label: string; minimized: boolean; front: boolean; appId: string | null; self?: boolean };
+type Win = { id: number; title: string; label: string; name?: string; minimized: boolean; front: boolean; appId: string | null; self?: boolean };
 type AppTile = { id: string; name: string; running: boolean };
 type Ask = { id: string; kind: string; label: string; title?: string; windowId: number };
 type Choice = { label: string; title?: string; type: "app" | "window"; id: string | number; action?: "open" | "pullUp" | "close" };
@@ -174,8 +174,18 @@ const switchTo = (win: Win) => {
 const pullUp = (app: AppTile) => act("/pull-up", { appId: app.id });
 const askClose = (win: Win) => act("/close", { id: win.id });
 const answer = (yes: boolean) => ask.value && act(yes ? "/confirm" : "/cancel", { askId: ask.value.id });
+/** Mute never waits behind another action: a press while an app is still opening must still count. */
+async function muteNow() {
+  try {
+    show(await call("/mic", { on: false }));
+  } catch (error) {
+    reply.value = { ok: false, text: explain(error) };
+  } finally {
+    void poll();
+  }
+}
 // Not sure it is off: the press asks for off again, never for on.
-const toggleMic = () => act("/mic", { on: state.value?.mic.unsure ? false : !state.value?.mic.on });
+const toggleMic = () => (state.value?.mic.on || state.value?.mic.unsure ? muteNow() : act("/mic", { on: true }));
 /** A choice keeps what was asked: picking one after "close" asks to close it, never switches. */
 function pick(choice: Choice) {
   if (choice.action === "close") {
@@ -340,6 +350,8 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   gone = true;
+  // Leaving this tab for another Mission OS tab is leaving the screen: stop listening now.
+  micOffNow();
   window.removeEventListener("pagehide", micOffNow);
   floatWindow?.close();
   window.clearInterval(pollTimer);
@@ -405,18 +417,18 @@ onBeforeUnmount(() => {
                 <span v-else aria-hidden="true">{{ win.label.charAt(0) }}</span>
               </span>
               <span class="wc-strip-text">
-                <strong>{{ win.label }}</strong>
+                <strong>{{ win.name ?? win.label }}</strong>
                 <span v-if="showPictures && win.title !== win.label">{{ win.title }}</span>
               </span>
               <span v-if="win.front" class="wc-tag">In front</span>
-              <button class="wc-close" :disabled="busy" :aria-label="`Close ${win.label}`" @click="askClose(win)">
+              <button class="wc-close" :disabled="busy" :aria-label="`Close ${win.name ?? win.label}`" @click="askClose(win)">
                 <span aria-hidden="true">✕</span> Close
               </button>
             </header>
             <button
               class="wc-picture"
               :disabled="busy"
-              :aria-label="`Bring ${win.label} forward`"
+              :aria-label="`Bring ${win.name ?? win.label} forward`"
               @focus="chosenId = win.id"
               @click="switchTo(win)"
             >
@@ -440,7 +452,7 @@ onBeforeUnmount(() => {
           class="wc-mic"
           :class="{ 'is-on': state.mic.on }"
           :aria-pressed="state.mic.on"
-          :disabled="busy"
+          :disabled="busy && !state.mic.on && !state.mic.unsure"
           @click="toggleMic"
         >
           <span class="wc-orb" aria-hidden="true"></span>

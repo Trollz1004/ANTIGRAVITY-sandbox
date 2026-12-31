@@ -52,6 +52,17 @@ export function createCore({
         label: app ? app.name : windowLabel(raw),
       };
     });
+    // Windows that share a name get a number, so one can be told from another with titles hidden.
+    const sameName = new Map();
+    for (const win of windows) {
+      if (win.self) continue;
+      sameName.set(win.label, [...(sameName.get(win.label) ?? []), win]);
+    }
+    for (const win of windows) {
+      const group = win.self ? [] : sameName.get(win.label);
+      if (group.length < 2) win.name = win.label;
+      else win.name = `${win.label} ${[...group].sort((a, b) => a.id - b.id).indexOf(win) + 1} of ${group.length}`;
+    }
     listedAt = now();
     for (const [id, ask] of pending) {
       if (ask.expires <= now() || !windows.some((win) => win.id === ask.windowId)) pending.delete(id);
@@ -176,8 +187,8 @@ export function createCore({
     if (!win) return { ok: false, message: "That window is gone." };
     for (const [askId, ask] of pending) if (ask.windowId === id) pending.delete(askId);
     const askId = randomBytes(9).toString("base64url");
-    pending.set(askId, { id: askId, kind: "close", windowId: id, label: win.label, title: win.title, expires: now() + CONFIRM_MS });
-    return { ok: true, asks: true, message: `Close ${win.label}? Press Yes on the screen.`, askId };
+    pending.set(askId, { id: askId, kind: "close", windowId: id, label: win.name, title: win.title, expires: now() + CONFIRM_MS });
+    return { ok: true, asks: true, message: `Close ${win.name}? Press Yes on the screen.`, askId };
   }
 
   async function confirm(askId) {
@@ -229,7 +240,7 @@ export function createCore({
         message: "Two things have that name. Pick one.",
         // The action travels with each choice, so picking one after "close" still asks to close.
         choices: matches.map((match) => ({
-          label: match.label,
+          label: (match.type === "window" && windows.find((win) => win.id === match.id)?.name) || match.label,
           title: match.type === "window" ? windows.find((win) => win.id === match.id)?.title ?? "" : "",
           type: match.type,
           id: match.id,
@@ -247,7 +258,7 @@ export function createCore({
         return record({
           ok: false,
           message: `${match.label} has ${others.length} windows open. Pick the one to close.`,
-          choices: others.map((item) => ({ label: item.label, title: item.title, type: "window", id: item.id, action: "close" })),
+          choices: others.map((item) => ({ label: item.name, title: item.title, type: "window", id: item.id, action: "close" })),
         });
       }
       return record(await requestClose(others[0].id));
