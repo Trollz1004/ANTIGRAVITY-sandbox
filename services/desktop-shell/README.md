@@ -11,8 +11,12 @@ see-through window that floats over every other app.
 - Drag the figure to move her. Her place is remembered and she cannot be lost off screen.
 - She breathes, blinks, and turns her head toward the mouse wherever it is on the screen.
 - The ON AIR sign shows the microphone state from the Mission OS page server on this PC and switches it with one press. It uses the page's own four signs. It says OFF AIR only when the helper itself reports the microphone off. With no answer it says CHECK MIC.
-- Close turns the microphone off, then closes the app.
-- While the app is open the helper counts the microphone as watched, because the sign is on screen. So the helper's rule that turns an unwatched microphone off after five minutes does not act; closing the app hands that rule back.
+- A press acts on the word that was on the sign. Only a steady OFF AIR turns the microphone on; any other word mutes.
+- Close turns the microphone off and reads that back before the app goes. If the helper does not confirm it, the app stays and the sign says so; a second Close leaves anyway.
+- The page keeps telling the app it is showing the sign. If it stops for three seconds, crashes or hangs, the app turns the microphone off, starts the page again once, and quits if that does not help. The page in turn stops showing a word it has not heard for three seconds.
+- The sign and Close do not depend on the figure. On a PC that cannot draw 3D they still work, and a note says the figure is missing.
+- While the page is alive the helper counts the microphone as watched, because the sign is on screen. So the helper's rule that turns an unwatched microphone off after five minutes does not act; closing the app hands that rule back.
+- `MISSION_OS_SHELL_MIC=off` starts it with the microphone left out: the sign reads NO MIC and the helper is never called.
 - A figure that brings its own standing motion plays it, and the head turn is laid over it.
 
 ## The figure is one file
@@ -28,6 +32,7 @@ Put no figure here unless its terms allow it to be shown in public and sold.
 ## Run it
 
 ```
+cd services/desktop-shell
 npm ci
 npm start
 ```

@@ -4,15 +4,26 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
+import { BLINK_MS, blinkAmount, lookAngles, nextBlinkDelay } from "/app/motion.js";
 
 const shell = window.shell;
 const canvas = document.getElementById("stage");
-const signButton = document.getElementById("sign");
-const closeButton = document.getElementById("close");
 const note = document.getElementById("note");
 const still = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, premultipliedAlpha: true });
+function cannotDraw() {
+  note.hidden = false;
+  shell.ready({ failed: true });
+}
+
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, premultipliedAlpha: true });
+} catch (error) {
+  // No 3D on this PC: the sign and Close keep working from their own file.
+  cannotDraw();
+  throw error;
+}
 renderer.setClearColor(0x000000, 0);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -37,7 +48,8 @@ function resize() {
 const figure = { root: null, vrm: null, mixer: null, head: null, neck: null, chest: null, eyes: [], rest: new Map(), box: new THREE.Box3(), headAt: new THREE.Vector3() };
 
 // Bone names as plain rigs and Blender's game rigs write them ("head", "DEF-head", "mixamorig:Head").
-const NAMES = { head: /(^|[-_.:])head$/i, neck: /(^|[-_.:])neck$/i, chest: /(^|[-_.:])(upperchest|chest)$/i, eye: /^(left|right)eye$/i };
+// The loader drops the colon, so "mixamorig:Head" arrives as "mixamorigHead".
+const NAMES = { head: /(^|[-_.:]|mixamorig)head$/i, neck: /(^|[-_.:]|mixamorig)neck$/i, chest: /(^|[-_.:])(upperchest|chest)$/i, eye: /^(left|right)eye$/i };
 const IDLE = [/^idle(_loop)?$/i, /idle/i];
 
 function adopt(gltf) {
@@ -105,10 +117,7 @@ function toScreen(v) {
 
 /** Tells the app where she and the buttons are; a click anywhere else goes to whatever is underneath. */
 function reportHot() {
-  const rects = [signButton, closeButton].map((el) => {
-    const r = el.getBoundingClientRect();
-    return { x: r.x, y: r.y, width: r.width, height: r.height };
-  });
+  const rects = [];
   if (figure.root) {
     const { min, max } = figure.box;
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -119,13 +128,11 @@ function reportHot() {
     const inset = (x1 - x0) * 0.12;
     rects.push({ x: x0 + inset, y: y0, width: x1 - x0 - inset * 2, height: y1 - y0 });
   }
-  shell.hot(rects);
+  shell.hot("figure", rects);
 }
 
 // ---- motion ----
 
-const BLINK_HALF = 80;
-const LOOK_DEPTH = 700;
 let cursor = null;
 let look = { yaw: 0, pitch: 0 };
 let blinkAt = performance.now() + 2500;
@@ -137,13 +144,11 @@ const euler = new THREE.Euler(0, 0, 0, "YXZ");
 
 function blinkNow(now) {
   if (heldBlink !== null) return heldBlink;
-  const since = now - blinkAt;
-  if (since >= BLINK_HALF * 2) {
-    blinkAt = now + 2200 + Math.random() * 4000;
-    return 0;
-  }
-  if (since <= 0) return 0;
-  return since <= BLINK_HALF ? since / BLINK_HALF : (BLINK_HALF * 2 - since) / BLINK_HALF;
+  // With reduced motion on, a blink is slow.
+  const slow = still.matches ? 4 : 1;
+  const since = (now - blinkAt) / slow;
+  if (since >= BLINK_MS) blinkAt = now + nextBlinkDelay(Math.random()) * slow;
+  return blinkAmount(since);
 }
 
 /** Turns a bone by a world-space angle, so it works whichever way the figure's bones were drawn. */
@@ -151,10 +156,25 @@ function turnBone(bone, yaw, pitch) {
   const rest = figure.rest.get(bone);
   if (!rest) return;
   // With a motion playing, the turn is added to this frame's pose; without one, to the resting pose.
-  base.copy(figure.mixer ? bone.quaternion : rest.q);
+  base.copy(posed.get(bone) ?? rest.q);
   bone.parent.getWorldQuaternion(parentQ);
   turn.setFromEuler(euler.set(pitch, yaw, 0));
   bone.quaternion.copy(parentQ).invert().multiply(turn).multiply(parentQ).multiply(base);
+}
+
+// This frame's pose of the head and neck before the turn. A motion that leaves a bone alone
+// on some frame would otherwise have the last turn added to itself.
+const posed = new Map();
+function playMotion(dt) {
+  for (const bone of [figure.neck, figure.head]) {
+    if (bone && posed.has(bone)) bone.quaternion.copy(posed.get(bone));
+  }
+  figure.mixer.update(dt);
+  for (const bone of [figure.neck, figure.head]) {
+    if (!bone) continue;
+    if (!posed.has(bone)) posed.set(bone, new THREE.Quaternion());
+    posed.get(bone).copy(bone.quaternion);
+  }
 }
 
 let last = performance.now();
@@ -167,10 +187,10 @@ function draw(now) {
 
   let wantYaw = 0;
   let wantPitch = 0;
-  if (cursor && figure.head) {
+  // With reduced motion on, she does not follow the mouse.
+  if (cursor && figure.head && !still.matches) {
     const head = toScreen(figure.head.getWorldPosition(figure.headAt));
-    wantYaw = THREE.MathUtils.clamp(Math.atan2(cursor.x - head.x, LOOK_DEPTH), -0.7, 0.7);
-    wantPitch = THREE.MathUtils.clamp(Math.atan2(cursor.y - head.y, LOOK_DEPTH), -0.4, 0.4);
+    ({ yaw: wantYaw, pitch: wantPitch } = lookAngles(cursor.x - head.x, cursor.y - head.y));
   }
   const ease = 1 - Math.exp(-dt * 7);
   look.yaw += (wantYaw - look.yaw) * ease;
@@ -179,7 +199,7 @@ function draw(now) {
   const t = now / 1000;
   const breath = still.matches ? 0 : Math.sin(t * 1.5);
   if (figure.mixer) {
-    figure.mixer.update(still.matches ? 0 : dt);
+    playMotion(still.matches ? 0 : dt);
     figure.root.updateWorldMatrix(true, true);
   } else {
     figure.root.position.y = still.matches ? 0 : Math.sin(t * 0.9) * 0.006;
@@ -220,8 +240,6 @@ const drop = () => {
 canvas.addEventListener("pointerup", drop);
 canvas.addEventListener("pointercancel", drop);
 canvas.addEventListener("lostpointercapture", drop);
-signButton.addEventListener("click", () => shell.pressMic());
-closeButton.addEventListener("click", () => shell.close());
 
 shell.onCursor((p) => {
   cursor = p;
@@ -229,12 +247,6 @@ shell.onCursor((p) => {
 shell.onPose((pose) => {
   heldBlink = pose?.blink ? 1 : null;
 });
-shell.onSign((sign) => {
-  signButton.dataset.sign = sign.key;
-  signButton.firstElementChild.textContent = sign.word;
-  signButton.lastElementChild.textContent = sign.hint;
-});
-
 resize();
 reportHot();
 window.addEventListener("resize", () => {
@@ -254,8 +266,5 @@ loader.load(
     setTimeout(() => shell.ready({ bones: { head: Boolean(figure.head), neck: Boolean(figure.neck), eyes: figure.eyes.length, vrm: Boolean(figure.vrm), idle: Boolean(figure.mixer) } }), 300);
   },
   undefined,
-  () => {
-    note.hidden = false;
-    shell.ready({ failed: true });
-  },
+  cannotDraw,
 );

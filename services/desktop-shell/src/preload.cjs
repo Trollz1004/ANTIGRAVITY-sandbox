@@ -7,9 +7,10 @@ contextBridge.exposeInMainWorld("shell", {
   onCursor: listen("cursor"),
   onSign: listen("sign"),
   onPose: listen("pose"),
-  hot: (rects) => ipcRenderer.send("hot", rects),
+  hot: (part, rects) => ipcRenderer.send("hot", part, rects),
+  beat: () => ipcRenderer.send("beat"),
   drag: (on) => ipcRenderer.send("drag", on === true),
-  pressMic: () => ipcRenderer.send("mic-press"),
+  pressMic: (seenKey) => ipcRenderer.send("mic-press", seenKey),
   close: () => ipcRenderer.send("close"),
   ready: (info) => ipcRenderer.send("ready", info),
 });

@@ -10,14 +10,15 @@ import {
   WINDOW,
   clampToWorkArea,
   defaultPosition,
+  cleanRects,
   helperBase,
   hit,
-  micPress,
+  pageHealth,
   parseSaved,
   resolveAsset,
-  signFor,
   windowOptions,
 } from "./logic.js";
+import { createMic } from "./mic.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
@@ -63,8 +64,9 @@ function facts() {
     bounds: win.getBounds(),
     clicksPassThrough: passing,
     dragging: Boolean(drag),
-    sign: signFor(helperState).key,
-    helperAnswering: helperState !== null,
+    sign: mic.shown(),
+    micConnected,
+    pageLoaded,
     figure: figureInfo,
   };
 }
@@ -100,10 +102,11 @@ function savePlace(position) {
 }
 
 let win = null;
-let hot = [];
+let hot = { buttons: [], figure: [] };
 let drag = null;
 let passing = null;
 let proofCursor = null;
+let proofStarted = false;
 
 function place(position) {
   // Width and height are sent every time: on a scaled screen a frameless window can grow when only moved.
@@ -117,7 +120,7 @@ function tick() {
   if (drag) place(clampToWorkArea({ x: cursor.x - drag.dx, y: cursor.y - drag.dy }, workAreas()));
   const bounds = win.getBounds();
   const local = { x: cursor.x - bounds.x, y: cursor.y - bounds.y };
-  const pass = !(drag || hit(local, hot));
+  const pass = !(drag || hit(local, hot.buttons) || hit(local, hot.figure));
   if (pass !== passing) {
     passing = pass;
     win.setIgnoreMouseEvents(pass, { forward: true });
@@ -132,26 +135,11 @@ function endDrag() {
   savePlace({ x: bounds.x, y: bounds.y });
 }
 
-// ---- the ON AIR sign: the helper's word, never a guess ----
+// ---- the ON AIR sign: the helper's word, never a guess (rules in mic.js) ----
 
 const base = helperBase(process.env);
 const HEADERS = { "x-mission-os": "window-cards" };
-let helperState = null;
-let pressing = false;
-
-function pushSign() {
-  if (!win || win.isDestroyed()) return;
-  const sign = pressing ? signFor({ mic: { on: false, changing: true } }) : signFor(helperState);
-  const silent = helperState === null && !pressing;
-  // When the helper says the microphone cannot be used, its own reason is shown instead of "press to go live".
-  const why = sign.key === "off" && helperState?.mic?.available === false && typeof helperState.mic.why === "string" ? helperState.mic.why.slice(0, 90) : "";
-  win.webContents.send("sign", {
-    key: sign.key,
-    word: sign.word,
-    hint: silent ? "Start Mission OS to use the microphone" : why || sign.hint,
-  });
-  return sign.key;
-}
+const micConnected = process.env.MISSION_OS_SHELL_MIC !== "off";
 
 async function ask(route, body) {
   try {
@@ -163,36 +151,86 @@ async function ask(route, body) {
       redirect: "error",
     });
     return reply.ok ? await reply.json() : null;
-  } catch {
-    return null;
+  } catch (error) {
+    // Nothing listening at all is told apart from a helper that is there but silent.
+    return error?.cause?.code === "ECONNREFUSED" ? { refused: true } : null;
   }
 }
 
-async function readMic() {
-  helperState = await ask("/state");
-  pushSign();
+const mic = createMic({
+  ask,
+  connected: micConnected,
+  emit: (sign) => {
+    if (win && !win.isDestroyed() && !win.webContents.isCrashed()) win.webContents.send("sign", sign);
+  },
+});
+
+// ---- the page must keep proving it is showing the sign ----
+
+let lastBeat = 0;
+let pageLoaded = false;
+let mutedForQuiet = false;
+let reloaded = false;
+let leaving = false;
+let losing = false;
+let endedByUs = false;
+let waitingSince = Date.now();
+
+async function leave() {
+  if (leaving) return;
+  leaving = true;
+  await mic.shutOff();
+  // A page that hangs must not be able to keep the app from going.
+  setTimeout(() => app.exit(0), 3000).unref();
+  app.quit();
 }
 
-async function pressMic() {
-  if (pressing) return;
-  const key = signFor(helperState).key;
-  pressing = true;
-  pushSign();
-  await ask("/mic", micPress(key));
-  helperState = await ask("/state");
-  pressing = false;
-  pushSign();
+/** The page is gone or frozen: microphone off first, then one fresh start of the page, then give up. */
+async function pageLost() {
+  if (leaving || losing) return;
+  losing = true;
+  pageLoaded = false;
+  mic.forget();
+  await mic.shutOff();
+  losing = false;
+  if (reloaded || !win || win.isDestroyed()) return leave();
+  reloaded = true;
+  waitingSince = Date.now();
+  hot = { buttons: [], figure: [] };
+  if (win.webContents.isCrashed()) return win.webContents.reload();
+  // A hung page is ended first; its fresh start follows when it is gone.
+  endedByUs = true;
+  win.webContents.forcefullyCrashRenderer();
+}
+
+function watchPage() {
+  if (leaving || losing) return;
+  if (!pageLoaded) {
+    // A page that never says it is up, at the start or after its one fresh start, is lost too.
+    if (pageHealth(Date.now() - waitingSince) === "lost") void pageLost();
+    return;
+  }
+  const health = pageHealth(Date.now() - lastBeat);
+  if (health === "alive") {
+    mutedForQuiet = false;
+    // The page drops the word if it stops hearing it, so it is sent every time, changed or not.
+    mic.push();
+    void mic.poll();
+    return;
+  }
+  // No polling while the page is quiet: a poll tells the helper the sign is being watched.
+  if (!mutedForQuiet) {
+    mutedForQuiet = true;
+    mic.forget();
+    void mic.shutOff();
+  }
+  if (health === "lost") void pageLost();
 }
 
 // ---- start ----
 
 function fromOurPage(event) {
   return Boolean(win) && event.sender === win.webContents && event.senderFrame?.url === PAGE;
-}
-
-function cleanRects(value) {
-  if (!Array.isArray(value)) return [];
-  return value.slice(0, 16).map((r) => ({ x: Number(r?.x), y: Number(r?.y), width: Number(r?.width), height: Number(r?.height) }));
 }
 
 async function proof() {
@@ -228,15 +266,15 @@ async function proof() {
   }
   if (process.env.MISSION_OS_SHELL_PROOF_PRESS) {
     await writeFile(path.join(proofDir, "5-before-press.png"), (await win.webContents.capturePage()).toPNG());
-    await pressMic();
-    await wait(600);
+    await mic.press(mic.shown());
+    await wait(900);
     await writeFile(path.join(proofDir, "6-after-press.png"), (await win.webContents.capturePage()).toPNG());
-    await pressMic();
-    await wait(600);
+    await mic.press(mic.shown());
+    await wait(900);
     await writeFile(path.join(proofDir, "7-after-second-press.png"), (await win.webContents.capturePage()).toPNG());
   }
   await writeFile(path.join(proofDir, "facts.json"), JSON.stringify(facts()));
-  app.quit();
+  void leave();
 }
 
 app.whenReady().then(() => {
@@ -247,6 +285,7 @@ app.whenReady().then(() => {
     return net.fetch(pathToFileURL(file).toString());
   });
   session.defaultSession.setPermissionRequestHandler((_contents, _permission, answer) => answer(false));
+  session.defaultSession.setPermissionCheckHandler(() => false);
 
   win = new BrowserWindow(windowOptions(loadPlace(), path.join(here, "preload.cjs")));
   win.setAlwaysOnTop(true, "screen-saver");
@@ -260,8 +299,13 @@ app.whenReady().then(() => {
     win = null;
   });
 
-  ipcMain.on("hot", (event, rects) => {
-    if (fromOurPage(event)) hot = cleanRects(rects);
+  ipcMain.on("hot", (event, part, rects) => {
+    if (fromOurPage(event) && (part === "buttons" || part === "figure")) hot[part] = cleanRects(rects);
+  });
+  ipcMain.on("beat", (event) => {
+    if (!fromOurPage(event)) return;
+    lastBeat = Date.now();
+    pageLoaded = true;
   });
   ipcMain.on("drag", (event, on) => {
     if (!fromOurPage(event)) return;
@@ -270,28 +314,45 @@ app.whenReady().then(() => {
     const bounds = win.getBounds();
     drag = { dx: cursor.x - bounds.x, dy: cursor.y - bounds.y, since: Date.now() };
   });
-  ipcMain.on("mic-press", (event) => {
-    if (fromOurPage(event)) void pressMic();
+  ipcMain.on("mic-press", (event, seenKey) => {
+    if (fromOurPage(event) && !leaving) void mic.press(typeof seenKey === "string" ? seenKey : "");
   });
+  // Close turns the microphone off and reads it back. Unconfirmed, the app stays and says so; a second Close leaves.
+  let closeAsked = false;
   ipcMain.on("close", async (event) => {
-    if (!fromOurPage(event)) return;
-    // With the sign gone nobody can see the microphone, so it is turned off on the way out.
-    if (helperState !== null && signFor(helperState).key !== "off") await ask("/mic", { on: false });
-    app.quit();
+    if (!fromOurPage(event) || leaving) return;
+    if (closeAsked) {
+      leaving = true;
+      return app.quit();
+    }
+    closeAsked = true;
+    if (await mic.shutOff()) {
+      leaving = true;
+      app.quit();
+    }
   });
-  ipcMain.once("ready", (event, info) => {
+  ipcMain.on("ready", (event, info) => {
     if (!fromOurPage(event)) return;
     const bones = info?.bones ?? {};
     figureInfo = info?.failed ? { failed: true } : { head: bones.head === true, neck: bones.neck === true, eyes: Number(bones.eyes) || 0, vrm: bones.vrm === true, idle: bones.idle === true };
-    if (proofDir) void proof();
+    if (proofDir && !proofStarted) {
+      proofStarted = true;
+      void proof();
+    }
   });
+  win.webContents.on("render-process-gone", () => {
+    if (!endedByUs) return void pageLost();
+    endedByUs = false;
+    if (!leaving && win && !win.isDestroyed()) win.webContents.reload();
+  });
+  win.on("unresponsive", () => void pageLost());
 
   const again = () => win && !drag && place(clampToWorkArea(win.getBounds(), workAreas()));
   screen.on("display-metrics-changed", again);
   screen.on("display-removed", again);
 
   const ticking = setInterval(tick, TICK_MS);
-  const polling = setInterval(() => void readMic(), MIC_POLL_MS);
+  const polling = setInterval(watchPage, MIC_POLL_MS);
   const telling = factsFile
     ? setInterval(() => {
         try {
@@ -301,7 +362,6 @@ app.whenReady().then(() => {
         }
       }, 2000)
     : null;
-  void readMic();
   app.on("before-quit", () => {
     clearInterval(ticking);
     clearInterval(polling);
@@ -311,4 +371,4 @@ app.whenReady().then(() => {
   void win.loadURL(PAGE);
 });
 
-app.on("window-all-closed", () => app.quit());
+app.on("window-all-closed", () => void leave());

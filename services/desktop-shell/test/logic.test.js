@@ -11,14 +11,14 @@ import {
   defaultPosition,
   parseSaved,
   hit,
-  lookAngles,
-  nextBlinkDelay,
-  blinkAmount,
   signFor,
-  micPress,
+  cleanRects,
+  pageHealth,
   helperBase,
   resolveAsset,
 } from "../src/logic.js";
+
+import { blinkAmount, lookAngles, nextBlinkDelay } from "../src/renderer/motion.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const area = { x: 0, y: 0, width: 1280, height: 680 };
@@ -50,7 +50,7 @@ test("it starts low on the right and is pulled back when dragged off screen", ()
   assert.equal(start.y + WINDOW.height, area.height - 24);
   assert.deepEqual(clampToWorkArea({ x: -900, y: -50 }, [area]), { x: 0, y: 0 });
   assert.deepEqual(clampToWorkArea({ x: 5000, y: 5000 }, [area]), { x: 1280 - WINDOW.width, y: 680 - WINDOW.height });
-  assert.deepEqual(clampToWorkArea({ x: 300, y: 100 }, [area]), { x: 300, y: 100 });
+  assert.deepEqual(clampToWorkArea({ x: 300, y: 60 }, [area]), { x: 300, y: 60 });
 });
 
 test("with two screens it stays on the one it is nearest to", () => {
@@ -114,11 +114,25 @@ test("the sign says OFF AIR only when the helper itself says the microphone is o
   }
 });
 
-test("a press turns the microphone off unless it is known to be off", () => {
-  assert.deepEqual(micPress("on"), { on: false });
-  assert.deepEqual(micPress("wait"), { on: false });
-  assert.deepEqual(micPress("unknown"), { on: false });
-  assert.deepEqual(micPress("off"), { on: true });
+test("on a screen shorter than the window the sign and Close stay on it", () => {
+  const short = { x: 0, y: 0, width: 854, height: 440 };
+  const at = clampToWorkArea({ x: 100, y: 0 }, [short]);
+  assert.equal(at.y + WINDOW.height, 440);
+  assert.equal(clampToWorkArea({ x: 100, y: -900 }, [short]).y + WINDOW.height, 440);
+});
+
+test("the page may report a few click areas and no more", () => {
+  assert.deepEqual(cleanRects("x"), []);
+  assert.equal(cleanRects(new Array(50).fill({ x: 1, y: 1, width: 1, height: 1 })).length, 8);
+  assert.ok(Number.isNaN(cleanRects([null])[0].x));
+});
+
+test("a page that stops saying it is alive is not trusted with the sign", () => {
+  assert.equal(pageHealth(0), "alive");
+  assert.equal(pageHealth(2900), "alive");
+  assert.equal(pageHealth(3100), "quiet");
+  assert.equal(pageHealth(12100), "lost");
+  assert.equal(pageHealth(NaN), "lost");
 });
 
 test("the mic helper is only ever reached on this PC", () => {
@@ -151,5 +165,6 @@ test("the page's one inline block is the import list its security rule names", (
   const hash = createHash("sha256").update(map[1]).digest("base64");
   assert.ok(html.includes(`'sha256-${hash}'`), "the rule carries this block's own hash");
   assert.ok(!/unsafe-inline|unsafe-eval/.test(html));
-  assert.equal((html.match(/<script/g) ?? []).length, 2);
+  assert.equal((html.match(/<script/g) ?? []).length, 3);
+  assert.ok(html.indexOf("/app/sign.js") < html.indexOf("/app/avatar.js"), "the sign is wired before the figure");
 });
