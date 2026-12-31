@@ -262,8 +262,14 @@ internal static class WindowBridge
             if (childPid != pid) { inner = childPid; return false; }
             return true;
         }, IntPtr.Zero);
-        return inner != 0 ? inner : pid;
+        // A minimized Store app lets go of its inner window. Remember which program it was.
+        long key = hwnd.ToInt64();
+        if (inner != 0) { FrameInner[key] = inner; return inner; }
+        uint known;
+        return FrameInner.TryGetValue(key, out known) ? known : pid;
     }
+
+    private static readonly Dictionary<long, uint> FrameInner = new Dictionary<long, uint>();
 
     private static string ProcessPath(uint pid)
     {
@@ -286,7 +292,13 @@ internal static class WindowBridge
         IntPtr front = GetForegroundWindow();
         IntPtr frontRoot = front == IntPtr.Zero ? IntPtr.Zero : GetAncestor(front, GA_ROOTOWNER);
         ArrayList result = new ArrayList();
-        foreach (IntPtr hwnd in Switchable())
+        List<IntPtr> open = Switchable();
+        // Forget the Store app frames that are gone, so a new window with an old number starts clean.
+        foreach (long key in new List<long>(FrameInner.Keys))
+        {
+            if (!open.Contains(new IntPtr(key))) FrameInner.Remove(key);
+        }
+        foreach (IntPtr hwnd in open)
         {
             string path = ProcessPath(RealProcessId(hwnd));
             string description = "";
@@ -461,7 +473,8 @@ internal static class WindowBridge
             how = "after-empty-input";
         }
         // The answer is what is really in front now, not what the call returned.
-        reply["front"] = IsFront(hwnd);
+        // A window that stayed minimized is not in front, whatever Windows calls active.
+        reply["front"] = IsFront(hwnd) && !IsIconic(hwnd);
         reply["how"] = how;
     }
 

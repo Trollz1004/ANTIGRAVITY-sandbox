@@ -3,7 +3,7 @@
 
 import { execFile, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync } from "node:fs";
 import path from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
@@ -59,8 +59,10 @@ export async function buildBridge() {
   const exe = path.join(folder, `WindowBridge-${stamp}.exe`);
   if (!existsSync(exe)) {
     mkdirSync(folder, { recursive: true });
+    // Built under another name and given its real name only when whole, so a build cut short is never run.
+    const fresh = path.join(folder, `WindowBridge-${stamp}.${process.pid}-${Date.now()}.building.exe`);
     const args = [
-      "/nologo", "/optimize+", "/target:exe", `/out:${exe}`,
+      "/nologo", "/optimize+", "/target:exe", `/out:${fresh}`,
       "/r:System.Drawing.dll", "/r:System.Web.Extensions.dll",
       speech ? `/r:${speech}` : "/define:NOSPEECH",
       SOURCE,
@@ -68,7 +70,15 @@ export async function buildBridge() {
     try {
       await promisify(execFile)(compiler, args, { windowsHide: true });
     } catch (error) {
+      rmSync(fresh, { force: true });
       throw new Error(`The bridge did not compile: ${String(error.stdout || error.message).slice(0, 600)}`);
+    }
+    try {
+      renameSync(fresh, exe);
+    } catch (error) {
+      // Another start finished the same build first: use that one.
+      rmSync(fresh, { force: true });
+      if (!existsSync(exe)) throw new Error(`The bridge could not be put in place: ${error.message}`);
     }
   }
   return { exe, speech: Boolean(speech) };

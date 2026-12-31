@@ -62,6 +62,8 @@ Windows lets a program bring a window forward only if that program received the 
 - Leaving the Windows tab for another Mission OS tab turns the microphone off, and a mute press never waits behind another action.
 - Commands go to other windows before the browser that shows this screen, and a spoken or typed close never takes that one. "Pull up Chrome" brings that browser forward only when no other Chrome window is open. The floating ON AIR sign is never a window to act on. A close question names the window when titles are shown.
 - The apps list is the owner's own file. A program there must be a plain name ending in .exe or a full path on a local drive.
+- A window on a second screen with a different scaling can have its live picture cut off or padded. The helper knows only the main screen's scaling.
+- A Store app such as Calculator that is already minimized when this screen first sees it can show under its frame program's name until it is opened once.
 
 ## What has been tested, and what has not
 
@@ -84,7 +86,7 @@ Tested on Windows 11 by the owner, on the version before that fix: he turned the
 - Bringing back a minimised window with the call that does not wait on the other app.
 - A microphone start or stop that gets no answer, and the forced stop behind it. These are tested with a stand-in helper only.
 - The ONE MOMENT wording on the screen and the sign while a change is on its way.
-- The changes made after the "pull up Chrome" fix, which have run on Linux only: a microphone that stops by itself while a start or a word-list update is on its way is turned off for certain; a press for on shows ONE MOMENT at once; and a video of Claudia that will not play gives way to the still picture.
+- The changes made after the "pull up Chrome" fix, which have run on Linux only: a microphone that stops by itself while a start or a word-list update is on its way is turned off for certain; a press for on shows ONE MOMENT at once; a video of Claudia that will not play gives way to the still picture; the floating sign is redrawn only when what it says changes, so a press on it is not cut short; pictures and state reads wait for the one before; a helper that cannot start is tried again, with the reason kept to the terminal; the helper program is built under another name and renamed when whole; a minimized Store app keeps its name; a window that stayed minimized is not reported as in front. The close question's keyboard handling (Tab stays inside, Escape keeps the window, the keyboard returns to the lit card) was tried in a real browser in practice mode on Linux.
 - A spoken close followed by the Yes press.
 - A judge's look at the screen with real windows beside its reference.
 - The time limit on pictures of a frozen app, the helper starting again after it ends, Stream-Safe hiding on the live screen, numbered names for windows that share a name, and the microphone going off when the Windows tab is left.

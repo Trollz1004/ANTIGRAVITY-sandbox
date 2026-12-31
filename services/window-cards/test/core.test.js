@@ -513,3 +513,16 @@ test("a browser window kept on top by the person is still a browser window", asy
   await core.say("pull up chrome");
   assert.deepEqual(calls.filter((call) => call.op === "focus").map((call) => call.id), [pinned.id]);
 });
+
+test("only a browser window whose title starts with the page title is this screen", async () => {
+  const PAGE = "Mission OS";
+  const rows = [
+    { id: 1, pid: 1, title: "Mission OS - Google Chrome", process: "chrome", description: "Google Chrome", minimized: false, front: true },
+    { id: 2, pid: 2, title: "Mission OS notes", process: "explorer", description: "File Explorer", minimized: false, front: false },
+    { id: 3, pid: 3, title: "plan for Mission OS.txt - Notepad", process: "notepad", description: "Notepad", minimized: false, front: false },
+    { id: 4, pid: 4, title: "News about Mission OS - Google Chrome", process: "chrome", description: "Google Chrome", minimized: false, front: false },
+  ];
+  const { core } = setup({ list: () => ({ windows: rows }) });
+  const state = await core.getState(PAGE);
+  assert.deepEqual(state.windows.map((win) => [win.id, win.self]), [[1, true], [2, false], [3, false], [4, false]]);
+});

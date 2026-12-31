@@ -46,6 +46,9 @@ const thumbs = reactive(new Map<number, string>());
 const icons = reactive(new Map<number, string>());
 const rail = ref<HTMLElement | null>(null);
 const keepButton = ref<HTMLButtonElement | null>(null);
+const closeButton = ref<HTMLButtonElement | null>(null);
+/** Tab stays inside the close question: it moves between its two buttons and nowhere else. */
+const askTab = () => (document.activeElement === keepButton.value ? closeButton : keepButton).value?.focus();
 
 /** Claudia's window: a short muted loop, with a still or a plain panel when motion is off or a file is missing. */
 const CLAUDIA_VIDEO = "/assets/claudia-window/claudia-loop.mp4";
@@ -85,7 +88,7 @@ let slowTick = 0;
 const askedIcons = new Set<number>();
 
 /** This page's own browser window is in the list too. A card for it helps nobody. */
-const windows = computed(() => (state.value?.windows ?? []).filter((win) => !win.self && !win.title.includes(document.title)));
+const windows = computed(() => (state.value?.windows ?? []).filter((win) => !win.self));
 const chosen = computed(() => windows.value.find((win) => win.id === chosenId.value) ?? null);
 const ask = computed(() => state.value?.asks[0] ?? null);
 const examples = computed(() => (state.value?.apps ?? []).slice(0, 3).map((app) => `Claudia, pull up ${app.name}`));
@@ -111,7 +114,21 @@ function explain(error: unknown): string {
   return "The helper is not answering. Start Mission OS on this PC with npm run dev.";
 }
 
-async function poll() {
+/** One state read at a time. A read asked for after an action waits for the one under way, then reads afresh. */
+let pollRun: Promise<void> | null = null;
+function poll(): Promise<void> {
+  const run: Promise<void> = (pollRun ? pollRun.then(pollOnce) : pollOnce()).finally(() => {
+    if (pollRun === run) pollRun = null;
+  });
+  pollRun = run;
+  return run;
+}
+/** The timer never stacks a read behind one that has not come back. */
+const pollTimed = () => {
+  if (!pollRun) void poll();
+};
+
+async function pollOnce() {
   try {
     const next: State = await call(`/state?self=${encodeURIComponent(document.title.slice(0, 120))}`);
     blocked.value = "";
@@ -132,6 +149,8 @@ async function poll() {
       }
     }
     const open = new Set(next.windows.map((win) => win.id));
+    // A window that left the list and comes back is asked for its icon again.
+    for (const id of askedIcons) if (!open.has(id)) askedIcons.delete(id);
     for (const map of [thumbs, icons]) {
       for (const [id, url] of map) {
         if (!open.has(id)) {
@@ -145,30 +164,41 @@ async function poll() {
   }
 }
 
+/** Pictures on their way. A slow window is never asked twice at once, so requests cannot pile up in front of a mute. */
+const loading = new Set<string>();
 async function loadPicture(kind: "thumb" | "icon", id: number) {
   // With pictures hidden, none is even asked for.
   if (gone || (kind === "thumb" && !showPictures.value)) return;
+  const key = `${kind}${id}`;
+  if (loading.has(key)) return;
+  loading.add(key);
   try {
     const response = await fetch(`${API}/${kind}?id=${id}&w=${kind === "thumb" && id === chosenId.value ? 960 : 480}`, {
       headers: PAGE,
       cache: "no-store",
     });
     const map = kind === "thumb" ? thumbs : icons;
-    const old = map.get(id);
     if (!response.ok) {
+      const old = map.get(id);
       if (kind === "thumb" && old) {
         map.delete(id);
         URL.revokeObjectURL(old);
       }
+      // A helper fault is not an answer: the icon is asked for again on a later round.
+      if (kind === "icon" && response.status >= 500) askedIcons.delete(id);
       return;
     }
     const picture = await response.blob();
     // Left the tab while it loaded: make no address that nothing would release.
     if (gone) return;
+    const old = map.get(id);
     map.set(id, URL.createObjectURL(picture));
     if (old) window.setTimeout(() => URL.revokeObjectURL(old), 1500);
   } catch {
     // The next round tries again.
+    if (kind === "icon") askedIcons.delete(id);
+  } finally {
+    loading.delete(key);
   }
 }
 
@@ -278,6 +308,8 @@ const floating = ref(false);
 let floatWindow: Window | null = null;
 let floatButton: HTMLButtonElement | null = null;
 let floatNotice: HTMLButtonElement | null = null;
+/** What the sign shows now. It is redrawn only when this changes, so a press is never cut short by a redraw. */
+let floatShown = "";
 
 /** Drawn like the lit sign outside a radio studio: red and glowing only while live. */
 const SIGN = {
@@ -293,10 +325,12 @@ function paintFloat() {
   const known = shown === "on" || shown === "off";
   const on = shown === "on";
   const look = shown === "on" ? SIGN.on : shown === "off" ? SIGN.off : shown === "wait" ? SIGN.wait : SIGN.unknown;
+  if (shown === floatShown) return;
+  floatShown = shown;
   const doc = floatWindow.document;
   floatButton.replaceChildren();
   const sign = doc.createElement("span");
-  sign.style.cssText = `display:flex;align-items:center;justify-content:center;gap:14px;padding:10px 18px;border-radius:14px;border:4px solid ${look.edge};background:${look.ground};color:${look.ink};box-shadow:${look.glow}`;
+  sign.style.cssText = `display:flex;align-items:center;justify-content:center;gap:14px;padding:10px 18px;border-radius:14px;border:4px solid ${look.edge};background:${look.ground};color:${look.ink};box-shadow:${look.glow};pointer-events:none`;
   const lamp = doc.createElement("span");
   lamp.style.cssText = `flex:0 0 18px;height:18px;border-radius:50%;background:${on ? "#ffffff" : "transparent"};border:3px solid ${look.ink}`;
   if (on) lamp.className = "lamp";
@@ -306,7 +340,7 @@ function paintFloat() {
   sign.append(lamp, word);
   const hint = doc.createElement("span");
   hint.textContent = look.hint;
-  hint.style.cssText = "display:block;font-size:17px;margin-top:12px;color:#ffffff";
+  hint.style.cssText = "display:block;font-size:17px;margin-top:12px;color:#ffffff;pointer-events:none";
   floatButton.append(sign, hint);
   floatButton.setAttribute("aria-pressed", String(on));
 }
@@ -362,11 +396,13 @@ async function openFloat() {
       floatWindow = null;
       floatButton = null;
       floatNotice = null;
+      floatShown = "";
       floating.value = false;
       micOffNow();
       void poll();
     });
     floating.value = true;
+    floatShown = "";
     paintFloat();
     paintNotice();
   } catch {
@@ -405,8 +441,9 @@ watch(chosenId, async (id) => {
   void loadPicture("thumb", id);
 });
 
-watch([() => state.value?.mic.on, blocked, state], paintFloat);
 watch(needsYou, paintNotice, { flush: "sync" });
+// The sign follows exactly what the screen says, press by press, not only each new answer.
+watch([micShown, blocked], paintFloat);
 
 // Every new video element gets armed: first load, after a reconnect, and after Reduced Motion turns off.
 watch(videoEl, (el) => {
@@ -426,9 +463,12 @@ watch(
   () => ask.value?.id,
   async (id) => {
     settle.shown(id ?? null);
-    if (!id) return;
     await nextTick();
-    keepButton.value?.focus();
+    if (id) return keepButton.value?.focus();
+    // The question is gone and so is the button that had the keyboard: hand it back to the lit card.
+    if (chosenId.value !== null && (!document.activeElement || document.activeElement === document.body)) {
+      document.querySelector<HTMLElement>(`[data-window="${chosenId.value}"] .wc-picture`)?.focus({ preventScroll: true });
+    }
   },
 );
 
@@ -440,7 +480,7 @@ onMounted(async () => {
   // Left the tab while the first answer was on its way: start nothing.
   if (gone) return;
   refreshPictures();
-  pollTimer = window.setInterval(poll, 1000);
+  pollTimer = window.setInterval(pollTimed, 1000);
   thumbTimer = window.setInterval(refreshPictures, 1200);
   // Closing or leaving the page turns the microphone off at once, not minutes later.
   window.addEventListener("pagehide", micOffNow);
@@ -634,13 +674,13 @@ onBeforeUnmount(() => {
 
       <!-- Closing asks first, and only a press here answers. -->
       <div v-if="ask" class="wc-veil">
-        <div class="wc-ask" role="alertdialog" aria-modal="true" aria-labelledby="wc-ask-title">
+        <div class="wc-ask" role="alertdialog" aria-modal="true" aria-labelledby="wc-ask-title" @keydown.esc.prevent="answer(false)" @keydown.tab.prevent="askTab">
           <h2 id="wc-ask-title">Close {{ ask.label }}?</h2>
           <p v-if="showPictures && ask.title && ask.title !== ask.label" class="wc-ask-which">{{ ask.title }}</p>
           <p>The app may still ask about unsaved work.</p>
           <div class="wc-ask-buttons">
             <button ref="keepButton" class="is-keep" @click="answer(false)">No, keep it open</button>
-            <button class="is-close" @click="answer(true)">Yes, close it</button>
+            <button ref="closeButton" class="is-close" @click="answer(true)">Yes, close it</button>
           </div>
         </div>
       </div>
