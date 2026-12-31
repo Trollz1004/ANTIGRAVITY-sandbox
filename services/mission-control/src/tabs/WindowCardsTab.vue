@@ -169,6 +169,93 @@ const toggleMic = () => act("/mic", { on: !state.value?.mic.on });
 const pick = (choice: Choice) =>
   choice.type === "app" ? act("/pull-up", { appId: choice.id }) : act("/switch", { id: choice.id });
 
+/**
+ * The floating mute button: a small window of this page that stays on top of
+ * every app, so the microphone can be seen and turned off from anywhere.
+ * It says CHECK MIC, never MIC OFF, when the helper has not confirmed.
+ */
+type FloatApi = { requestWindow(options: { width: number; height: number }): Promise<Window> };
+const floatApi = (window as unknown as { documentPictureInPicture?: FloatApi }).documentPictureInPicture;
+const canFloat = Boolean(floatApi);
+const floating = ref(false);
+let floatWindow: Window | null = null;
+let floatButton: HTMLButtonElement | null = null;
+
+/** Drawn like the lit sign outside a radio studio: red and glowing only while live. */
+const SIGN = {
+  on: { word: "ON AIR", hint: "Claudia is listening. Press to mute", ground: "#b00f17", ink: "#ffffff", edge: "#ffffff", glow: "0 0 34px 6px rgba(255,60,60,.75), inset 0 0 22px rgba(255,255,255,.22)" },
+  off: { word: "OFF AIR", hint: "Microphone is off. Press to go live", ground: "#17181c", ink: "#c9ced8", edge: "#6b707a", glow: "none" },
+  unknown: { word: "CHECK MIC", hint: "Claudia's helper is not answering", ground: "#17181c", ink: "#ffc44d", edge: "#ffc44d", glow: "none" },
+};
+
+function paintFloat() {
+  if (!floatButton || !floatWindow) return;
+  const known = !blocked.value && state.value !== null;
+  const on = known && state.value!.mic.on;
+  const look = !known ? SIGN.unknown : on ? SIGN.on : SIGN.off;
+  const doc = floatWindow.document;
+  floatButton.replaceChildren();
+  const sign = doc.createElement("span");
+  sign.style.cssText = `display:flex;align-items:center;justify-content:center;gap:14px;padding:10px 18px;border-radius:14px;border:4px solid ${look.edge};background:${look.ground};color:${look.ink};box-shadow:${look.glow}`;
+  const lamp = doc.createElement("span");
+  lamp.style.cssText = `flex:0 0 18px;height:18px;border-radius:50%;background:${on ? "#ffffff" : "transparent"};border:3px solid ${look.ink}`;
+  if (on) lamp.className = "lamp";
+  const word = doc.createElement("strong");
+  word.textContent = look.word;
+  word.style.cssText = `font-size:${known ? 44 : 36}px;font-weight:800;letter-spacing:${known ? 5 : 3}px;line-height:1;white-space:nowrap`;
+  sign.append(lamp, word);
+  const hint = doc.createElement("span");
+  hint.textContent = look.hint;
+  hint.style.cssText = "display:block;font-size:17px;margin-top:12px;color:#ffffff";
+  floatButton.append(sign, hint);
+  floatButton.setAttribute("aria-pressed", String(on));
+}
+
+/** Used when a window closes: the request must outlive the page. */
+function micOffNow() {
+  void fetch(API + "/mic", {
+    method: "POST",
+    headers: { ...PAGE, "Content-Type": "application/json" },
+    body: JSON.stringify({ on: false }),
+    keepalive: true,
+  }).catch(() => {});
+}
+
+async function openFloat() {
+  if (!floatApi || floatWindow) return;
+  try {
+    const opened = await floatApi.requestWindow({ width: 360, height: 180 });
+    floatWindow = opened;
+    const doc = opened.document;
+    doc.title = "Claudia's microphone";
+    doc.body.style.cssText = "margin:0;background:#101114;font-family:system-ui,'Segoe UI',sans-serif";
+    floatButton = doc.createElement("button");
+    floatButton.style.cssText =
+      "width:100vw;height:100vh;border:0;margin:0;padding:14px;cursor:pointer;text-align:center;background:#0b0c0e;font:inherit";
+    const style = doc.createElement("style");
+    style.textContent =
+      "@keyframes live{50%{opacity:.25}}.lamp{animation:live 1.4s ease-in-out infinite}@media (prefers-reduced-motion:reduce){.lamp{animation:none}}button:focus-visible{outline:4px solid #ffc44d;outline-offset:-6px}";
+    doc.head.append(style);
+    floatButton.addEventListener("click", () => {
+      if (blocked.value || !state.value) return void poll();
+      void toggleMic();
+    });
+    doc.body.append(floatButton);
+    // Closing the floating button means "stop listening".
+    opened.addEventListener("pagehide", () => {
+      floatWindow = null;
+      floatButton = null;
+      floating.value = false;
+      micOffNow();
+      void poll();
+    });
+    floating.value = true;
+    paintFloat();
+  } catch {
+    reply.value = { ok: false, text: "The floating button could not open. Press the button here again." };
+  }
+}
+
 function sendTyped(text = typed.value) {
   const words = text.trim();
   if (!words) return;
@@ -197,6 +284,8 @@ watch(chosenId, async (id) => {
   void loadPicture("thumb", id);
 });
 
+watch([() => state.value?.mic.on, blocked, state], paintFloat);
+
 watch(ask, async (now) => {
   if (!now) return;
   await nextTick();
@@ -208,9 +297,13 @@ onMounted(async () => {
   refreshPictures();
   pollTimer = window.setInterval(poll, 1000);
   thumbTimer = window.setInterval(refreshPictures, 1200);
+  // Closing or leaving the page turns the microphone off at once, not minutes later.
+  window.addEventListener("pagehide", micOffNow);
 });
 
 onBeforeUnmount(() => {
+  window.removeEventListener("pagehide", micOffNow);
+  floatWindow?.close();
   window.clearInterval(pollTimer);
   window.clearInterval(thumbTimer);
   for (const map of [thumbs, icons]) for (const url of map.values()) URL.revokeObjectURL(url);
@@ -318,6 +411,11 @@ onBeforeUnmount(() => {
             <small>{{ state.mic.on ? "Press to turn the microphone off" : "Press to turn it on" }}</small>
           </span>
         </button>
+        <button v-if="canFloat && !floating" class="wc-float" @click="openFloat">
+          Float the ON AIR sign over other apps
+        </button>
+        <p v-else-if="floating" class="wc-float-note">The ON AIR sign is floating. Press it to mute. Closing it turns the microphone off.</p>
+        <p v-else class="wc-float-note">This browser can't float the ON AIR sign. Chrome and Edge can.</p>
 
         <div class="wc-talk">
           <p class="wc-reply" :class="{ 'is-bad': reply && !reply.ok }" role="status" aria-live="polite">
@@ -706,6 +804,22 @@ onBeforeUnmount(() => {
   border: 2px solid var(--line-strong);
   background: var(--panel-raised);
   text-align: left;
+}
+
+.wc-float {
+  padding: 14px 18px;
+  border-radius: 16px;
+  border: 2px solid var(--line-strong);
+  background: var(--panel-raised);
+  font-size: 19px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.wc-float-note {
+  margin: 0;
+  font-size: 17px;
+  color: var(--text-soft);
 }
 
 .wc-mic strong {
