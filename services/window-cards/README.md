@@ -23,7 +23,7 @@ From the top of the repo:
 
 ```bash
 cd services/window-cards
-npm test             # 44 checks, no Windows needed
+npm test             # 45 checks, no Windows needed
 npm run selftest     # Windows only: opens nothing, prints counts, never a window name
 npm run livetest     # Windows only: opens one practice app, switches, closes it. Owner must agree first
 ```
@@ -33,7 +33,7 @@ npm run livetest     # Windows only: opens one practice app, switches, closes it
 | Rule | Where |
 | --- | --- |
 | Only four actions exist: list, open, switch, close. Nothing runs text. | `src/handler.js`, `bridge/WindowBridge.cs` |
-| Speech can only pick a name from the list. The engine is given a fixed grammar and cannot hear a free sentence. | `src/commands.js`, `Listen` in the bridge |
+| Speech can only pick a name from the owner's list or a window that is already open. Only apps on the list can be opened; an open window that is not listed can only be switched to or asked to close. The engine is given a fixed grammar and cannot hear a free sentence. | `src/commands.js`, `Listen` in the bridge |
 | What gets opened comes from the owner's apps file, never from the words. | `src/apps.js`, `open` in `src/core.js` |
 | Closing asks first. A voice cannot answer the question. The question times out. | `requestClose` and `confirm` in `src/core.js` |
 | Close is a polite request to the app, so unsaved work can still be saved. No process is ever ended. | `WM_CLOSE` in the bridge |
@@ -73,12 +73,7 @@ Tested on Windows 11, live, once (`npm run livetest -- --mic`, with the owner aw
 
 Tested on Windows 11 by the owner, by voice: "Claudia, open Notepad" was heard and acted on (the helper recorded source voice, result ok), and he reports a second spoken command worked with another window in front.
 
-The live and voice tests above ran on earlier versions of this branch. On the current code, Windows has only run the read-only self check (compile, window list, pictures, icons).
+The live and voice tests above ran on earlier versions of this branch. The last commit run on Windows is 8883518: the 44 tests of that commit passed there, and so did the read-only self check (compile, window list, pictures, icons). The one code change since is a short delay before a fresh close question takes a press, checked on Linux only.
 
 **Not yet proven on Windows:** a spoken close followed by the Yes press; a judge's look at the screen with real windows beside its reference; and everything added after the first house review, which so far is checked on Linux and by reading only: the time limit on pictures of a frozen app, the new microphone stop and the forced stop behind it, the helper starting again after it ends, Stream-Safe hiding on the screen, numbered names for windows that share a name, and the floating ON AIR sign (never yet opened in a real browser).
 
-## The screen (practice mode)
-
-![The cards screen with sample windows](docs/cards-screen.jpg)
-
-![Closing asks first](docs/close-asks.jpg)

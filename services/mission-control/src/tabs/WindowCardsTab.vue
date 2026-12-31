@@ -185,7 +185,12 @@ async function actNow(path: string, body: unknown) {
   }
 }
 const muteNow = () => actNow("/mic", { on: false });
-const answer = (yes: boolean) => ask.value && actNow(yes ? "/confirm" : "/cancel", { askId: ask.value.id });
+// A second question takes the first one's place with Yes in the same spot, so a fast
+// double press could answer both. A fresh question ignores presses for a moment.
+let askShownAt = 0;
+const ASK_SETTLE_MS = 700;
+const answer = (yes: boolean) =>
+  ask.value && Date.now() - askShownAt >= ASK_SETTLE_MS && actNow(yes ? "/confirm" : "/cancel", { askId: ask.value.id });
 // Not sure it is off: the press asks for off again, never for on.
 const toggleMic = () => (state.value?.mic.on || state.value?.mic.unsure ? muteNow() : act("/mic", { on: true }));
 /** A choice keeps what was asked: picking one after "close" asks to close it, never switches. */
@@ -334,6 +339,7 @@ watch(
   () => ask.value?.id,
   async (id) => {
     if (!id) return;
+    askShownAt = Date.now();
     await nextTick();
     keepButton.value?.focus();
   },

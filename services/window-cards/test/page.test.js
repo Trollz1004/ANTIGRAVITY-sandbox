@@ -22,6 +22,11 @@ test("a mute press does not wait behind another action", () => {
 });
 
 test("Yes and No on a close question do not wait behind another action, and choices grey out while one runs", () => {
-  assert.match(page, /const answer = .*actNow\(yes \? "\/confirm" : "\/cancel"/);
+  assert.match(page, /const answer = [^;]*actNow\(yes \? "\/confirm" : "\/cancel"/);
   assert.match(page, /class="wc-chip" :disabled="busy" @click="pick\(choice\)"/);
+});
+
+test("a fresh close question ignores presses for a moment, so a double press cannot answer two", () => {
+  assert.match(page, /Date\.now\(\) - askShownAt >= ASK_SETTLE_MS && actNow/);
+  assert.match(page, /if \(!id\) return;\n\s*askShownAt = Date\.now\(\);/);
 });
