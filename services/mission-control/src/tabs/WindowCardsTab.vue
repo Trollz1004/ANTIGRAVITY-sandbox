@@ -173,17 +173,19 @@ const switchTo = (win: Win) => {
 };
 const pullUp = (app: AppTile) => act("/pull-up", { appId: app.id });
 const askClose = (win: Win) => act("/close", { id: win.id });
-const answer = (yes: boolean) => ask.value && act(yes ? "/confirm" : "/cancel", { askId: ask.value.id });
-/** Mute never waits behind another action: a press while an app is still opening must still count. */
-async function muteNow() {
+
+/** Mute and the answer to a question never wait behind another action: a press must always count. */
+async function actNow(path: string, body: unknown) {
   try {
-    show(await call("/mic", { on: false }));
+    show(await call(path, body));
   } catch (error) {
     reply.value = { ok: false, text: explain(error) };
   } finally {
     void poll();
   }
 }
+const muteNow = () => actNow("/mic", { on: false });
+const answer = (yes: boolean) => ask.value && actNow(yes ? "/confirm" : "/cancel", { askId: ask.value.id });
 // Not sure it is off: the press asks for off again, never for on.
 const toggleMic = () => (state.value?.mic.on || state.value?.mic.unsure ? muteNow() : act("/mic", { on: true }));
 /** A choice keeps what was asked: picking one after "close" asks to close it, never switches. */
@@ -478,7 +480,7 @@ onBeforeUnmount(() => {
             </template>
           </p>
           <div v-if="choices.length" class="wc-choices">
-            <button v-for="choice in choices" :key="`${choice.type}${choice.id}`" class="wc-chip" @click="pick(choice)">
+            <button v-for="choice in choices" :key="`${choice.type}${choice.id}`" class="wc-chip" :disabled="busy" @click="pick(choice)">
               {{ choice.label }}
               <small v-if="showPictures && choice.title && choice.title !== choice.label">{{ choice.title }}</small>
             </button>

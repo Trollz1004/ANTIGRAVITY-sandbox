@@ -23,7 +23,7 @@ From the top of the repo:
 
 ```bash
 cd services/window-cards
-npm test             # 43 checks, no Windows needed
+npm test             # 44 checks, no Windows needed
 npm run selftest     # Windows only: opens nothing, prints counts, never a window name
 npm run livetest     # Windows only: opens one practice app, switches, closes it. Owner must agree first
 ```

@@ -16,8 +16,12 @@ test("leaving the Windows tab turns the microphone off", () => {
 });
 
 test("a mute press does not wait behind another action", () => {
-  const mute = body("async function muteNow() {");
-  assert.doesNotMatch(mute, /busy/);
-  assert.match(mute, /call\("\/mic", \{ on: false \}\)/);
+  assert.doesNotMatch(body("async function actNow("), /busy/);
+  assert.match(page, /const muteNow = \(\) => actNow\("\/mic", \{ on: false \}\)/);
   assert.match(page, /mic\.on \|\| state\.value\?\.mic\.unsure \? muteNow\(\)/);
+});
+
+test("Yes and No on a close question do not wait behind another action, and choices grey out while one runs", () => {
+  assert.match(page, /const answer = .*actNow\(yes \? "\/confirm" : "\/cancel"/);
+  assert.match(page, /class="wc-chip" :disabled="busy" @click="pick\(choice\)"/);
 });
