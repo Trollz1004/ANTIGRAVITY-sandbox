@@ -8,6 +8,7 @@
   "types": "src/index.d.ts",
   "scripts": {
     "test": "node --test test/*.test.js",
-    "selftest": "node src/selftest.js"
+    "selftest": "node src/selftest.js",
+    "livetest": "node src/livetest.js"
   }
 }
