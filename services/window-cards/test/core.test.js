@@ -294,3 +294,76 @@ test("windows that share a name are numbered, so one can be told from another wi
   assert.match(asked.message, /Close Chrome 2 of 2\?/);
   assert.equal((await core.getState()).asks[0].label, "Chrome 2 of 2");
 });
+
+test("a microphone start that gets no answer is stopped for certain, not just called off", async () => {
+  const sent = [];
+  const { core } = setup({
+    listen: (message) => {
+      sent.push(message.on);
+      if (message.on) throw new Error("The window bridge took too long.");
+      return { listening: false };
+    },
+  });
+  const on = await core.setMic(true);
+  assert.equal(on.ok, false);
+  assert.deepEqual(sent, [true, false]);
+  const { mic } = await core.getState();
+  assert.equal(mic.on, false);
+  assert.equal(mic.unsure, false);
+});
+
+test("a start with no answer, then a stop with no answer, stays unsure until a stop is confirmed", async () => {
+  let fail = true;
+  const { core } = setup({
+    listen: (message) => {
+      if (fail) throw new Error("The window bridge took too long.");
+      return { listening: message.on };
+    },
+  });
+  const on = await core.setMic(true);
+  assert.equal(on.ok, false);
+  assert.equal((await core.getState()).mic.unsure, true);
+  fail = false;
+  await core.tick();
+  const { mic } = await core.getState();
+  assert.equal(mic.unsure, false);
+  assert.equal(mic.on, false);
+});
+
+test("a late 'started' answer does not undo a microphone that stopped by itself meanwhile", async () => {
+  let release;
+  const held = new Promise((resolve) => (release = resolve));
+  const { core, emit } = setup({
+    listen: async (message) => {
+      if (message.on) await held;
+      return { listening: message.on };
+    },
+  });
+  const pressing = core.setMic(true);
+  await settle();
+  emit({ event: "mic-lost" });
+  release();
+  const result = await pressing;
+  assert.equal(result.ok, false);
+  assert.equal((await core.getState()).mic.on, false);
+});
+
+test("a Yes for a closed window is not spent on a new window that took its number", async () => {
+  let swapped = false;
+  const { core, ops } = setup({
+    list: async (message, demo) => {
+      const reply = await demo.request(message);
+      const windows = reply.windows.map((win) => ({ ...win, pid: swapped && win.process === "notepad" ? 9002 : 4000 }));
+      return { ...reply, windows };
+    },
+  });
+  const state = await core.getState();
+  const notepad = state.windows.find((win) => win.label === "Notepad");
+  const asked = await core.requestClose(notepad.id);
+  assert.ok(asked.askId);
+  swapped = true;
+  const result = await core.confirm(asked.askId);
+  assert.equal(result.ok, false);
+  assert.equal(result.message, "That window is gone.");
+  assert.ok(!ops().includes("close"));
+});

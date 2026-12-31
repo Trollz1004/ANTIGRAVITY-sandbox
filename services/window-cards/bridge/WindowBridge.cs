@@ -51,7 +51,7 @@ internal static class WindowBridge
     [DllImport("user32.dll", EntryPoint = "GetClassLongW")] private static extern uint GetClassLong32(IntPtr hwnd, int index);
     [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hwnd);
-    [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr hwnd, int command);
+    [DllImport("user32.dll")] private static extern bool ShowWindowAsync(IntPtr hwnd, int command);
     [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hwnd, out RECT rect);
     [DllImport("user32.dll")] private static extern bool PrintWindow(IntPtr hwnd, IntPtr hdc, uint flags);
     [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr hwnd, uint message, IntPtr wParam, IntPtr lParam);
@@ -300,6 +300,8 @@ internal static class WindowBridge
             // Only the program's file name leaves this function, never its folder.
             item["process"] = path.Length > 0 ? Path.GetFileNameWithoutExtension(path) : "";
             item["description"] = description;
+            // The program that owns the window itself, which stays the same for as long as the window lives.
+            item["pid"] = (long)ProcessIdOf(hwnd);
             item["minimized"] = IsIconic(hwnd);
             item["front"] = hwnd == front || hwnd == frontRoot;
             result.Add(item);
@@ -433,7 +435,13 @@ internal static class WindowBridge
 
     private static void Focus(IntPtr hwnd, Dictionary<string, object> reply)
     {
-        if (IsIconic(hwnd)) ShowWindow(hwnd, SW_RESTORE);
+        if (IsIconic(hwnd))
+        {
+            // The plain call waits for the app to answer, and a frozen app never does.
+            // This one only posts the request; then wait a short, fixed time for it.
+            ShowWindowAsync(hwnd, SW_RESTORE);
+            for (int waited = 0; waited < 600 && IsIconic(hwnd); waited += 30) Thread.Sleep(30);
+        }
         SetForegroundWindow(hwnd);
         Thread.Sleep(120);
         string how = "direct";

@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { ASK_SETTLE_MS, settleGate } from "../../mission-control/src/tabs/settle.mjs";
 
 const page = readFileSync(new URL("../../mission-control/src/tabs/WindowCardsTab.vue", import.meta.url), "utf8");
 const body = (start) => {
@@ -27,6 +28,47 @@ test("Yes and No on a close question do not wait behind another action, and choi
 });
 
 test("a fresh close question ignores presses for a moment, so a double press cannot answer two", () => {
-  assert.match(page, /Date\.now\(\) - askShownAt >= ASK_SETTLE_MS && actNow/);
-  assert.match(page, /if \(!id\) return;\n\s*askShownAt = Date\.now\(\);/);
+  let clock = 5_000;
+  const gate = settleGate(() => clock);
+  assert.ok(ASK_SETTLE_MS >= 300, "the wait must be long enough to outlast a double press");
+  gate.shown("ask-1");
+  assert.equal(gate.ready("ask-1"), false);
+  clock += ASK_SETTLE_MS - 1;
+  assert.equal(gate.ready("ask-1"), false);
+  clock += 1;
+  assert.equal(gate.ready("ask-1"), true);
+  // The same question arriving again with fresh state does not restart the wait.
+  gate.shown("ask-1");
+  assert.equal(gate.ready("ask-1"), true);
+  // A new question in its place starts the wait over, and the old one can no longer be answered.
+  gate.shown("ask-2");
+  assert.equal(gate.ready("ask-2"), false);
+  assert.equal(gate.ready("ask-1"), false);
+  clock += ASK_SETTLE_MS;
+  assert.equal(gate.ready("ask-2"), true);
+  assert.equal(gate.ready(undefined), false);
+});
+
+test("the screen answers a close question only through that wait", () => {
+  assert.match(page, /const answer = [^;]*settle\.ready\(ask\.value\.id\) && actNow/);
+  assert.match(page, /settle\.shown\(id \?\? null\);/);
+});
+
+test("a picture that finishes loading after the tab is left makes no address", () => {
+  const load = body("async function loadPicture(");
+  assert.match(load, /if \(gone \|\|/);
+  assert.match(load, /await response\.blob\(\);[\s\S]*if \(gone\) return;[\s\S]*createObjectURL/);
+});
+
+test("a close picked from the choices never takes this screen's own window, and asks which when there are several", () => {
+  const pick = body("function pick(");
+  assert.match(pick, /windows\.value\.filter/);
+  assert.match(pick, /open\.length === 1\) return act\("\/close"/);
+  assert.match(pick, /open\.length > 1/);
+  assert.doesNotMatch(pick, /state\.value\?\.windows\.find/);
+});
+
+test("arrow keys move the keyboard to the card they light up", () => {
+  assert.match(body("function step("), /nextTick\([\s\S]*\.focus\(/);
+  assert.match(page, /@keydown\.left\.prevent="step\(-1, true\)"/);
 });

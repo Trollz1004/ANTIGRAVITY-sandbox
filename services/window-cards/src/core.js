@@ -46,6 +46,8 @@ export function createCore({
         self: selfTitle !== "" && title.includes(selfTitle),
         title,
         process: String(raw.process ?? ""),
+        // Windows can hand a closed window's number to a new one; the program behind it tells them apart.
+        pid: Number(raw.pid) || 0,
         minimized: Boolean(raw.minimized),
         front: Boolean(raw.front),
         appId: app ? app.id : null,
@@ -65,11 +67,14 @@ export function createCore({
     }
     listedAt = now();
     for (const [id, ask] of pending) {
-      if (ask.expires <= now() || !windows.some((win) => win.id === ask.windowId)) pending.delete(id);
+      if (ask.expires <= now() || !windows.some((win) => sameWindow(win, ask))) pending.delete(id);
     }
     await syncGrammar();
     return windows;
   }
+
+  /** The window a close question was asked about, not a newer one that took its number. */
+  const sameWindow = (win, ask) => win.id === ask.windowId && win.pid === ask.pid;
 
   function names() {
     return spokenNames(apps, windows.filter((win) => !win.self));
@@ -80,7 +85,17 @@ export function createCore({
     const grammar = grammarFor(names());
     const key = JSON.stringify(grammar);
     if (!force && key === grammarKey) return;
-    const reply = await bridge.request({ op: "listen", on: true, grammar });
+    let reply;
+    try {
+      reply = await bridge.request({ op: "listen", on: true, grammar });
+    } catch (error) {
+      // No answer says nothing about the microphone. Call it unsure; the timer then turns it off for certain.
+      grammarKey = "";
+      mic.on = false;
+      mic.unsure = true;
+      mic.why = `The microphone did not answer: ${plain(error)}`;
+      return;
+    }
     if (reply.listening) {
       grammarKey = key;
       return;
@@ -93,6 +108,8 @@ export function createCore({
 
   // Microphone changes run one at a time, in the order asked, so the last press wins.
   let micQueue = Promise.resolve();
+  // Counts every time the microphone stops by itself, so a late "started" answer cannot undo it.
+  let micLost = 0;
   function setMic(on) {
     const run = micQueue.then(() => setMicNow(on));
     micQueue = run.catch(() => {});
@@ -110,6 +127,7 @@ export function createCore({
         // No answer is not proof. Ending the helper program closes the microphone for certain.
         if (bridge.kill) {
           bridge.kill();
+          mic.unsure = false;
           mic.why = "The microphone did not answer, so its helper was stopped to make sure it is off.";
           return { ok: true, message: mic.why };
         }
@@ -122,10 +140,15 @@ export function createCore({
       return { ok: true, message: "The microphone is off." };
     }
     await refresh(true);
+    const lostBefore = micLost;
+    let asked = false;
     try {
       const grammar = grammarFor(names());
+      asked = true;
       const reply = await bridge.request({ op: "listen", on: true, grammar });
       if (!reply.listening) throw new Error(reply.why || "The microphone could not start.");
+      // The microphone stopped again before this answer was read: it stays off.
+      if (micLost !== lostBefore) return { ok: false, message: mic.why || "The microphone stopped." };
       grammarKey = JSON.stringify(grammar);
       mic.available = true;
       mic.on = true;
@@ -134,9 +157,15 @@ export function createCore({
       mic.why = "";
       return { ok: true, message: 'Listening. Say "Claudia, pull up" and an app name.' };
     } catch (error) {
+      const why = plain(error);
       mic.available = false;
       mic.on = false;
-      mic.why = plain(error);
+      if (asked && !bridge.stopped?.()) {
+        // The start was sent and may still happen late. Not sure until an off is confirmed.
+        mic.unsure = true;
+        await setMicNow(false);
+      }
+      mic.why = mic.unsure ? `${why} ${mic.why}` : why;
       return { ok: false, message: mic.why };
     }
   }
@@ -187,7 +216,7 @@ export function createCore({
     if (!win) return { ok: false, message: "That window is gone." };
     for (const [askId, ask] of pending) if (ask.windowId === id) pending.delete(askId);
     const askId = randomBytes(9).toString("base64url");
-    pending.set(askId, { id: askId, kind: "close", windowId: id, label: win.name, title: win.title, expires: now() + CONFIRM_MS });
+    pending.set(askId, { id: askId, kind: "close", windowId: id, pid: win.pid, label: win.name, title: win.title, expires: now() + CONFIRM_MS });
     return { ok: true, asks: true, message: `Close ${win.name}? Press Yes on the screen.`, askId };
   }
 
@@ -196,7 +225,7 @@ export function createCore({
     pending.delete(askId);
     if (!ask || ask.expires <= now()) return { ok: false, message: "That question has timed out. Ask again." };
     await refresh(true);
-    if (!windows.some((win) => win.id === ask.windowId)) return { ok: false, message: "That window is gone." };
+    if (!windows.some((win) => sameWindow(win, ask))) return { ok: false, message: "That window is gone." };
     await bridge.request({ op: "close", id: ask.windowId });
     listedAt = -Infinity;
     return { ok: true, message: `Asked ${ask.label} to close. It may ask you about unsaved work.` };
@@ -284,6 +313,7 @@ export function createCore({
       });
     }
     if (event.event === "mic-lost") {
+      micLost += 1;
       mic.on = false;
       grammarKey = "";
       mic.why = "The microphone stopped.";
@@ -292,6 +322,7 @@ export function createCore({
 
   // The program ended: nothing is listening any more, and the screen must say so.
   bridge.onExit?.(() => {
+    micLost += 1;
     mic.on = false;
     mic.unsure = false;
     grammarKey = "";

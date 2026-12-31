@@ -7,6 +7,7 @@
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
 import { appState } from "../store";
+import { settleGate } from "./settle.mjs";
 
 type Win = { id: number; title: string; label: string; name?: string; minimized: boolean; front: boolean; appId: string | null; self?: boolean };
 type AppTile = { id: string; name: string; running: boolean };
@@ -115,7 +116,7 @@ async function poll() {
 
 async function loadPicture(kind: "thumb" | "icon", id: number) {
   // With pictures hidden, none is even asked for.
-  if (kind === "thumb" && !showPictures.value) return;
+  if (gone || (kind === "thumb" && !showPictures.value)) return;
   try {
     const response = await fetch(`${API}/${kind}?id=${id}&w=${kind === "thumb" && id === chosenId.value ? 960 : 480}`, {
       headers: PAGE,
@@ -130,7 +131,10 @@ async function loadPicture(kind: "thumb" | "icon", id: number) {
       }
       return;
     }
-    map.set(id, URL.createObjectURL(await response.blob()));
+    const picture = await response.blob();
+    // Left the tab while it loaded: make no address that nothing would release.
+    if (gone) return;
+    map.set(id, URL.createObjectURL(picture));
     if (old) window.setTimeout(() => URL.revokeObjectURL(old), 1500);
   } catch {
     // The next round tries again.
@@ -187,21 +191,23 @@ async function actNow(path: string, body: unknown) {
 const muteNow = () => actNow("/mic", { on: false });
 // A second question takes the first one's place with Yes in the same spot, so a fast
 // double press could answer both. A fresh question ignores presses for a moment.
-let askShownAt = 0;
-const ASK_SETTLE_MS = 700;
+const settle = settleGate();
 const answer = (yes: boolean) =>
-  ask.value && Date.now() - askShownAt >= ASK_SETTLE_MS && actNow(yes ? "/confirm" : "/cancel", { askId: ask.value.id });
+  ask.value && settle.ready(ask.value.id) && actNow(yes ? "/confirm" : "/cancel", { askId: ask.value.id });
 // Not sure it is off: the press asks for off again, never for on.
 const toggleMic = () => (state.value?.mic.on || state.value?.mic.unsure ? muteNow() : act("/mic", { on: true }));
 /** A choice keeps what was asked: picking one after "close" asks to close it, never switches. */
 function pick(choice: Choice) {
   if (choice.action === "close") {
-    const win =
-      choice.type === "window"
-        ? state.value?.windows.find((item) => item.id === choice.id)
-        : state.value?.windows.find((item) => item.appId === choice.id);
-    if (win) return act("/close", { id: win.id });
-    reply.value = { ok: false, text: `${choice.label} is not open.` };
+    // Never this screen itself, and with several windows the person picks which one.
+    const open = windows.value.filter((item) => (choice.type === "window" ? item.id === choice.id : item.appId === choice.id));
+    if (open.length === 1) return act("/close", { id: open[0].id });
+    if (open.length > 1) {
+      reply.value = { ok: false, text: `${choice.label} has ${open.length} windows open. Pick the one to close.` };
+      choices.value = open.map((item) => ({ label: item.name ?? item.label, title: item.title, type: "window", id: item.id, action: "close" }));
+      return;
+    }
+    reply.value = { ok: false, text: `${choice.label} has no window to close.` };
     choices.value = [];
     return;
   }
@@ -303,11 +309,14 @@ function sendTyped(text = typed.value) {
   void act("/say", { text: words }, words);
 }
 
-function step(by: number) {
+function step(by: number, keys = false) {
   const list = windows.value;
   if (!list.length) return;
   const at = Math.max(0, list.findIndex((win) => win.id === chosenId.value));
-  chosenId.value = list[(at + by + list.length) % list.length].id;
+  const id = list[(at + by + list.length) % list.length].id;
+  chosenId.value = id;
+  // The keyboard follows the highlight, so Enter acts on the card that is lit.
+  if (keys) void nextTick(() => document.querySelector<HTMLElement>(`[data-window="${id}"] .wc-picture`)?.focus({ preventScroll: true }));
 }
 
 function appIcon(app: AppTile): string | undefined {
@@ -338,8 +347,8 @@ watch(showPictures, (shown) => {
 watch(
   () => ask.value?.id,
   async (id) => {
+    settle.shown(id ?? null);
     if (!id) return;
-    askShownAt = Date.now();
     await nextTick();
     keepButton.value?.focus();
   },
@@ -408,8 +417,8 @@ onBeforeUnmount(() => {
           ref="rail"
           class="wc-rail"
           :class="{ 'is-grid': showAll }"
-          @keydown.left.prevent="step(-1)"
-          @keydown.right.prevent="step(1)"
+          @keydown.left.prevent="step(-1, true)"
+          @keydown.right.prevent="step(1, true)"
         >
           <p v-if="!windows.length" class="wc-empty">No open windows. Press an app above to start one.</p>
           <article
