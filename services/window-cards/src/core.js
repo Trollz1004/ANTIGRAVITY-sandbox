@@ -3,7 +3,7 @@
 // list, open, switch and close. Close always waits for a click on the screen.
 
 import { randomBytes } from "node:crypto";
-import { appForWindow, spokenNames, windowLabel } from "./apps.js";
+import { appForWindow, processKey, spokenNames, windowLabel } from "./apps.js";
 import { grammarFor, parseCommand, resolveTarget } from "./commands.js";
 
 const LIST_FRESH_MS = 400;
@@ -15,6 +15,8 @@ const UNSEEN_MIC_MS = 5 * 60_000;
 
 // The screen sends at most this much of its title, to mark its own window.
 const SELF_TITLE_MAX = 120;
+/** Programs whose window can be this screen itself. */
+const BROWSERS = /^(chrome|msedge|firefox|brave|opera|vivaldi|chromium|arc|comet|dia|zen|librewolf|waterfox|thorium)$/;
 
 export function createCore({
   bridge,
@@ -51,7 +53,9 @@ export function createCore({
       return {
         id: raw.id,
         sign,
-        self: sign || (selfTitle !== "" && title.includes(selfTitle)),
+        // This screen's own window is a browser window whose title starts with the page's title.
+        // A folder or a document that only has those words in its name is an ordinary window.
+        self: sign || (selfTitle !== "" && BROWSERS.test(processKey(raw.process)) && title.trim().startsWith(selfTitle)),
         title,
         process: String(raw.process ?? ""),
         // Windows can hand a closed window's number to a new one; the program behind it tells them apart.

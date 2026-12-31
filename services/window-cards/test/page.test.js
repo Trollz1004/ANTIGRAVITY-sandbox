@@ -89,3 +89,27 @@ test("a press for on shows wait at once and stays so until the answer is read ba
 test("a video that will not play gives way to the still, unless it is no longer the one on the page", () => {
   assert.match(body("async function armVideo("), /catch \{[\s\S]*if \(videoEl\.value === el && el\.isConnected && el\.paused\) videoFailed\.value = true;/);
 });
+
+test("a press on the floating sign cannot be cut short by a redraw", () => {
+  const paint = body("function paintFloat(");
+  // The same look is not drawn again, and the parts inside the button never take the press themselves.
+  assert.match(paint, /if \(shown === floatShown\) return;\s*floatShown = shown;/);
+  assert.equal(paint.match(/pointer-events:none/g)?.length, 2);
+  assert.match(page, /watch\(\[micShown, blocked\], paintFloat\);/);
+});
+
+test("slow pictures and state reads do not pile up in front of a mute", () => {
+  const load = body("async function loadPicture(");
+  assert.match(load, /if \(loading\.has\(key\)\) return;\s*loading\.add\(key\);/);
+  assert.match(load, /finally \{\s*loading\.delete\(key\);/);
+  assert.match(page, /const pollTimed = \(\) => \{\s*if \(!pollRun\) void poll\(\);/);
+  assert.match(page, /setInterval\(pollTimed, 1000\)/);
+});
+
+test("the close question keeps the keyboard inside it and Escape keeps the window", () => {
+  assert.match(page, /role="alertdialog"[^>]*@keydown\.esc\.prevent="answer\(false\)"[^>]*@keydown\.tab\.prevent="askTab"/);
+});
+
+test("the page trusts the helper's mark for its own window, not a loose title match", () => {
+  assert.doesNotMatch(page, /title\.includes\(document\.title\)/);
+});
