@@ -161,7 +161,14 @@ test("bad files are turned away and never stop the good ones", () => {
   drop("BAD NAME", draft);
   const outside = path.join(root, "outside.json");
   writeFileSync(outside, JSON.stringify(draft));
-  symlinkSync(outside, path.join(root, "inbox", "linked-file.json"));
+  const link = path.join(root, "inbox", "linked-file.json");
+  try {
+    symlinkSync(outside, link);
+  } catch (error) {
+    // Windows lets few accounts link a file. A folder junction needs no such right and is a link all the same.
+    if (error.code !== "EPERM") throw error;
+    symlinkSync(path.join(root, "done"), link, "junction");
+  }
   drop("good-one", draft);
   assert.deepEqual(store.list().map((item) => item.ref), ["good-one"]);
   assert.match(answer("wrong-ai").why, /Only Claude/);
