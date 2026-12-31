@@ -1,0 +1,239 @@
+// Draws the figure: she breathes, blinks and turns her head toward the mouse,
+// wherever on the screen it is. The figure is one .glb or .vrm file.
+
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
+
+const shell = window.shell;
+const canvas = document.getElementById("stage");
+const signButton = document.getElementById("sign");
+const closeButton = document.getElementById("close");
+const note = document.getElementById("note");
+const still = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, premultipliedAlpha: true });
+renderer.setClearColor(0x000000, 0);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(24, 1, 0.05, 50);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x30343c, 1.5));
+const key = new THREE.DirectionalLight(0xfff1dd, 2.4);
+key.position.set(1.2, 2.2, 2.6);
+const rim = new THREE.DirectionalLight(0xff8a3c, 1.6);
+rim.position.set(-1.6, 1.4, -2.2);
+scene.add(key, rim);
+
+function resize() {
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  renderer.setSize(width, height, false);
+  camera.aspect = width / height;
+  camera.updateProjectionMatrix();
+}
+
+/** Blink, look and breathing each find what this figure has; a figure without a part just skips it. */
+const figure = { root: null, vrm: null, head: null, neck: null, chest: null, eyes: [], rest: new Map(), box: new THREE.Box3(), headAt: new THREE.Vector3() };
+
+const NAMES = { head: /^head$/i, neck: /^neck$/i, chest: /^(upperchest|chest)$/i, eye: /^(left|right)eye$/i };
+
+function adopt(gltf) {
+  const vrm = gltf.userData.vrm ?? null;
+  const root = vrm ? vrm.scene : gltf.scene;
+  if (vrm) {
+    VRMUtils.rotateVRM0(vrm);
+    figure.head = vrm.humanoid?.getNormalizedBoneNode("head") ?? null;
+    figure.neck = vrm.humanoid?.getNormalizedBoneNode("neck") ?? null;
+    figure.chest = vrm.humanoid?.getNormalizedBoneNode("chest") ?? null;
+    for (const side of ["leftUpperArm", "rightUpperArm"]) {
+      const arm = vrm.humanoid?.getNormalizedBoneNode(side);
+      if (arm) arm.rotation.z = side.startsWith("left") ? 1.2 : -1.2;
+    }
+  } else {
+    root.traverse((node) => {
+      if (NAMES.head.test(node.name)) figure.head = node;
+      else if (NAMES.neck.test(node.name)) figure.neck = node;
+      else if (NAMES.chest.test(node.name) && !figure.chest) figure.chest = node;
+      else if (NAMES.eye.test(node.name)) figure.eyes.push(node);
+    });
+  }
+  root.traverse((node) => {
+    node.frustumCulled = false;
+  });
+  for (const bone of [figure.head, figure.neck, figure.chest, ...figure.eyes]) {
+    if (bone) figure.rest.set(bone, { q: bone.quaternion.clone(), s: bone.scale.clone() });
+  }
+  figure.root = root;
+  figure.vrm = vrm;
+  scene.add(root);
+  frame();
+}
+
+/** Stands the camera so the whole figure fills the stage, head near the top. */
+function frame() {
+  figure.root.updateWorldMatrix(true, true);
+  figure.box.setFromObject(figure.root);
+  const size = figure.box.getSize(new THREE.Vector3());
+  const middle = figure.box.getCenter(new THREE.Vector3());
+  const half = THREE.MathUtils.degToRad(camera.fov / 2);
+  const tall = (size.y * 1.08) / 2 / Math.tan(half);
+  const wide = (size.x * 1.08) / 2 / Math.tan(half) / camera.aspect;
+  camera.position.set(middle.x, middle.y, figure.box.max.z + Math.max(tall, wide));
+  camera.lookAt(middle);
+}
+
+const point = new THREE.Vector3();
+function toScreen(v) {
+  point.copy(v).project(camera);
+  return { x: (point.x * 0.5 + 0.5) * canvas.clientWidth, y: (-point.y * 0.5 + 0.5) * canvas.clientHeight };
+}
+
+/** Tells the app where she and the buttons are; a click anywhere else goes to whatever is underneath. */
+function reportHot() {
+  const rects = [signButton, closeButton].map((el) => {
+    const r = el.getBoundingClientRect();
+    return { x: r.x, y: r.y, width: r.width, height: r.height };
+  });
+  if (figure.root) {
+    const { min, max } = figure.box;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const x of [min.x, max.x]) for (const y of [min.y, max.y]) for (const z of [min.z, max.z]) {
+      const p = toScreen(point.set(x, y, z).clone());
+      x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y);
+    }
+    const inset = (x1 - x0) * 0.12;
+    rects.push({ x: x0 + inset, y: y0, width: x1 - x0 - inset * 2, height: y1 - y0 });
+  }
+  shell.hot(rects);
+}
+
+// ---- motion ----
+
+const BLINK_HALF = 80;
+const LOOK_DEPTH = 700;
+let cursor = null;
+let look = { yaw: 0, pitch: 0 };
+let blinkAt = performance.now() + 2500;
+let heldBlink = null;
+const parentQ = new THREE.Quaternion();
+const turn = new THREE.Quaternion();
+const euler = new THREE.Euler(0, 0, 0, "YXZ");
+
+function blinkNow(now) {
+  if (heldBlink !== null) return heldBlink;
+  const since = now - blinkAt;
+  if (since >= BLINK_HALF * 2) {
+    blinkAt = now + 2200 + Math.random() * 4000;
+    return 0;
+  }
+  if (since <= 0) return 0;
+  return since <= BLINK_HALF ? since / BLINK_HALF : (BLINK_HALF * 2 - since) / BLINK_HALF;
+}
+
+/** Turns a bone by a world-space angle, so it works whichever way the figure's bones were drawn. */
+function turnBone(bone, yaw, pitch) {
+  const rest = figure.rest.get(bone);
+  if (!rest) return;
+  bone.parent.getWorldQuaternion(parentQ);
+  turn.setFromEuler(euler.set(pitch, yaw, 0));
+  bone.quaternion.copy(parentQ).invert().multiply(turn).multiply(parentQ).multiply(rest.q);
+}
+
+let last = performance.now();
+function draw(now) {
+  requestAnimationFrame(draw);
+  if (now - last < 30) return;
+  const dt = Math.min(0.1, (now - last) / 1000);
+  last = now;
+  if (!figure.root) return;
+
+  let wantYaw = 0;
+  let wantPitch = 0;
+  if (cursor && figure.head) {
+    const head = toScreen(figure.head.getWorldPosition(figure.headAt));
+    wantYaw = THREE.MathUtils.clamp(Math.atan2(cursor.x - head.x, LOOK_DEPTH), -0.7, 0.7);
+    wantPitch = THREE.MathUtils.clamp(Math.atan2(cursor.y - head.y, LOOK_DEPTH), -0.4, 0.4);
+  }
+  const ease = 1 - Math.exp(-dt * 7);
+  look.yaw += (wantYaw - look.yaw) * ease;
+  look.pitch += (wantPitch - look.pitch) * ease;
+
+  const t = now / 1000;
+  const breath = still.matches ? 0 : Math.sin(t * 1.5);
+  figure.root.position.y = still.matches ? 0 : Math.sin(t * 0.9) * 0.006;
+  if (figure.chest) {
+    const rest = figure.rest.get(figure.chest);
+    figure.chest.scale.copy(rest.s).multiplyScalar(1 + breath * 0.008);
+  }
+  if (figure.neck) turnBone(figure.neck, look.yaw * 0.35, look.pitch * 0.3);
+  if (figure.head) turnBone(figure.head, look.yaw * (figure.neck ? 0.65 : 1), look.pitch * (figure.neck ? 0.7 : 1));
+
+  const shut = blinkNow(now);
+  if (figure.vrm) {
+    figure.vrm.expressionManager?.setValue("blink", shut);
+    figure.vrm.update(dt);
+  } else {
+    for (const eye of figure.eyes) {
+      const rest = figure.rest.get(eye);
+      eye.scale.copy(rest.s);
+      eye.scale.z *= 1 - shut * 0.92;
+    }
+  }
+  renderer.render(scene, camera);
+}
+
+// ---- hands on ----
+
+canvas.addEventListener("pointerdown", (event) => {
+  if (event.button !== 0) return;
+  canvas.setPointerCapture(event.pointerId);
+  canvas.classList.add("dragging");
+  shell.drag(true);
+});
+const drop = () => {
+  canvas.classList.remove("dragging");
+  shell.drag(false);
+};
+canvas.addEventListener("pointerup", drop);
+canvas.addEventListener("pointercancel", drop);
+canvas.addEventListener("lostpointercapture", drop);
+signButton.addEventListener("click", () => shell.pressMic());
+closeButton.addEventListener("click", () => shell.close());
+
+shell.onCursor((p) => {
+  cursor = p;
+});
+shell.onPose((pose) => {
+  heldBlink = pose?.blink ? 1 : null;
+});
+shell.onSign((sign) => {
+  signButton.dataset.sign = sign.key;
+  signButton.firstElementChild.textContent = sign.word;
+  signButton.lastElementChild.textContent = sign.hint;
+});
+
+resize();
+reportHot();
+window.addEventListener("resize", () => {
+  resize();
+  if (figure.root) frame();
+  reportHot();
+});
+
+const loader = new GLTFLoader();
+loader.register((parser) => new VRMLoaderPlugin(parser));
+loader.load(
+  "/avatar/model",
+  (gltf) => {
+    adopt(gltf);
+    reportHot();
+    requestAnimationFrame(draw);
+    setTimeout(() => shell.ready({ bones: { head: Boolean(figure.head), neck: Boolean(figure.neck), eyes: figure.eyes.length, vrm: Boolean(figure.vrm) } }), 300);
+  },
+  undefined,
+  () => {
+    note.hidden = false;
+    shell.ready({ failed: true });
+  },
+);

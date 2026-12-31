@@ -35,6 +35,7 @@ and it stays public. Do not propose to make it private.
 | --- | --- |
 | `services/mission-control/` | Vite + Vue + Three.js workbench: tabs for evidence, the boardroom, Claudia's stage, the studio import and her window cards. |
 | `services/window-cards/` | Local helper for the Windows tab: lists, opens, switches and closes windows by mouse or voice. Read its README for the safety rules and what is tested. |
+| `services/desktop-shell/` | Small desktop app that floats the figure and the ON AIR sign over other apps without taking the keyboard. Its README says what is proven and what is not yet. |
 | `services/ai-notices/` | How the AI team reaches the owner on that screen: notices, and post drafts to approve. Posts nothing itself. |
 | `services/mission-control/src/components/ClaudiaAvatar.vue` | Claudia: original non-human three.js geometry, no external mesh, texture or rig. |
 | `services/mission-control/src/claudia/` | Vendored Claudia prompt copy, source snapshot, provenance and asset hashes. |

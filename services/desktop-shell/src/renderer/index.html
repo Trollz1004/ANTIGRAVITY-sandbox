@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-+jcck1AjwNMUufSjEztotLuCQuyszXM0SfXwxq8t6rc='; style-src 'self'; img-src 'self' blob: data:; connect-src 'self' blob: data:; base-uri 'none'; form-action 'none'">
+<title>Mission OS figure</title>
+<link rel="stylesheet" href="/app/style.css">
+<script type="importmap">{"imports":{"three":"/vendor/three/build/three.module.js","three/addons/":"/vendor/three/examples/jsm/","@pixiv/three-vrm":"/vendor/three-vrm/three-vrm.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="stage" aria-label="The Mission OS figure. Drag to move her."></canvas>
+<p id="note" hidden>The figure file could not be opened.</p>
+<button id="sign" type="button" data-sign="unknown"><b>CHECK MIC</b><span>Not confirmed off. Press to turn it off</span></button>
+<button id="close" type="button" title="Closes the figure and turns the microphone off">Close</button>
+<script type="module" src="/app/avatar.js"></script>
+</body>
+</html>

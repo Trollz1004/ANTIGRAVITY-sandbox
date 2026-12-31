@@ -6,6 +6,7 @@ on:
       - 'services/window-cards/**'
       - 'services/ai-notices/**'
       - 'services/mission-control/**'
+      - 'services/desktop-shell/**'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/window-cards.yml'
@@ -15,6 +16,7 @@ on:
       - 'services/window-cards/**'
       - 'services/ai-notices/**'
       - 'services/mission-control/**'
+      - 'services/desktop-shell/**'
 
 permissions:
   contents: read
@@ -37,6 +39,10 @@ jobs:
 
       - name: AI notices tests
         working-directory: services/ai-notices
+        run: npm test
+
+      - name: Desktop shell tests
+        working-directory: services/desktop-shell
         run: npm test
 
       - name: Install the page's packages
