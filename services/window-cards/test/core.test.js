@@ -134,3 +134,13 @@ test("practice mode says plainly that it has no microphone", async () => {
   assert.match(result.message, /no microphone/);
   assert.equal((await core.getState()).mic.on, false);
 });
+
+test("the microphone turns itself off when the screen has been closed for a while", async () => {
+  const { core, emit, ops, tick } = setup({ listen: async (message) => ({ listening: message.on }) });
+  await core.setMic(true);
+  tick(6 * 60_000);
+  emit({ event: "heard", text: "claudia pull up notepad", confidence: 0.95 });
+  for (let i = 0; i < 10; i += 1) await settle();
+  assert.ok(!ops().includes("focus"));
+  assert.equal((await core.getState()).mic.on, false);
+});

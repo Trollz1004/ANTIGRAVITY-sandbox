@@ -1,0 +1,64 @@
+# Window cards helper
+
+The part of Mission OS that lets Claudia open and switch windows on a Windows 11 PC, by mouse and by voice. The screen is the "Windows · Claudia" tab in `services/mission-control`.
+
+## What it does
+
+- Shows every open window as a large card with a live picture, and a row of the owner's apps.
+- One press brings a window forward, or opens an app from the owner's list.
+- "Claudia, pull up Claude", "Claudia, open PowerShell", "Claudia, open Chrome Remote Desktop" do the same by voice. So does the typed box.
+- Closing a window always asks first, and only a press on the screen answers.
+
+## Run it
+
+```bash
+cd services/mission-control
+npm install
+npm run dev      # then open the localhost address on the same PC
+```
+
+No install beyond that. On Windows the helper compiles one small C# file with the compiler that ships inside Windows, and listens with the speech engine inside Windows. Nothing is sent over the network. On any other system the tab shows practice windows.
+
+```bash
+cd services/window-cards
+npm test             # 29 checks, no Windows needed
+npm run selftest     # Windows only: opens nothing, prints counts, never a window name
+```
+
+## The safety rules, and where each one lives
+
+| Rule | Where |
+| --- | --- |
+| Only four actions exist: list, open, switch, close. Nothing runs text. | `src/handler.js`, `bridge/WindowBridge.cs` |
+| Speech can only pick a name from the list. The engine is given a fixed grammar and cannot hear a free sentence. | `src/commands.js`, `Listen` in the bridge |
+| What gets opened comes from the owner's apps file, never from the words. | `src/apps.js`, `open` in `src/core.js` |
+| Closing asks first. A voice cannot answer the question. The question times out. | `requestClose` and `confirm` in `src/core.js` |
+| Close is a polite request to the app, so unsaved work can still be saved. No process is ever ended. | `WM_CLOSE` in the bridge |
+| Only this page, on this PC, may call the helper. Other computers, other sites and look-alike addresses are refused. No extra port is opened. | `src/guard.js` |
+| A window is acted on only if the bridge would list it itself. | `Listed` in the bridge |
+| The microphone starts off, and turns off when the screen has been closed for five minutes. | `src/core.js` |
+| Nothing is started as administrator. | `Open` in the bridge |
+
+Left out on purpose in this version: power buttons (lock, sleep, restart), typing into other apps, and any change to the apps list from the screen.
+
+## The owner's apps
+
+Created on first run at `%LOCALAPPDATA%\MissionOS\window-cards\apps.json`. Each entry has a name, extra names to say, what to start (a program file, or an `https:`, `claude:` or `ms-settings:` address) and how to spot its window. A bad entry is skipped and named on the screen.
+
+## How a window comes forward
+
+Windows lets a program bring a window forward only if that program received the last input. The bridge first asks plainly. If the window is still behind, it sends one empty input event (no key, no movement) and asks again, the way Microsoft PowerToys does. It then reports what is really in front, and the screen says so plainly when Windows kept the window behind.
+
+## What has been tested, and what has not
+
+Tested on Linux: the 29 checks, the type check, the build, and the screen in practice mode at desktop and phone width.
+
+Tested on Windows 11 (build 26300), read-only: the bridge compiles, lists open windows, makes pictures and icons, finds the speech library, and refuses a made-up window number.
+
+**Not yet run on Windows:** bringing a window forward, opening an app, closing a window, the microphone, and the screen itself with real windows. Those change what is on the screen, so they wait for the owner to be at the PC. Until then, treat voice while another app is in front as unproven.
+
+## The screen (practice mode)
+
+![The cards screen with sample windows](docs/cards-screen.jpg)
+
+![Closing asks first](docs/close-asks.jpg)

@@ -22,18 +22,18 @@ export const DEFAULT_APPS = [
     match: { process: ["powershell", "pwsh"] },
   },
   {
-    id: "terminal",
-    name: "Terminal",
-    say: ["windows terminal"],
-    run: { kind: "exe", file: "wt.exe" },
-    match: { process: ["windowsterminal"] },
-  },
-  {
     id: "remote-desktop",
     name: "Chrome Remote Desktop",
     say: ["remote desktop"],
     run: { kind: "uri", uri: "https://remotedesktop.google.com/access" },
     match: { title: "chrome remote desktop" },
+  },
+  {
+    id: "terminal",
+    name: "Terminal",
+    say: ["windows terminal"],
+    run: { kind: "exe", file: "wt.exe" },
+    match: { process: ["windowsterminal"] },
   },
   {
     id: "chrome",

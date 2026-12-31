@@ -652,6 +652,7 @@ onBeforeUnmount(() => {
   color: #0b0c0e;
   font-size: 22px;
   font-weight: 800;
+  white-space: nowrap;
   opacity: 0;
   transition: opacity 0.2s;
 }

@@ -10,6 +10,8 @@ const LIST_FRESH_MS = 400;
 const CONFIRM_MS = 30_000;
 const OPEN_WAIT_MS = 4_000;
 const OPEN_STEP_MS = 400;
+// With the screen closed nobody can see that the microphone is on, so it turns off.
+const UNSEEN_MIC_MS = 5 * 60_000;
 
 export function createCore({
   bridge,
@@ -24,6 +26,7 @@ export function createCore({
   let listedAt = -Infinity;
   let heard = null;
   let grammarKey = "";
+  let seenAt = now();
   const pending = new Map();
   const mic = { available: false, on: false, why: "The microphone has not been checked yet." };
 
@@ -84,6 +87,7 @@ export function createCore({
       grammarKey = JSON.stringify(grammar);
       mic.available = true;
       mic.on = true;
+      seenAt = now();
       mic.why = "";
       return { ok: true, message: 'Listening. Say "Claudia, pull up" and an app name.' };
     } catch (error) {
@@ -208,6 +212,10 @@ export function createCore({
 
   bridge.onEvent?.((event) => {
     if (event.event === "heard" && mic.on) {
+      if (now() - seenAt > UNSEEN_MIC_MS) {
+        setMic(false).catch(() => {});
+        return;
+      }
       say(event.text, { source: "voice", confidence: Number(event.confidence) || 0 }).catch((error) => {
         heard = { text: "", source: "voice", at: now(), ok: false, message: plain(error) };
       });
@@ -219,6 +227,7 @@ export function createCore({
   });
 
   async function getState() {
+    seenAt = now();
     let trouble = "";
     try {
       await refresh();

@@ -34,6 +34,7 @@ and it stays public. Do not propose to make it private.
 | Path | Purpose |
 | --- | --- |
 | `services/mission-control/` | Vite + Vue + Three.js workbench: ten tabs of evidence, boardroom, Claudia's stage and the studio import. |
+| `services/window-cards/` | Local helper for the Windows tab: lists, opens, switches and closes windows by mouse or voice. Read its README for the safety rules and what is tested. |
 | `services/mission-control/src/components/ClaudiaAvatar.vue` | Claudia: original non-human three.js geometry, no external mesh, texture or rig. |
 | `services/mission-control/src/claudia/` | Vendored Claudia prompt copy, source snapshot, provenance and asset hashes. |
 | `services/mission-control/src/studio/` | Runtime GLTF/VRM loader, stage and live audit for tab 10. |
