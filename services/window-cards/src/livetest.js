@@ -8,7 +8,8 @@
 import { writeFileSync } from "node:fs";
 import { createWindowCards } from "./index.js";
 
-const PRACTICE = ["notepad", "calculator", "paint"];
+// Paint first: it starts blank. Notepad can reopen old notes, so it is the last choice.
+const PRACTICE = ["paint", "calculator", "notepad"];
 const lines = [];
 const say = (ok, text) => lines.push(`${ok ? "PASS" : "FAIL"}  ${text}`);
 const note = (text) => lines.push(`NOTE  ${text}`);
