@@ -624,3 +624,124 @@ select {
     grid-template-columns: 1fr;
   }
 }
+
+/* =====================================================================
+ * Mission OS Piece 1 — palette, rounded type, shell and workbench sheet.
+ * (Added for src/cards/stage and src/cards/world.)
+ * ===================================================================== */
+:root {
+  --cobalt: #2a4fd6;
+  --deep-blue: #1c2f9e;
+  --bright-blue: #4470f2;
+  --navy: #171a55;
+  --panel-navy: #0a0e22;
+  --raised: #1a1e5c;
+  --cream: #fbf6ea;
+  --pink: #f8bcc6;
+  --teal: #63cdc4;
+  --yellow: #f6c453;
+  --orange-red: #ff8b78;
+  --tan: #dcae7e;
+  --font-round: "Nunito", "Quicksand", "Varela Round", ui-rounded, "SF Pro Rounded", "Segoe UI", system-ui, sans-serif;
+}
+
+.mission-os {
+  position: relative;
+  min-height: 100vh;
+}
+
+/* Opens the older workbench screens without crowding the Piece 1 stage. */
+.wb-open {
+  position: fixed;
+  left: 30px;
+  bottom: 22px;
+  z-index: 70;
+  min-height: 44px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 2px solid rgba(251, 246, 234, 0.4);
+  background: #0a0e22;
+  color: #fbf6ea;
+  font-family: var(--font-round);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(3, 6, 20, 0.45);
+}
+.wb-open:hover {
+  border-color: #f8bcc6;
+}
+
+.wb-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  overflow-y: auto;
+  background: #08090a;
+  background-image:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.016) 0 2px, transparent 2px 4px),
+    radial-gradient(1200px 600px at 15% -10%, rgba(127, 212, 255, 0.07), transparent 60%);
+  padding: 12px 0 40px;
+}
+.wb-sheet .shell {
+  padding-top: 8px;
+}
+.wb-close {
+  min-height: 46px;
+  border-color: #f8bcc6;
+  color: #fbf6ea;
+  font-weight: 700;
+}
+
+/* Keyboard focus that is easy to see on the navy panels. */
+.stage button:focus-visible,
+.stage a:focus-visible,
+.stage [tabindex]:focus-visible,
+.showcase button:focus-visible,
+.showcase a:focus-visible,
+.claudia-figure:focus-visible,
+.wb-open:focus-visible {
+  outline: 4px solid #fbf6ea;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 7px #171a55;
+}
+
+/* Stream view with &back=clear: nothing but Claudia, the caption and the scene. */
+html.clear-back,
+html.clear-back body,
+html.clear-back #app,
+html.clear-back .mission-os,
+html.clear-back .stage {
+  background: transparent !important;
+  background-image: none !important;
+}
+html.clear-back body {
+  background-color: transparent !important;
+}
+.showcase {
+  font-family: var(--font-round);
+  font-size: 20px;
+}
+.stream-wrap {
+  font-family: var(--font-round);
+}
+
+.wb-short {
+  display: none;
+}
+@media (max-width: 760px) {
+  .wb-open {
+    left: 6px;
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+    width: 48px;
+    font-size: 14px;
+    padding: 4px;
+    min-height: 46px;
+  }
+  .wb-long {
+    display: none;
+  }
+  .wb-short {
+    display: inline;
+  }
+}

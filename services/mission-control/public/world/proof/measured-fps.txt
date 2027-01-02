@@ -1,0 +1,28 @@
+Measured FPS (headless Chrome 1440x900 desktop and 820x1180 tablet)
+================================================================
+Test machine GPU (from WebGL debug info): ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Direct3D11, D3D11)
+Browser frame cap in headless mode: 60 Hz (vsync)
+
+Home page, 1440x900 (World turning + realistic Claudia talking):
+  requestAnimationFrame rate: 60.1 fps
+  WorldStage own measurement (dataset.worldFps): 60
+  FloatingClaudia own measurement (dataset.claudiaFps): 60
+
+Home page, 820x1180 (tablet):
+  requestAnimationFrame rate: 60.0 fps
+  WorldStage own measurement (dataset.worldFps): 60
+  FloatingClaudia own measurement (dataset.claudiaFps): 60
+
+Home page, 1440x900, Fire look (about 139,000 points):
+  requestAnimationFrame rate: 60.0 fps
+  WorldStage: 60, FloatingClaudia: 60
+
+World made big, 1440x900:
+  requestAnimationFrame rate: 60.1 fps
+  WorldStage: 60, FloatingClaudia: 60
+
+Software rendering only (Chrome SwiftShader, no GPU; measured separately):
+  World about 2 to 7 fps, realistic Claudia about 7 fps, Fire look about 14 fps.
+  On a PC without GPU acceleration the page runs below the target; the degrade ladder
+  (less shadow refresh, lower pixel ratios, offer the red-haired look) and Pause motion
+  and the no-WebGL2 still fallback are there for this case.

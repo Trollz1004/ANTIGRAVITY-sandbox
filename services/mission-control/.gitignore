@@ -1,0 +1,4 @@
+# local scratch for screenshot runs and debug profiles
+proof-local/
+*.local.png
+*.local.jpg
