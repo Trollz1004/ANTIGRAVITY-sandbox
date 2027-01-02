@@ -155,6 +155,14 @@ const claudiaVisible = computed(() => {
   return true;
 });
 
+// On narrow screens Claudia sits in the page flow, so her line is plain text.
+const claudiaLine = computed(() => {
+  if (muted.value) return "Muted.";
+  const s = activeSpeech.value;
+  if (s && (s.state === "speaking" || s.state === "thinking") && s.caption) return s.caption;
+  return "Resting.";
+});
+
 function announce(text: string): void {
   window.clearTimeout(announceTimer);
   announcement.value = "";
@@ -467,6 +475,7 @@ const places = [
     :data-page="streamMode ? 'stream' : page"
     :data-look="look"
     :data-practice="practice ? 'true' : 'false'"
+    :data-motion="effectiveMotion ? 'on' : 'off'"
     :data-world-fps="worldFps ?? ''"
     :data-claudia-fps="claudiaFps ?? ''"
   >
@@ -570,6 +579,31 @@ const places = [
               @pick="selectJob"
               @fps="(value) => (worldFps = value)"
             />
+
+            <!-- Below 1280 px Claudia sits in the page flow, never over the World or cards. -->
+            <section v-if="narrow && claudiaVisible" class="claudia-card" aria-label="Claudia">
+              <div class="claudia-card-text">
+                <h2>Claudia</h2>
+                <p class="claudia-card-line">{{ claudiaLine }}</p>
+                <p class="claudia-card-hint">She stays in the page here so she never covers your buttons. Use the dock for her look, mute and motion.</p>
+              </div>
+              <div class="claudia-card-figure">
+                <FloatingClaudia
+                  ref="claudiaRef"
+                  docked
+                  :interactive="false"
+                  :look="look"
+                  :speech="activeSpeech"
+                  :mood="talkMood"
+                  :sign-text="signText(activeSpeech, jobsFinal)"
+                  :motion="effectiveMotion"
+                  :muted="muted"
+                  :hidden="!claudiaVisible"
+                  :look-at="lookAt"
+                  @fps="(value) => (claudiaFps = value)"
+                />
+              </div>
+            </section>
 
             <div class="mood-row" role="group" aria-label="Sea mood">
               <span class="row-label">Sea mood</span>
@@ -873,6 +907,30 @@ const places = [
               </div>
             </section>
           </template>
+
+          <section v-if="narrow && claudiaVisible && page !== 'home' && page !== 'approve'" class="claudia-card" aria-label="Claudia">
+            <div class="claudia-card-text">
+              <h2>Claudia</h2>
+              <p class="claudia-card-line">{{ claudiaLine }}</p>
+              <p class="claudia-card-hint">She stays in the page here so she never covers your buttons. Use the dock for her look, mute and motion.</p>
+            </div>
+            <div class="claudia-card-figure">
+              <FloatingClaudia
+                ref="claudiaRef"
+                docked
+                :interactive="false"
+                :look="look"
+                :speech="activeSpeech"
+                :mood="talkMood"
+                :sign-text="signText(activeSpeech, jobsFinal)"
+                :motion="effectiveMotion"
+                :muted="muted"
+                :hidden="!claudiaVisible"
+                :look-at="lookAt"
+                @fps="(value) => (claudiaFps = value)"
+              />
+            </div>
+          </section>
         </main>
       </div>
 
@@ -917,6 +975,7 @@ const places = [
       </aside>
 
       <FloatingClaudia
+        v-if="!narrow"
         ref="claudiaRef"
         :look="look"
         :speech="activeSpeech"
@@ -1896,12 +1955,54 @@ const places = [
   display: none;
 }
 
+/* ---------- narrow screens: Claudia sits in the page, never over it ---------- */
+.claudia-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px;
+  border-radius: 22px;
+  background: #0a0e22;
+  border: 2px solid rgba(251, 246, 234, 0.22);
+  min-width: 0;
+}
+.claudia-card-text {
+  flex: 1 1 160px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.claudia-card-text h2 {
+  margin: 0;
+  font-size: 24px;
+  color: #f8bcc6;
+}
+.claudia-card-line {
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.32;
+  color: #fbf6ea;
+  overflow-wrap: anywhere;
+}
+.claudia-card-hint {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.3;
+  color: #c9cfea;
+}
+.claudia-card-figure {
+  flex: 0 0 auto;
+  width: 210px;
+  height: 264px;
+}
+
 /* ---------- tablet ---------- */
 @media (max-width: 1279px) {
   .stage-frame,
   .stage-frame.with-strip {
     grid-template-columns: 196px minmax(0, 1fr);
-    padding: 12px 16px 70px;
+    padding: 12px 16px 210px;
     padding-right: 16px;
     column-gap: 14px;
   }
@@ -1909,10 +2010,7 @@ const places = [
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .stage-main {
-    padding-bottom: 340px;
-  }
-  .stage[data-page="approve"] .stage-main {
-    padding-bottom: 20px;
+    padding-bottom: 0;
   }
 }
 
@@ -1921,7 +2019,7 @@ const places = [
   .stage-frame,
   .stage-frame.with-strip {
     display: block;
-    padding: 10px 10px 196px;
+    padding: 10px 10px 260px;
   }
   .stage-top {
     position: sticky;
@@ -2004,7 +2102,24 @@ const places = [
     padding: 0 6px;
   }
   .stage-main {
-    padding-bottom: 20px;
+    padding-bottom: 0;
+  }
+  .claudia-card {
+    padding: 10px 12px;
+    gap: 10px;
+  }
+  .claudia-card-text h2 {
+    font-size: 20px;
+  }
+  .claudia-card-line {
+    font-size: 17px;
+  }
+  .claudia-card-hint {
+    display: none;
+  }
+  .claudia-card-figure {
+    width: 132px;
+    height: 172px;
   }
   .card-grid {
     grid-template-columns: 1fr;

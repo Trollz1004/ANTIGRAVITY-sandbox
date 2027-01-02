@@ -1,28 +1,41 @@
-Measured FPS (headless Chrome 1440x900 desktop and 820x1180 tablet)
-================================================================
+Measured FPS (real Chrome window: 1440x900 desktop, 820x1180 tablet, 390x844 phone)
+====================================================================================
 Test machine GPU (from WebGL debug info): ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 Direct3D11, D3D11)
-Browser frame cap in headless mode: 60 Hz (vsync)
+Browser frame cap: 60 Hz (vsync)
+Realistic Claudia is the pack's model/real/claudia-real.glb.
 
 Home page, 1440x900 (World turning + realistic Claudia talking):
-  requestAnimationFrame rate: 60.1 fps
-  WorldStage own measurement (dataset.worldFps): 60
-  FloatingClaudia own measurement (dataset.claudiaFps): 60
-
-Home page, 820x1180 (tablet):
   requestAnimationFrame rate: 60.0 fps
   WorldStage own measurement (dataset.worldFps): 60
   FloatingClaudia own measurement (dataset.claudiaFps): 60
+  app requestAnimationFrame calls per 700 ms: 129 (World, sea and Claudia loops)
 
-Home page, 1440x900, Fire look (about 139,000 points):
-  requestAnimationFrame rate: 60.0 fps
-  WorldStage: 60, FloatingClaudia: 60
+Home page, 820x1180 (tablet; Claudia is in the page flow):
+  Top of page: rAF 60.2 fps, World 60, Claudia 60
+  Scrolled to her card: rAF 60.0 fps, World 60, Claudia 60
 
-World made big, 1440x900:
-  requestAnimationFrame rate: 60.1 fps
-  WorldStage: 60, FloatingClaudia: 60
+Home page, 390x844 (phone; Claudia is in the page flow):
+  Top of page: rAF 60.0 fps, World 60, Claudia card off screen (no Claudia FPS yet)
+  Scrolled to her card: rAF 60.1 fps, World 60, Claudia 60
 
-Software rendering only (Chrome SwiftShader, no GPU; measured separately):
-  World about 2 to 7 fps, realistic Claudia about 7 fps, Fire look about 14 fps.
-  On a PC without GPU acceleration the page runs below the target; the degrade ladder
-  (less shadow refresh, lower pixel ratios, offer the red-haired look) and Pause motion
-  and the no-WebGL2 still fallback are there for this case.
+Home page, 1440x900, Fire look: rAF 60.0 fps, World 60, Claudia 60
+World made big, 1440x900: rAF 60.3 fps, World 60, Claudia 60
+
+Pause motion, 1440x900:
+  data-motion=off, Turning off and disabled; Pause button reads Resume motion with aria-pressed=true
+  app requestAnimationFrame calls per 700 ms: 0 (all three loops stopped)
+  One still frame is drawn; keyboard changes redraw one still frame and stay responsive
+  Two PNG screenshots 750 ms apart: World-stage clip differs by 0 pixels above 8/255
+  (max 5/255 on 211 of 302,653 edge pixels, GPU raster noise); Claudia clip differs by 0 pixels
+
+Reduced motion (prefers-reduced-motion: reduce), 1440x900:
+  data-motion=off at load, Turning off and disabled; app requestAnimationFrame calls per 700 ms: 0
+  World-stage clip and Claudia clip 800 ms apart differ by 0 pixels
+  World arrow keys still turn the camera and redraw one still frame
+
+Software rendering only (Chrome SwiftShader, no GPU; same build, measured separately):
+  Home 1440x900 with Realistic (real GLB): rAF 0.8 fps, World 1, Claudia 1
+  Fire look: rAF 4.9 fps, World 5, Claudia 5
+  Red-haired look: rAF 5.8 fps, World 5, Claudia 5
+  Without GPU acceleration the real GLB look is far below target; the degrade ladder offers the
+  lighter looks, and Pause motion and the no-WebGL2 still fallback cover the rest.

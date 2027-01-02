@@ -4,7 +4,7 @@
  * ?view=stream shows only the stream view; ?show=... opens the proof pages.
  * Every older workbench screen stays reachable from "Workbench & more screens".
  */
-import { computed, nextTick, onMounted, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { appState, loadReports, observeReveals } from "./store";
 import OverviewTab from "./tabs/OverviewTab.vue";
 import MemoryTab from "./tabs/MemoryTab.vue";
@@ -51,6 +51,8 @@ const isSanctuary = computed(() => activeTab.value.id === "sanctuary" || activeT
 const reducedMotion = computed(() => reducedMotionControl(appState.motion));
 const workbenchOpen = ref(false);
 const reportsLoaded = ref(false);
+const sheetEl = ref<HTMLElement | null>(null);
+const closeEl = ref<HTMLButtonElement | null>(null);
 
 function setReducedMotion(on: boolean) {
   setMotion(!on);
@@ -76,6 +78,26 @@ async function openWorkbench() {
   }
   await nextTick();
   observeReveals(document);
+  closeEl.value?.focus({ preventScroll: true });
+}
+
+/** Keep Tab inside the open Workbench dialog. */
+function trapTab(event: KeyboardEvent) {
+  const root = sheetEl.value;
+  if (!root) return;
+  const items = Array.from(
+    root.querySelectorAll<HTMLElement>('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'),
+  ).filter((el) => !el.hasAttribute("disabled") && el.offsetParent !== null);
+  if (!items.length) return;
+  const first = items[0];
+  const last = items[items.length - 1];
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+  }
 }
 
 function closeWorkbench() {
@@ -83,6 +105,22 @@ function closeWorkbench() {
   const fab = document.querySelector<HTMLElement>(".wb-open");
   fab?.focus({ preventScroll: true });
 }
+
+/** Escape closes Workbench even after a click moved focus off its controls. */
+function onSheetKey(event: KeyboardEvent) {
+  if (event.key !== "Escape") return;
+  const target = event.target as HTMLElement | null;
+  if (target?.closest?.(".wb-sheet")) return;
+  event.preventDefault();
+  closeWorkbench();
+}
+
+watch(workbenchOpen, (open) => {
+  if (open) document.addEventListener("keydown", onSheetKey);
+  else document.removeEventListener("keydown", onSheetKey);
+});
+
+onBeforeUnmount(() => document.removeEventListener("keydown", onSheetKey));
 
 watch(active, async () => {
   await nextTick();
@@ -113,7 +151,16 @@ onMounted(async () => {
       <span class="wb-long">Workbench</span><span class="wb-short">More</span>
     </button>
 
-    <div v-if="workbenchOpen" class="wb-sheet" role="dialog" aria-modal="true" aria-label="Workbench and more screens">
+    <div
+      v-if="workbenchOpen"
+      ref="sheetEl"
+      class="wb-sheet"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Workbench and more screens"
+      @keydown.esc.stop.prevent="closeWorkbench"
+      @keydown.tab="trapTab"
+    >
       <div class="shell" :class="{ 'is-sanctuary': isSanctuary }">
         <header class="topbar">
           <div class="brand">
@@ -138,7 +185,7 @@ onMounted(async () => {
               />
               Stream-Safe Redaction {{ appState.redact ? "on" : "off" }}
             </label>
-            <button type="button" class="btn wb-close" @click="closeWorkbench">Close and go back</button>
+            <button ref="closeEl" type="button" class="btn wb-close" @click="closeWorkbench">Close and go back</button>
           </div>
         </header>
 

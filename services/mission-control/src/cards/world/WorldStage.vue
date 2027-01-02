@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch, type ComponentPublicInstance } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type ComponentPublicInstance } from "vue";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { JobEvent } from "../stage/types.ts";
@@ -51,6 +51,9 @@ const initialPlace = PLACE_LIST.find((place) => place.id === params.get("place")
 
 const rootEl = ref<HTMLElement | null>(null);
 const hostEl = ref<HTMLElement | null>(null);
+const bigBtnEl = ref<HTMLButtonElement | null>(null);
+const panelEl = ref<HTMLElement | null>(null);
+const mainBtnEl = ref<HTMLButtonElement | null>(null);
 const big = ref(params.get("big") === "1");
 const placeId = ref<PlaceId>(initialPlace);
 const showStill = ref(true);
@@ -102,7 +105,7 @@ let running = false;
 let disposed = false;
 let visible = true;
 let pageVisible = true;
-let needsRender = true;
+let labelSizes: Array<{ w: number; h: number }> = [];
 let resizeObserver: ResizeObserver | null = null;
 let intersectionObserver: IntersectionObserver | null = null;
 let fpsFrames = 0;
@@ -121,6 +124,7 @@ let lookTargetT = lookTarget.clone();
 let sway = 0;
 let turning = true;
 let dragging = false;
+let autoDir = 1;
 
 function overviewDist(): number {
   return big.value ? 7.6 : 8.6;
@@ -203,7 +207,7 @@ function pictureMaterial(job: JobEvent): THREE.MeshBasicMaterial {
         material.map = texture;
         material.needsUpdate = true;
         placeholder.dispose();
-        needsRender = true;
+        poke();
       },
       undefined,
       () => undefined,
@@ -442,7 +446,10 @@ function rebuildStands(): void {
   if (selectedId.value) {
     focusJob(selectedId.value, true);
   }
-  needsRender = true;
+  void nextTick(() => {
+    measureLabels();
+    poke();
+  });
 }
 
 // ---------- places ----------
@@ -467,7 +474,7 @@ async function loadPlace(id: PlaceId): Promise<void> {
     placeRoot.add(instance.group);
     instance.update?.(0, false);
     showStill.value = false;
-    needsRender = true;
+    poke();
   } catch (error) {
     if (token !== placeSeq) return;
     placeError.value = "This place could not be drawn. Showing its still picture.";
@@ -491,9 +498,10 @@ function focusJob(id: string, silent = false): void {
   distT = big.value ? 3.2 : 4.25;
   pitchT = 0.1;
   yawT = clamp(slot.x * 0.1, -0.35, 0.35);
-  needsRender = true;
-  if (!silent) emit("pick", id);
   if (!props.motion) snapCamera();
+  poke();
+  if (!silent) emit("pick", id);
+  if (!silent) void nextTick(() => panelEl.value?.focus({ preventScroll: true }));
 }
 
 function pick(id: string): void {
@@ -506,8 +514,9 @@ function stepBack(): void {
   distT = overviewDist();
   pitchT = OVERVIEW.pitch;
   yawT = 0;
-  needsRender = true;
   if (!props.motion) snapCamera();
+  poke();
+  void nextTick(() => mainBtnEl.value?.focus({ preventScroll: true }));
 }
 
 function mainPress(): void {
@@ -525,11 +534,18 @@ function snapCamera(): void {
 
 function toggleBig(): void {
   big.value = !big.value;
+  void nextTick(() => bigBtnEl.value?.focus({ preventScroll: true }));
+}
+
+function closeBig(): void {
+  if (!big.value) return;
+  big.value = false;
+  void nextTick(() => bigBtnEl.value?.focus({ preventScroll: true }));
 }
 
 function toggleTurn(): void {
   turning = !turning;
-  needsRender = true;
+  poke();
 }
 
 // ---------- input ----------
@@ -570,7 +586,7 @@ function onPointerMove(event: PointerEvent): void {
     const [a, b] = [...pointers.values()];
     const d = Math.hypot(a.x - b.x, a.y - b.y) || 1;
     distT = clamp(pinchStartDistT * (pinchStartDist / d), 3.0, 12);
-    needsRender = true;
+    poke();
     event.preventDefault();
     return;
   }
@@ -592,7 +608,7 @@ function onPointerMove(event: PointerEvent): void {
   if (dragMode === "rotate") {
     yawT = clamp(yawT - dx * 0.0052, -0.95, 0.95);
     pitchT = clamp(pitchT + dy * 0.0032, 0.0, 0.5);
-    needsRender = true;
+    poke();
     if (big.value) event.preventDefault();
   }
 }
@@ -636,10 +652,22 @@ function onWheel(event: WheelEvent): void {
   if (!big.value) return;
   event.preventDefault();
   distT = clamp(distT + Math.sign(event.deltaY) * 0.75, 3.0, 12);
-  needsRender = true;
+  poke();
 }
 
 function onKey(event: KeyboardEvent): void {
+  if (event.key === "Escape") {
+    if (big.value) {
+      closeBig();
+      event.preventDefault();
+    } else if (selectedId.value && rootEl.value?.contains(event.target as Node)) {
+      stepBack();
+      event.preventDefault();
+    }
+    return;
+  }
+  // Arrow and zoom keys only turn the World when the World itself has focus.
+  if (event.target !== event.currentTarget) return;
   let handled = true;
   switch (event.key) {
     case "ArrowLeft":
@@ -662,18 +690,22 @@ function onKey(event: KeyboardEvent): void {
     case "_":
       distT = clamp(distT + 0.7, 3.0, 12);
       break;
-    case "Escape":
-      if (big.value) big.value = false;
-      else if (selectedId.value) stepBack();
-      break;
     default:
       handled = false;
   }
   if (handled) {
     event.preventDefault();
-    needsRender = true;
     if (!props.motion) snapCamera();
+    poke();
   }
+}
+
+function onWindowKey(event: KeyboardEvent): void {
+  if (event.key !== "Escape" || !big.value) return;
+  const target = event.target as HTMLElement | null;
+  if (target?.closest?.(".wb-sheet")) return;
+  event.preventDefault();
+  closeBig();
 }
 
 // ---------- render loop ----------
@@ -682,7 +714,7 @@ function active(): boolean {
 }
 
 function startLoop(): void {
-  if (raf || !active()) return;
+  if (raf || !active() || !props.motion) return;
   lastTime = performance.now();
   fpsStart = lastTime;
   fpsFrames = 0;
@@ -694,10 +726,21 @@ function stopLoop(): void {
   raf = 0;
 }
 
+// With motion off (Pause motion or reduced motion), draw one still frame on demand.
+function poke(): void {
+  if (!active() || raf) return;
+  if (props.motion) startLoop();
+  else frame(performance.now());
+}
+
 function updateRunning(): void {
   running = active();
-  if (running) startLoop();
-  else stopLoop();
+  if (!running) {
+    stopLoop();
+    return;
+  }
+  if (props.motion) startLoop();
+  else if (!raf) frame(performance.now());
 }
 
 function resize(): void {
@@ -709,7 +752,6 @@ function resize(): void {
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
-  needsRender = true;
 }
 
 function applyShadowLevel(): void {
@@ -726,25 +768,96 @@ function applyShadowLevel(): void {
   }
   keyLight.shadow.needsUpdate = true;
   renderer.shadowMap.needsUpdate = true;
-  needsRender = true;
+}
+
+// Label sizes are read once per build/resize so the render loop never forces layout.
+function measureLabels(): void {
+  const sizes: Array<{ w: number; h: number }> = [];
+  for (let i = 0; i < standNodes.length; i += 1) {
+    const el = labelEls[i];
+    sizes[i] = { w: el?.offsetWidth || 160, h: el?.offsetHeight || 44 };
+  }
+  labelSizes = sizes;
 }
 
 function projectLabels(w: number, h: number): void {
   if (!camera) return;
   const v = new THREE.Vector3();
+  // Below 640 px labels sit in fixed 2x2 corners, so they never swap places or overlap while the camera turns.
+  const narrow = w < 640;
+  type Item = { el: HTMLElement; x: number; y: number; w: number; h: number; z: number };
+  const items: Item[] = [];
   for (let i = 0; i < standNodes.length; i += 1) {
     const el = labelEls[i];
     if (!el) continue;
     v.copy(standNodes[i].anchor).project(camera);
-    const rawX = (v.x * 0.5 + 0.5) * w;
-    const rawY = (-v.y * 0.5 + 0.5) * h;
-    const lw = el.offsetWidth || 160;
-    const lh = el.offsetHeight || 44;
-    // Keep the floating label fully inside the stage on narrow screens.
-    const x = Math.min(Math.max(rawX, lw / 2 + 4), Math.max(lw / 2 + 4, w - lw / 2 - 4));
-    const y = Math.min(Math.max(rawY, lh + 2), Math.max(lh + 2, h - 4));
-    el.style.transform = `translate(-50%, -100%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
-    el.style.opacity = v.z < 1 ? "1" : "0";
+    const cached = labelSizes[i];
+    const lw = cached?.w || el.offsetWidth || 160;
+    const lh = cached?.h || el.offsetHeight || 44;
+    if (narrow) {
+      const left = i % 2 === 0;
+      const row = Math.floor(i / 2) % 2;
+      const x = left ? lw / 2 + 8 : Math.max(lw / 2 + 8, w - lw / 2 - 8);
+      const y = 8 + lh + row * (lh + 6);
+      el.style.transform = `translate(-50%, -100%) translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      el.style.opacity = v.z < 1 ? "1" : "0";
+    } else {
+      items.push({ el, x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h, w: lw, h: lh, z: v.z });
+    }
+  }
+  if (narrow || !items.length) return;
+  const clampX = (it: { x: number; w: number }) => Math.min(Math.max(it.x, it.w / 2 + 4), Math.max(it.w / 2 + 4, w - it.w / 2 - 4));
+  const clampY = (it: { y: number; h: number }) => Math.min(Math.max(it.y, it.h + 2), Math.max(it.h + 2, h - 4));
+  // Two tiers: even indices lower, odd indices higher. Within a tier, neighbours push apart smoothly.
+  const tiers: Item[][] = [[], []];
+  for (let i = 0; i < items.length; i += 1) {
+    const it = items[i];
+    it.x = clampX(it);
+    it.y = clampY(it);
+    tiers[i % 2].push(it);
+  }
+  for (const tier of tiers) {
+    if (tier.length < 2) continue;
+    tier.sort((a, b) => a.x - b.x);
+    for (let k = 1; k < tier.length; k += 1) {
+      const a = tier[k - 1];
+      const b = tier[k];
+      const need = (a.w + b.w) / 2 + 8;
+      if (b.x - a.x < need) {
+        const mid = (a.x + b.x) / 2;
+        a.x = mid - need / 2;
+        b.x = mid + need / 2;
+      }
+    }
+    for (const it of tier) it.x = clampX(it);
+    for (let k = 1; k < tier.length; k += 1) {
+      const a = tier[k - 1];
+      const b = tier[k];
+      const need = (a.w + b.w) / 2 + 8;
+      if (b.x < a.x + need) {
+        b.x = a.x + need;
+        if (b.x > w - b.w / 2 - 4) {
+          b.x = w - b.w / 2 - 4;
+          a.x = Math.max(a.w / 2 + 4, b.x - need);
+        }
+      }
+    }
+  }
+  // Keep the two tiers apart vertically too.
+  const low = tiers[0];
+  const high = tiers[1];
+  if (low.length && high.length) {
+    const lowTop = Math.min(...low.map((it) => it.y - it.h));
+    const clash = Math.max(...high.map((it) => it.y)) - (lowTop - 6);
+    if (clash > 0) {
+      for (const it of high) it.y = clampY({ y: it.y - clash, h: it.h });
+      const left = Math.max(...high.map((it) => it.y)) - (lowTop - 6);
+      if (left > 0) for (const it of low) it.y = clampY({ y: it.y + left, h: it.h });
+    }
+  }
+  for (const it of items) {
+    it.el.style.transform = `translate(-50%, -100%) translate(${it.x.toFixed(1)}px, ${it.y.toFixed(1)}px)`;
+    it.el.style.opacity = it.z < 1 ? "1" : "0";
   }
 }
 
@@ -762,6 +875,12 @@ function frame(now: number): void {
 
   const desiredSway = motion && turning && !dragging ? Math.sin(time * 0.32) * 0.4 : 0;
   sway += (desiredSway - sway) * (motion ? Math.min(1, dt * 2.4) : 1);
+  // Turning: gentle auto-turn while nothing is picked; stops when Pause motion is on.
+  if (motion && turning && !dragging && !selectedId.value) {
+    yawT = clamp(yawT + dt * 0.1 * autoDir, -0.95, 0.95);
+    if (yawT >= 0.95) autoDir = -1;
+    else if (yawT <= -0.95) autoDir = 1;
+  }
   yaw += (yawT - yaw) * k;
   pitch += (pitchT - pitch) * k;
   dist += (distT - dist) * k;
@@ -794,7 +913,12 @@ function frame(now: number): void {
   const h = renderer.domElement.clientHeight || 1;
   renderer.render(scene, camera);
   projectLabels(w, h);
-  needsRender = false;
+  if (rootEl.value) {
+    const yawText = yawT.toFixed(2);
+    if (rootEl.value.dataset.yaw !== yawText) rootEl.value.dataset.yaw = yawText;
+    const distText = distT.toFixed(2);
+    if (rootEl.value.dataset.dist !== distText) rootEl.value.dataset.dist = distText;
+  }
 
   if (motion && pageVisible) {
     fpsFrames += 1;
@@ -809,7 +933,8 @@ function frame(now: number): void {
       fpsStart = now;
     }
   }
-  raf = requestAnimationFrame(frame);
+  if (motion) raf = requestAnimationFrame(frame);
+  else running = false;
 }
 
 // ---------- lifecycle ----------
@@ -819,6 +944,8 @@ function onVisibility(): void {
 }
 function onResize(): void {
   resize();
+  measureLabels();
+  poke();
 }
 
 function setup(): void {
@@ -910,7 +1037,6 @@ function setup(): void {
   applyShadowLevel();
   rebuildStands();
   void loadPlace(placeId.value);
-  needsRender = true;
 }
 
 watch(
@@ -926,6 +1052,7 @@ watch(
     if (!renderer) return;
     resize();
     applyShadowLevel();
+    poke();
   },
 );
 
@@ -937,8 +1064,8 @@ watch(
   () => props.motion,
   (on) => {
     if (on) turning = true;
-    needsRender = true;
     if (!on) snapCamera();
+    updateRunning();
   },
 );
 watch(big, () => {
@@ -952,12 +1079,13 @@ watch(big, () => {
   } else {
     distT = overviewDist();
   }
-  needsRender = true;
   if (!props.motion) snapCamera();
+  poke();
 });
 
 onMounted(() => {
   rootEl.value?.addEventListener("wheel", onWheel, { passive: false });
+  window.addEventListener("keydown", onWindowKey);
   document.addEventListener("visibilitychange", onVisibility);
   pageVisible = document.visibilityState !== "hidden";
   setup();
@@ -982,6 +1110,7 @@ onBeforeUnmount(() => {
   disposed = true;
   placeSeq += 1;
   rootEl.value?.removeEventListener("wheel", onWheel);
+  window.removeEventListener("keydown", onWindowKey);
   document.removeEventListener("visibilitychange", onVisibility);
   resizeObserver?.disconnect();
   intersectionObserver?.disconnect();
@@ -1011,7 +1140,10 @@ onBeforeUnmount(() => {
     :class="{ 'is-big': big, 'is-fallback': !webgl2 }"
     tabindex="0"
     role="region"
-    aria-label="Live 3D World"
+    aria-label="Live 3D World. Use the arrow keys to turn, plus and minus to zoom, and Escape to step back."
+    :data-place="placeId"
+    :data-big="big ? 'true' : 'false'"
+    :data-turning="turning && motion ? 'on' : 'off'"
     @keydown="onKey"
   >
     <div class="world-head">
@@ -1020,7 +1152,7 @@ onBeforeUnmount(() => {
         <span class="world-place-name">{{ placeName }}</span>
         <span v-if="practice" class="world-tag">Practice jobs</span>
       </div>
-      <button type="button" class="btn-pink world-big" @click="toggleBig">
+      <button ref="bigBtnEl" type="button" class="btn-pink world-big" @click="toggleBig">
         {{ big ? "Make it small" : "Make it big" }}
       </button>
     </div>
@@ -1070,7 +1202,7 @@ onBeforeUnmount(() => {
 
       <p v-if="overflow > 0" class="world-more">{{ overflowWords }}</p>
 
-      <aside v-if="selectedJob" class="world-panel" role="dialog" aria-label="Job details">
+      <aside v-if="selectedJob" ref="panelEl" class="world-panel" role="dialog" aria-label="Job details" tabindex="-1">
         <header class="world-panel-head">
           <h3>{{ selectedJob.title }}</h3>
           <span class="world-state" :style="{ '--c': statusView(selectedJob.status).color }">
@@ -1110,6 +1242,7 @@ onBeforeUnmount(() => {
     <div class="world-below">
       <button
         v-if="mainJob"
+        ref="mainBtnEl"
         type="button"
         class="world-main"
         :style="{ '--c': statusView(mainJob.status).color }"
@@ -1156,6 +1289,10 @@ onBeforeUnmount(() => {
 }
 .world:focus-visible {
   box-shadow: 0 0 0 4px #f8bcc6;
+}
+.world-panel:focus-visible {
+  outline: 4px solid #fbf6ea;
+  outline-offset: 2px;
 }
 .world.is-big {
   position: fixed;

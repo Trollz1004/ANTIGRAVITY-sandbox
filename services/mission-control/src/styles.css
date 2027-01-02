@@ -700,7 +700,11 @@ select {
 .showcase button:focus-visible,
 .showcase a:focus-visible,
 .claudia-figure:focus-visible,
-.wb-open:focus-visible {
+.wb-open:focus-visible,
+.wb-sheet button:focus-visible,
+.wb-sheet input:focus-visible,
+.wb-sheet select:focus-visible,
+.wb-sheet a:focus-visible {
   outline: 4px solid #fbf6ea;
   outline-offset: 3px;
   box-shadow: 0 0 0 7px #171a55;
@@ -732,7 +736,7 @@ html.clear-back body {
 @media (max-width: 760px) {
   .wb-open {
     left: 6px;
-    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(88px + env(safe-area-inset-bottom, 0px));
     width: 48px;
     font-size: 14px;
     padding: 4px;

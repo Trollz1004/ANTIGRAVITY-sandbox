@@ -14,5 +14,5 @@ export async function loadLook(kind: LookKind): Promise<LookHandle> {
     return mod.createRedHair();
   }
   const mod = await import("./realistic.ts");
-  return mod.createRealistic();
+  return await mod.createRealistic();
 }

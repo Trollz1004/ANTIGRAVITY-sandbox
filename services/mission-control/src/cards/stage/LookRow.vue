@@ -69,13 +69,13 @@ function framing(): { cx: number; cy: number; height: number; width: number } {
   if (props.mode === "mouths") {
     if (props.look === "fire") return { cx: 0, cy: 1.62, height: 1.4, width: 1.6 };
     if (props.look === "redhair") return { cx: 0.02, cy: 1.56, height: 1.02, width: 1.18 };
-    return { cx: 0, cy: 1.59, height: 1.0, width: 1.0 };
+    return { cx: 0, cy: 1.47, height: 0.48, width: 0.48 };
   }
   if (props.mode === "faces") {
     if (props.look === "fire") return { cx: 0, cy: 1.66, height: 1.75, width: 1.65 };
-    return { cx: 0, cy: 1.6, height: 1.42, width: 1.42 };
+    return { cx: 0, cy: 1.5, height: 0.6, width: 0.6 };
   }
-  return { cx: 0, cy: 1.7, height: 0.66, width: 0.9 };
+  return { cx: 0, cy: 1.545, height: 0.32, width: 0.32 };
 }
 
 async function draw(): Promise<void> {
@@ -115,8 +115,16 @@ async function draw(): Promise<void> {
   scene.add(new THREE.HemisphereLight(0xdbe6ff, 0x2a2350, 0.32));
 
   handle = await loadLook(props.look);
-  if (disposed) return;
+  if (disposed) {
+    handle.dispose();
+    return;
+  }
   scene.add(handle.object);
+  renderer.toneMapping = handle.toneMapping ?? THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = handle.toneMappingExposure ?? 1.08;
+  if (handle.environmentIntensity !== undefined) scene.environmentIntensity = handle.environmentIntensity;
+  renderer.shadowMap.enabled = Boolean(handle.shadows);
+  if (handle.shadows) renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const FOV = 26;
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.05, 60);
@@ -208,15 +216,12 @@ onBeforeUnmount(() => {
   color: #d9def5;
 }
 .lookrow-tiles {
-  display: flex;
-  flex-wrap: nowrap;
-  gap: 8px;
-  overflow-x: auto;
-  padding-bottom: 6px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
 }
 .lookrow-tile {
-  flex: 1 1 0;
-  min-width: 132px;
+  min-width: 0;
   margin: 0;
   display: flex;
   flex-direction: column;
@@ -233,11 +238,23 @@ onBeforeUnmount(() => {
   display: block;
 }
 .lookrow-tile figcaption {
+  align-self: center;
+  max-width: 100%;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: rgba(7, 11, 30, 0.82);
+  border: 1px solid rgba(251, 246, 234, 0.18);
   font-size: 18px;
   line-height: 1.2;
   color: #fbf6ea;
   font-weight: 700;
   text-align: center;
+}
+.lookrow.mode-eyes .lookrow-tiles {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 12px;
+  overflow-x: auto;
 }
 .lookrow.mode-eyes .lookrow-tile {
   flex: 0 0 auto;
@@ -245,5 +262,19 @@ onBeforeUnmount(() => {
 }
 .lookrow.mode-eyes .lookrow-tile figcaption {
   font-size: 22px;
+}
+@media (max-width: 760px) {
+  .lookrow-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .lookrow.mode-eyes .lookrow-tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow: visible;
+  }
+  .lookrow.mode-eyes .lookrow-tile {
+    width: auto;
+  }
 }
 </style>

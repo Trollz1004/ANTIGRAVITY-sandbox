@@ -42,6 +42,11 @@ export interface LookHandle {
   kind: LookKind;
   object: THREE.Object3D;
   focus: LookFocus;
+  /** Optional renderer settings this look needs (the real model uses neutral tone mapping and shadows). */
+  toneMapping?: THREE.ToneMapping;
+  toneMappingExposure?: number;
+  environmentIntensity?: number;
+  shadows?: boolean;
   update(frame: LookFrame): void;
   dispose(): void;
 }

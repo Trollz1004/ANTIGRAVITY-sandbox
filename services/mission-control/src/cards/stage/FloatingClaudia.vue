@@ -35,6 +35,7 @@ const props = withDefaults(
     stream?: boolean;
     bare?: boolean;
     interactive?: boolean;
+    docked?: boolean;
     lookAt?: { x: number; y: number } | null;
     avoidRect?: RectBox | null;
   }>(),
@@ -51,6 +52,7 @@ const props = withDefaults(
     stream: false,
     bare: false,
     interactive: true,
+    docked: false,
     lookAt: null,
     avoidRect: null,
   },
@@ -65,6 +67,7 @@ const hostEl = ref<HTMLElement | null>(null);
 const dragEl = ref<HTMLElement | null>(null);
 const webgl2 = ref(true);
 const stillOk = ref(true);
+const lookError = ref(false);
 const bubbleOn = ref(false);
 const bubbleText = ref("");
 const bubbleDismissed = ref(false);
@@ -76,7 +79,7 @@ const size = reactive({ w: 340, h: 470 });
 const stillSrc = computed(() => `/claudia/looks/${props.look}.jpg`);
 const lookLabel = computed(() => LOOK_LABELS[props.look]);
 const ariaLabel = computed(() =>
-  props.stream
+  props.stream || props.docked
     ? `Claudia, ${lookLabel.value} look`
     : `Claudia, ${lookLabel.value} look. Drag her or use the arrow keys to move her inside the window.`,
 );
@@ -90,7 +93,6 @@ let disposed = false;
 let raf = 0;
 let visible = true;
 let pageVisible = true;
-let lastFrameNow = 0;
 let fpsFrames = 0;
 let fpsStart = 0;
 let startedAt = 0;
@@ -176,7 +178,7 @@ function resolveAvoid(x: number, y: number): { x: number; y: number } {
 
 function placeRest(): void {
   measure();
-  if (props.stream) return;
+  if (props.stream || props.docked) return;
   const spot = resolveAvoid(restSpot().x, restSpot().y);
   pos.x = spot.x;
   pos.y = spot.y;
@@ -186,7 +188,7 @@ function placeRest(): void {
 
 function onResizeWindow(): void {
   measure();
-  if (props.stream) return;
+  if (props.stream || props.docked) return;
   if (!pos.moved) {
     const spot = resolveAvoid(restSpot().x, restSpot().y);
     pos.x = spot.x;
@@ -201,7 +203,7 @@ function onResizeWindow(): void {
 const dragState = { id: -1, startX: 0, startY: 0, baseX: 0, baseY: 0, moved: 0 };
 
 function onDragDown(event: PointerEvent): void {
-  if (!props.interactive) return;
+  if (!props.interactive || props.docked) return;
   if (event.pointerType === "mouse" && event.button !== 0) return;
   const el = dragEl.value;
   if (!el) return;
@@ -242,7 +244,7 @@ function onDragUp(event: PointerEvent): void {
 }
 
 function onDragKey(event: KeyboardEvent): void {
-  if (!props.interactive) return;
+  if (!props.interactive || props.docked) return;
   const step = event.shiftKey ? 72 : 24;
   let dx = 0;
   let dy = 0;
@@ -278,6 +280,10 @@ function resetSpot(): void {
 }
 
 function getCenter(): { x: number; y: number } {
+  if (props.docked && figEl.value) {
+    const r = figEl.value.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }
   return { x: pos.x + size.w / 2, y: pos.y + size.h / 2 };
 }
 
@@ -323,7 +329,10 @@ function resize(): void {
   renderer.setSize(w, h, false);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
-  if (look) frameLook(look);
+  if (look) {
+    frameLook(look);
+    updateLoop();
+  }
 }
 
 function frameLook(handle: LookHandle): void {
@@ -351,15 +360,33 @@ async function startLook(kind: LookId): Promise<void> {
     look.dispose();
     look = null;
   }
-  const handle = await loadLook(kind);
+  figEl.value?.setAttribute("data-look-loaded", "");
+  let handle: LookHandle;
+  try {
+    handle = await loadLook(kind);
+  } catch (error) {
+    console.error("Claudia look failed to load", error);
+    if (token === lookToken && !disposed) lookError.value = true;
+    return;
+  }
   if (disposed || token !== lookToken || !scene) {
     handle.dispose();
     return;
   }
+  lookError.value = false;
   look = handle;
   scene.add(handle.object);
+  if (renderer) {
+    renderer.toneMapping = handle.toneMapping ?? THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = handle.toneMappingExposure ?? 1.08;
+    renderer.shadowMap.enabled = Boolean(handle.shadows);
+    if (handle.shadows) renderer.shadowMap.type = THREE.PCFShadowMap;
+  }
+  scene.environmentIntensity = handle.environmentIntensity ?? 0.55;
   startedAt = performance.now();
   frameLook(handle);
+  figEl.value?.setAttribute("data-look-loaded", kind);
+  updateLoop();
 }
 
 function active(): boolean {
@@ -367,9 +394,8 @@ function active(): boolean {
 }
 
 function startLoop(): void {
-  if (raf || !active()) return;
-  lastFrameNow = performance.now();
-  fpsStart = lastFrameNow;
+  if (raf || !active() || !props.motion) return;
+  fpsStart = performance.now();
   fpsFrames = 0;
   raf = requestAnimationFrame(frame);
 }
@@ -379,37 +405,28 @@ function stopLoop(): void {
   raf = 0;
 }
 
-function updateLoop(): void {
-  if (active()) startLoop();
-  else stopLoop();
-}
-
-function frame(now: number): void {
-  raf = 0;
-  if (!active() || !renderer || !scene || !camera || !look) return;
-  const dt = Math.min(0.1, Math.max(0.001, (now - lastFrameNow) / 1000));
-  lastFrameNow = now;
+function drawFrame(now: number): void {
+  if (!renderer || !scene || !camera || !look) return;
   const nowMs = performance.now();
   const s = props.speech;
   let mouth: MouthState = { shape: "rest", weight: 0 };
   let face: ClaudiaFace = props.face ?? "calm";
   let speaking = false;
   if (s && !props.muted) {
+    face = props.face ?? (s.state === "stopped" ? "tired" : s.face);
     if (s.state === "speaking") {
       speaking = true;
-      try {
-        const m = s.getMouth(nowMs);
-        if (m && typeof m.shape === "string") {
-          mouth = { shape: m.shape, weight: clamp(Number(m.weight) || 0, 0, 1) };
+      // Pause motion holds one clean frame, so the mouth rests too.
+      if (props.motion) {
+        try {
+          const m = s.getMouth(nowMs);
+          if (m && typeof m.shape === "string") {
+            mouth = { shape: m.shape, weight: clamp(Number(m.weight) || 0, 0, 1) };
+          }
+        } catch {
+          mouth = { shape: "rest", weight: 0 };
         }
-      } catch {
-        mouth = { shape: "rest", weight: 0 };
       }
-      face = props.face ?? s.face;
-    } else if (s.state === "stopped") {
-      face = props.face ?? "tired";
-    } else {
-      face = props.face ?? s.face;
     }
   } else if (props.face) {
     face = props.face;
@@ -428,23 +445,40 @@ function frame(now: number): void {
   };
   look.update(frameData);
   renderer.render(scene, camera);
+  void now;
+}
 
-  if (props.motion && pageVisible && !props.paused) {
-    fpsFrames += 1;
-    const elapsed = now - fpsStart;
-    if (elapsed >= 1000) {
-      const fps = Math.round((fpsFrames * 1000) / elapsed);
-      figEl.value?.setAttribute("data-fps", String(fps));
-      emit("fps", fps);
-      reportFps("claudia", fps);
-      fpsFrames = 0;
-      fpsStart = now;
-    }
-  } else {
+function renderStill(): void {
+  if (raf) cancelAnimationFrame(raf);
+  raf = 0;
+  if (!active()) return;
+  drawFrame(performance.now());
+}
+
+function updateLoop(): void {
+  if (!active()) {
+    stopLoop();
+    return;
+  }
+  if (props.motion) startLoop();
+  else renderStill();
+}
+
+function frame(now: number): void {
+  raf = 0;
+  if (!active()) return;
+  drawFrame(now);
+  if (!props.motion) return;
+  fpsFrames += 1;
+  const elapsed = now - fpsStart;
+  if (elapsed >= 1000) {
+    const fps = Math.round((fpsFrames * 1000) / elapsed);
+    figEl.value?.setAttribute("data-fps", String(fps));
+    emit("fps", fps);
+    reportFps("claudia", fps);
     fpsFrames = 0;
     fpsStart = now;
   }
-  void dt;
   raf = requestAnimationFrame(frame);
 }
 
@@ -458,6 +492,8 @@ watch(
   (kind) => {
     clearBubbleTimer();
     bubbleOn.value = false;
+    stillOk.value = true;
+    lookError.value = false;
     if (webgl2.value) void startLook(kind);
     // bring the speech bubble straight back for the new look
     syncBubble();
@@ -466,20 +502,29 @@ watch(
 
 watch(
   () => [props.speech, props.speech?.caption, props.speech?.state, props.muted, props.stream],
-  () => syncBubble(),
+  () => {
+    syncBubble();
+    updateLoop();
+  },
+);
+
+watch(
+  () => [props.face, props.lookAt, props.signText, props.mood],
+  () => updateLoop(),
 );
 
 watch(
   () => props.muted,
   (muted) => {
     if (muted) bubbleOn.value = false;
+    updateLoop();
   },
 );
 
 watch(
   () => props.avoidRect,
   () => {
-    if (props.stream || !pos.placed) return;
+    if (props.stream || props.docked || !pos.placed) return;
     const spot = resolveAvoid(pos.x, pos.y);
     pos.x = spot.x;
     pos.y = spot.y;
@@ -603,20 +648,22 @@ defineExpose({ getCenter, resetSpot, element: figEl });
     ref="figEl"
     class="claudia"
     :class="{
-      'is-fixed': interactive,
+      'is-fixed': interactive && !docked,
+      'is-docked': docked,
       'is-stream': stream,
       'is-bare': bare,
       'is-hidden': hidden,
       'is-muted': muted,
       'is-dragging': pos.dragging,
     }"
-    :style="interactive ? { transform: `translate3d(${pos.x}px, ${pos.y}px, 0)` } : undefined"
+    :style="interactive && !docked ? { transform: `translate3d(${pos.x}px, ${pos.y}px, 0)` } : undefined"
     :data-look="look"
     :data-x="Math.round(pos.x)"
     :data-y="Math.round(pos.y)"
+    :data-look-error="lookError ? 'true' : 'false'"
   >
     <div
-      v-if="!stream && interactive"
+      v-if="!stream && interactive && !docked"
       class="claudia-bubble"
       :class="{ 'is-shown': bubbleOn && !muted }"
       :aria-hidden="!(bubbleOn && !muted)"
@@ -628,27 +675,26 @@ defineExpose({ getCenter, resetSpot, element: figEl });
     <div
       ref="dragEl"
       class="claudia-figure"
-      :class="{ 'is-drag': interactive }"
-      :tabindex="interactive ? 0 : -1"
-      :role="interactive ? 'group' : 'img'"
+      :class="{ 'is-drag': interactive && !docked }"
+      :tabindex="interactive && !docked ? 0 : -1"
+      :role="interactive && !docked ? 'group' : 'img'"
       :aria-label="ariaLabel"
-      :aria-hidden="stream ? undefined : undefined"
       @pointerdown="onDragDown"
       @keydown="onDragKey"
     >
       <div ref="hostEl" class="claudia-host" aria-hidden="true"></div>
       <img
-        v-if="!webgl2 && stillOk"
+        v-if="(!webgl2 || lookError) && stillOk"
         class="claudia-still"
         :src="stillSrc"
         :alt="`Claudia, ${lookLabel} look`"
         draggable="false"
         @error="stillOk = false"
       />
-      <span v-if="!webgl2 && !stillOk" class="claudia-plain">Claudia · {{ lookLabel }}</span>
+      <span v-if="(!webgl2 || lookError) && !stillOk" class="claudia-plain">Claudia · {{ lookLabel }}</span>
     </div>
 
-    <p v-if="interactive" class="sr-only" aria-live="polite">{{ moveWords }}</p>
+    <p v-if="interactive && !docked" class="sr-only" aria-live="polite">{{ moveWords }}</p>
   </div>
 </template>
 
@@ -667,6 +713,21 @@ defineExpose({ getCenter, resetSpot, element: figEl });
   width: 340px;
   height: 470px;
   will-change: transform;
+}
+.claudia.is-docked {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  z-index: auto;
+  pointer-events: none;
+}
+.claudia.is-docked .claudia-figure {
+  pointer-events: none;
+  border-radius: 18px;
+}
+.claudia.is-docked .claudia-still,
+.claudia.is-docked .claudia-plain {
+  border-radius: 18px;
 }
 .claudia.is-hidden {
   visibility: hidden;
